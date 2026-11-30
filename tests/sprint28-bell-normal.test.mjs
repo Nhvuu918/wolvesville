@@ -47,3 +47,11 @@ test('S28 normal bell: owner dies in the same batch, no private observation or r
 test('S28 normal bell: replace pair across nights, dead target invalid, first observation only',async()=>harness(async h=>{
  const c=await startNormal(h,'s28-bell-revival',[8,25,26,64]),[k,a,m,b]=[8,25,26,64].map(r=>c.byRole[r]);await c.act(b,'official.64.pair',[a,m]);await c.advance();assert.equal((await c.bell()).length,0);await c.day();await c.act(b,'official.64.pair',[k,m]);await c.act(k,'official.8.night-kill',[a]);await c.advance();assert.equal((await c.bell()).length,0);await c.day();assert.notEqual((await c.post('actions',command('official.64.pair',[c.id(a),c.id(m)]),b)).status,200);await c.act(k,'official.8.night-kill',[m]);await c.advance();assert.equal((await c.bell()).length,1);assert.equal((await c.bell())[0].payload.roleName,'Kỵ Sĩ Không Đầu');await c.day(k,b);await c.proof([25,26,64]);
 }));
+
+test('FINAL hotfix: no eligible revival target is excluded; only eligible night players need confirmation',async()=>harness(async h=>{
+ const c=await startNormal(h,'s28-bell-revival',[8,25,26,64]),[k,a,m,b]=[8,25,26,64].map(r=>c.byRole[r]);
+ const mv=await c.view(m);assert.equal(mv.nightConfirmation.canConfirm,false);assert.equal((await c.post('night-confirm',{phaseId:mv.nightConfirmation.phaseId},m)).status,403);
+ for(const u of [k,a,b]){const v=await c.view(u);assert.equal(v.nightConfirmation.canConfirm,true);ok(await c.post('night-confirm',{phaseId:v.nightConfirmation.phaseId},u));}
+ const projections=await Promise.all([k,a,m,b].map(c.view));assert.equal(projections.filter(v=>v.hostProgress).length,1);assert.equal(projections.find(v=>v.hostProgress).hostProgress.allReceived,true);
+ await c.advance();await c.day();const kv=await c.view(k);assert.equal(kv.nightConfirmation.canConfirm,true);await c.act(k,'official.8.night-kill',[a]);await c.advance();assert.equal((await c.view(a)).chat.canSend,false);await c.day();assert.equal((await c.view(a)).nightConfirmation.canConfirm,false);assert.equal((await c.view(m)).nightConfirmation.canConfirm,true);
+}));

@@ -28,8 +28,8 @@ export function ownVoteJournal(events:readonly EngineEvent[],viewer:string){
 export function moderatorProgress(state:GameState,nightAllReceived=false){
  const pv=publicVoting(state),phaseId=`${state.gameId}:${state.round}:${state.phase}`;
  const expected=state.participants.filter(p=>!p.publicReportedDead).length;
- const allReceived=!!pv&&expected>0&&pv.totalDeclared===expected||state.phase==='NIGHT_COLLECT'&&state.publicVotePolicy===PUBLIC_VOTE_POLICY&&nightAllReceived;
- return {phaseId,allReceived,command:state.completed?null:state.phase==='NIGHT_COLLECT'?'advance-night':state.phase==='DAY_DISCUSS'?'voting-open':pv?'voting-close':null};
+ const allReceived=!!pv&&expected>0&&pv.totalDeclared===expected||(state.phase==='NIGHT_COLLECT'||state.phase==='WITCH_WINDOW')&&nightAllReceived;
+ return {phaseId,allReceived,command:state.completed?null:(state.phase==='NIGHT_COLLECT'||state.phase==='WITCH_WINDOW')?'advance-night':state.phase==='DAY_DISCUSS'?'voting-open':pv?'voting-close':null};
 }
 /** Small journal summary projection. Only explicitly public event types and
  * the caller's own delayed bell result; no internal lifecycle or ballots. */

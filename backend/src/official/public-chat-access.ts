@@ -1,14 +1,11 @@
 import {life02Domain} from './life02.js';
-import {cultDeck} from './cult-recruitment.js';
 /** VH57, VH68, PRIV-01: public mute affects the public channel only.
  * Channel selection is fail-closed: an unsupported group/DM must never be
  * treated as public text. This does not invent or grant group memberships.
  * The same policy drives the read model and server mutation. */
-import type {GameState} from '../../../shared/contracts/index.js';
+import type {GameState,Participant} from '../../../shared/contracts/index.js';
 import {invariant} from '../common/errors.js';
 import {participant} from '../engine/state.js';
-import {isApprovedInspectionDeck} from './inspection-rules.js';
-import {isMixedExileDeck} from './final-pack.js';
 import {isS14PublicMuted} from './s13-mechanics.js';
 import {soulNoVote} from './soul-shooter.js';
 
@@ -22,11 +19,15 @@ export function requestedChatChannel(body:unknown):'PUBLIC'|'MEDIUM'|'GROUP'{
  return 'PUBLIC';
 }
 export function publicChatEnabled(s:GameState):boolean{
- return life02Domain(s)||cultDeck(s)||isApprovedInspectionDeck(s.participants.map(p=>p.initialCharacterId))||isMixedExileDeck(s);
+ return s.phase.startsWith('NIGHT_')||s.phase.startsWith('DAY_')||s.phase==='WITCH_WINDOW'||s.completed;
+}
+/** Pending, not-yet-public deaths must not be disclosed by a chat permission change. */
+export function publicChatMember(s:GameState,p:Participant):boolean{
+ return p.life==='ALIVE'||life02Domain(s)&&p.life==='PROLONGED'||p.life==='PENDING_DEATH'&&!p.publicReportedDead||!!s.qaDeferredNightDeaths?.some(d=>d.victimId===p.playerId&&!p.publicReportedDead);
 }
 export function publicChatView(s:GameState,playerId:string):{enabled:true;canSend:boolean;muted:boolean}|undefined{
  const p=participant(s,playerId);
  if(!publicChatEnabled(s))return undefined;
  const muted=isS14PublicMuted(s,playerId);
- return {enabled:true,canSend:s.phase==='DAY_DISCUSS'&&!s.completed&&(p.life==='ALIVE'||life02Domain(s)&&p.life==='PROLONGED')&&!soulNoVote(s,p)&&!muted,muted};
+ return {enabled:true,canSend:!s.completed&&publicChatMember(s,p)&&!soulNoVote(s,p)&&!muted,muted};
 }

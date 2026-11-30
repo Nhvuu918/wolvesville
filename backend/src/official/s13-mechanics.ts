@@ -116,9 +116,9 @@ export function isS15ExileDeck(s:GameState):boolean {return isModernRuleVersion(
 export function isS15VoteBlocked(s:GameState,id:string):boolean{
  return (isS15SedativeDeck(s)||isS15ExileDeck(s))&&s.phase.startsWith('DAY')&&hasS13Status(s,id,S13_STATUS.voteBlock);
 }
-/** VH57: mute blocks public chat only, not voting. Scope: QA public day discussion. */
+/** VH57: mute blocks public chat only, not voting. Temporary mute applies during the day; permanent mute also applies at night. */
 export function isS14PublicMuted(s:GameState,id:string):boolean{
- return s.phase.startsWith('DAY')&&participant(s,id).effects.some(e=>e.kind===S13_STATUS.mute&&(e.expiresAtRound===s.round||e.payload?.permanent===true));
+ return participant(s,id).effects.some(e=>e.kind===S13_STATUS.mute&&(e.payload?.permanent===true||s.phase.startsWith('DAY')&&e.expiresAtRound===s.round));
 }
 export function s14NumbReady(s:GameState,id:string):boolean{
  return !participant(s,id).effects.some(e=>e.kind===S13_STATUS.used&&e.payload?.skillId===S13_SKILLS.numb&&Number(e.payload?.round)>=s.round-1);

@@ -37,7 +37,8 @@ def run():
    print('E2E_STAGE profile-in-game',flush=True)
    for p,t in [(guest,host),(host,guest)]:
     p.wait_for_function('!WolvesLive.working');p.evaluate('(id)=>WolvesLive.chooseTarget(11000+WolvesLive.localSeatToId.indexOf(id))',t.evaluate('WolvesLive.profile.id'));p.locator('#wv-skill-submit').click();p.wait_for_function('!WolvesLive.working')
-    host.locator('#wv51-receipt').get_by_text('HỆ THỐNG ĐÃ TIẾP NHẬN!',exact=False).wait_for();host.screenshot(path=str(shots/'moderator-receipt.png'));host.locator('#wv51-receipt button').click()
+    if p==guest:assert host.locator('#wv51-receipt').count()==0
+   host.locator('#wv51-receipt').get_by_text('TẤT CẢ ĐÃ XÁC NHẬN!',exact=False).wait_for();host.screenshot(path=str(shots/'moderator-receipt.png'));host.locator('#wv51-receipt button').click()
    host.wait_for_function('WolvesLive.game.hostProgress?.allReceived===true');host.locator('.wv4-confirm').click()
    for p in pages:p.wait_for_function('WolvesLive.game.completed===true',timeout=18000)
    for p,title in [(k,'VICTORY'),(a,'DEFEAT')]:

@@ -50,7 +50,7 @@ test('S15 UX: seer aura and mystical seer exact role privately, public compositi
  for(const [role,target] of [[25,74],[74,25]]){
   const actor=m.byRole[role],v=(await c.call('GET',url,undefined,actor.token)).game;
   assert.deepEqual(v.roleComposition,composition);assert.equal(v.players.filter(p=>p.self).length,1);assert.equal(v.capabilities[0].targetPolicy.allowSelf,false);
-  assert.equal(v.chat.enabled,true);assert.equal(v.chat.canSend,false);
+  assert.equal(v.chat.enabled,true);assert.equal(v.chat.canSend,true);
   assert.notEqual((await action(c,m,role,role,`official.${role}.inspect-role`)).http,200);
   assert.equal((await action(c,m,role,target,`official.${role}.inspect-role`)).http,200);
   const pending=await c.call('GET',url+'/feedback',undefined,actor.token);assert.equal(pending.feedback.items[0].resultPayload,null);
@@ -65,13 +65,13 @@ test('S15 UX: seer aura and mystical seer exact role privately, public compositi
  await checkReplay(c,m);const before=await feedback(c,25);await c.app.close();c=null;d=await setup(db);assert.deepEqual(await feedback(d,25),before);assert.deepEqual((await d.call('GET',url,undefined,m.byRole[25].token)).game.roleComposition,composition);await checkReplay(d,m);
  }finally{await c?.app.close();await d?.app.close();rmSync(dir,{recursive:true,force:true});}
 });
-test('S15 UX: chat for ordinary approved seer/knight room, day-only, idempotency, outsiders and persistence',async()=>{
+test('S15 UX: chat for ordinary approved seer/knight room, day and night, idempotency, outsiders and persistence',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'wv-s15ux-chat-')),db=join(dir,'game.sqlite');let c,d;
  try{c=await setup(db);const m=await match(c,[8,25]),url=`/api/games/${m.gameId}`,actor=m.byRole[25],other=m.byRole[8],outsider=await c.user();const msg={text:'Xin chào cả làng',messageId:randomUUID()};
- assert.equal((await c.call('POST',url+'/chat',msg,actor.token)).error.code,'OUT_OF_PHASE');assert.equal((await resolve(c,m)).http,200);
+ assert.equal((await c.call('POST',url+'/chat',msg,actor.token)).http,200);assert.equal((await resolve(c,m)).http,200);
  assert.equal((await c.call('GET',url,undefined,actor.token)).game.chat.canSend,true);assert.equal((await c.call('POST',url+'/chat',msg,actor.token)).http,200);assert.equal((await c.call('POST',url+'/chat',msg,actor.token)).chat.duplicate,true);
  assert.equal((await c.call('POST',url+'/chat',{...msg,text:'Khác'},actor.token)).error.code,'IDEMPOTENCY_CONFLICT');assert.equal((await c.call('POST',url+'/chat',msg,outsider.token)).http,403);assert.equal((await c.call('GET',url+'/events',undefined,outsider.token)).http,403);
  const chat=async ctx=>(await ctx.call('GET',url+'/events',undefined,other.token)).events.filter(e=>e.eventType==='GAME_PUBLIC_CHAT');const seen=await chat(c);assert.equal(seen.length,1);assert.equal(seen[0].payload.text,msg.text);await checkReplay(c,m);await c.app.close();c=null;d=await setup(db);assert.deepEqual(await chat(d),seen);
- assert.equal((await d.call('POST',url+'/voting-open',{},m.host.token)).http,200);assert.equal((await d.call('POST',url+'/chat',{...msg,messageId:randomUUID()},actor.token)).error.code,'OUT_OF_PHASE');assert.equal((await d.call('GET',url,undefined,actor.token)).game.chat.canSend,false);await checkReplay(d,m);
+ assert.equal((await d.call('POST',url+'/voting-open',{},m.host.token)).http,200);assert.equal((await d.call('POST',url+'/chat',{...msg,messageId:randomUUID()},actor.token)).http,200);assert.equal((await d.call('GET',url,undefined,actor.token)).game.chat.canSend,true);await checkReplay(d,m);
  }finally{await c?.app.close();await d?.app.close();rmSync(dir,{recursive:true,force:true});}
 });

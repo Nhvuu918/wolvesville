@@ -54,15 +54,17 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
   if(!options.publicOrdinaryVote||!store.social||!game||!isGameStore(store))return;
   try{const saved=await store.gameById(gameId);if(!saved||saved.mode!=='NORMAL_GAMEPLAY'||saved.phase===beforePhase||saved.stateRevision===beforeRevision)return;const view=await game.view(gameId,actorId);const progress=(view as any).hostProgress;if(!progress)return;if(await store.social.phaseNotice(actorId,gameId,progress.phaseId,saved.roomId))for(const c of conns.values())if(c.userId===actorId){try{await auth.identify(c.token);c.peer.send({type:'social.updated'});}catch{}}}catch{console.error('Phase notification unavailable');}
  }
- // Receipt only: no actor, role, target, action ID or effect result crosses this boundary.
- async function notifyHostReceipt(gameId:string,duplicate:boolean){
-  if(duplicate||!isGameStore(store))return;
+ // Aggregate readiness only. Never broadcast individual skill receipts or player identities.
+ async function notifyHostReady(gameId:string){
+  if(!game||!isGameStore(store))return;
   try{const saved=await store.gameById(gameId);if(!saved||saved.mode!=='NORMAL_GAMEPLAY')return;
-   const host=saved.coordinatorId??saved.hostId;
-   for(const c of conns.values())if(c.userId===host){try{await auth.identify(c.token);c.peer.send({type:'game.receipt_notice',gameId,roomId:saved.roomId});}catch{}}
-  }catch{console.error('Moderator receipt unavailable');}
+   const host=saved.coordinatorId??saved.hostId;const view=await game.view(gameId,host) as any;if(!view.hostProgress?.allReceived)return;
+   // Send the current authorized projection even if the persistent notification store is unavailable.
+   await emitGame(gameId,'game.state_updated',[host]);
+   const fresh=store.social?await store.social.hostReadyNotice(host,gameId,view.hostProgress.phaseId,saved.roomId):true;
+   if(fresh)for(const c of conns.values())if(c.userId===host){try{await auth.identify(c.token);if(c.gameIds.has(gameId))c.peer.send({type:'game.ready_notice',gameId,phaseId:view.hostProgress.phaseId});c.peer.send({type:'social.updated'});}catch{}}
+  }catch{console.error('Host readiness notification unavailable');}
  }
- async function notifyHostReady(gameId:string){if(!options.publicOrdinaryVote||!store.social||!game||!isGameStore(store))return;try{const saved=await store.gameById(gameId);if(!saved||saved.mode!=='NORMAL_GAMEPLAY')return;const host=saved.coordinatorId??saved.hostId;const view=await game.view(gameId,host) as any;if(!view.hostProgress?.allReceived)return;if(await store.social.hostReadyNotice(host,gameId,view.hostProgress.phaseId,saved.roomId)){await emitGame(gameId,'game.state_updated',[host]);for(const c of conns.values())if(c.userId===host){try{await auth.identify(c.token);c.peer.send({type:'social.updated'});}catch{}}}}catch{console.error('Host readiness notification unavailable');}}
  async function rewardCompleted(gameId:string){if(!store.social||!isGameStore(store))return;try{const saved=await store.gameById(gameId);if(!saved||saved.mode!=='NORMAL_GAMEPLAY'||saved.phase!=='GAME_COMPLETED')return;const room=await store.getRoom(saved.roomId);for(const m of room?.members??[]){const p=await store.social.progression(m.id);if(p.changed)for(const c of conns.values())if(c.userId===m.id){try{await auth.identify(c.token);c.peer.send({type:'social.updated'});}catch{}}}}catch{console.error('Career reward pending reconciliation');}}
  async function emitRoom(roomId:string,kind='room.updated'){
   const room=await store.getRoom(roomId);const connected=onlineIds();
@@ -194,27 +196,28 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
     const result=await game.start(start[1]!,me.id,body,connected);
     if(result.created){await emitRoom(start[1]!); // commit succeeded; never broadcast before commit
      for(const conn of conns.values())if(conn.roomIds.has(start[1]!))conn.peer.send({type:'game.created',gameId:result.gameId,roomId:start[1]!,mode:result.mode,rulePack:result.rulePack});}
-    answer(res,result.created?201:200,{game:result});return;
+    if(result.created)await notifyHostReady(result.gameId);answer(res,result.created?201:200,{game:result});return;
    }
-   const gm=/^\/api\/games\/([A-Za-z0-9-]{8,64})(?:\/(actions|resolve|advance-night|claim-coordinator|replay|events|journal|feedback|voting|voting-open|voting-close|votes|chat|bb-pack))?$/.exec(path);
+   const gm=/^\/api\/games\/([A-Za-z0-9-]{8,64})(?:\/(actions|resolve|advance-night|claim-coordinator|replay|events|journal|feedback|voting|voting-open|voting-close|votes|chat|bb-pack|night-confirm))?$/.exec(path);
    if(gm){const me=await authorized(req);assertLobby(game,'GAME_UNAVAILABLE','Game integration unavailable',503);const id=gm[1]!,suffix=gm[2];
     if(!suffix&&method==='GET'){answer(res,200,{game:await game.view(id,me.id)});return;}
     if(suffix==='claim-coordinator'&&method==='POST'){
      const body=await jsonBody(req),active=isGameStore(store)?await store.gameById(id):undefined;assertLobby(active,'GAME_NOT_FOUND','Game not found',404);const connected=new Set<string>();
      for(const c of conns.values())if(c.roomIds.has(active.roomId)){try{const a=await auth.identify(c.token);if(conns.has(c.peer))connected.add(a.id);}catch{}}
-     const claimed=await game.claimCoordinator(id,me.id,body.expectedRoomRevision,connected);await emitRoom(claimed.roomId);await emitGame(id);answer(res,200,{coordinatorId:claimed.coordinatorId});return;
+     const claimed=await game.claimCoordinator(id,me.id,body.expectedRoomRevision,connected);await emitRoom(claimed.roomId);await emitGame(id);await notifyHostReady(id);answer(res,200,{coordinatorId:claimed.coordinatorId});return;
     }
+    if(suffix==='night-confirm'&&method==='POST'){const result=await game.confirmNight(id,me.id,await jsonBody(req));await emitGame(id,'game.state_updated',[me.id]);await notifyHostReady(id);answer(res,200,{confirmation:result});return;}
     if(suffix==='chat'&&method==='POST'){const {privateRefreshIds,...result}=await game.sendChat(id,me.id,await jsonBody(req));await emitGame(id,'game.state_updated',privateRefreshIds);answer(res,200,{chat:result});return;}
     if(suffix==='events'&&method==='GET'){answer(res,200,{events:await game.visibleEvents(id,me.id)});return;}
     if(suffix==='journal'&&method==='GET'){answer(res,200,{journal:await game.journal(id,me.id)});return;}
     if(suffix==='feedback'&&method==='GET'){answer(res,200,{feedback:await game.feedback(id,me.id)});return;}
     if(suffix==='voting'&&method==='GET'){answer(res,200,{voting:await game.voteStatus(id,me.id)});return;}
     if(suffix==='voting-open'&&method==='POST'){const result=await game.openVoting(id,me.id,await jsonBody(req));await emitGame(id);answer(res,200,{voting:result});return;}
-    if(suffix==='voting-close'&&method==='POST'){const before=isGameStore(store)?await store.gameById(id):undefined;const result=await game.closeVoting(id,me.id,await jsonBody(req));await emitGame(id);await notifyCommittedPhase(id,me.id,before?.phase,before?.stateRevision);await rewardCompleted(id);answer(res,200,{voting:result});return;}
+    if(suffix==='voting-close'&&method==='POST'){const before=isGameStore(store)?await store.gameById(id):undefined;const result=await game.closeVoting(id,me.id,await jsonBody(req));await emitGame(id);await notifyCommittedPhase(id,me.id,before?.phase,before?.stateRevision);await notifyHostReady(id);await rewardCompleted(id);answer(res,200,{voting:result});return;}
     if(suffix==='votes'&&method==='POST'){
      const result=await game.castVote(id,me.id,await jsonBody(req));
      // All viewers get an ACL-limited voting projection; nobody gets other players' target.
-     await notifyHostReceipt(id,result.duplicate);await emitGame(id);await notifyHostReady(id);answer(res,200,{vote:result});return;
+     await emitGame(id);await notifyHostReady(id);answer(res,200,{vote:result});return;
     }
     if(suffix==='replay'&&method==='GET'){answer(res,200,{replay:await game.replay(id,me.id)});return;}
     if(suffix==='bb-pack'&&method==='POST'){const {refresh,...result}=await game.submitLivePack(id,me.id,await jsonBody(req));if(!result.duplicate)await emitGame(id,'game.state_updated',refresh);answer(res,200,{pack:result});return;}
@@ -222,11 +225,11 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
      const {privateRefreshIds,...result}=await game.submit(id,me.id,await jsonBody(req));
      // Ordinary queued submissions remain private. Immediate contracts commit
      // recipient-visible state; refresh ONLY their authorized parties. Never serialize IDs.
-     await notifyHostReceipt(id,result.duplicate);
+     
      if(privateRefreshIds?.length)await emitGame(id,'game.state_updated',privateRefreshIds);
      await notifyHostReady(id);answer(res,200,{action:result});return;
     }
-    if(suffix==='advance-night'&&method==='POST'){const before=isGameStore(store)?await store.gameById(id):undefined;const result=await game.advanceNight(id,me.id,await jsonBody(req));await emitGame(id);await notifyCommittedPhase(id,me.id,before?.phase,before?.stateRevision);await rewardCompleted(id);answer(res,200,{resolution:result});return;}
+    if(suffix==='advance-night'&&method==='POST'){const before=isGameStore(store)?await store.gameById(id):undefined;const result=await game.advanceNight(id,me.id,await jsonBody(req));await emitGame(id);await notifyCommittedPhase(id,me.id,before?.phase,before?.stateRevision);await notifyHostReady(id);await rewardCompleted(id);answer(res,200,{resolution:result});return;}
     if(suffix==='resolve'&&method==='POST'){
      const result=await game.resolve(id,me.id,await jsonBody(req));await emitGame(id);answer(res,200,{resolution:result});return;
     }
@@ -292,7 +295,7 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
    if(message.type==='game.action'){
     assertLobby(game,'GAME_UNAVAILABLE','Game integration unavailable',503);
     const {privateRefreshIds,...result}=await game.submit(message.gameId,conn.userId,message.action);
-    await notifyHostReceipt(message.gameId,result.duplicate);if(privateRefreshIds?.length)await emitGame(message.gameId,'game.state_updated',privateRefreshIds);await notifyHostReady(message.gameId);
+    if(privateRefreshIds?.length)await emitGame(message.gameId,'game.state_updated',privateRefreshIds);await notifyHostReady(message.gameId);
     peer.send({type:'game.action_accepted',action:result});return;
    }
    if(message.type==='unsubscribe'){conn.roomIds.delete(message.roomId);peer.send({type:'unsubscribed',roomId:message.roomId});return;}

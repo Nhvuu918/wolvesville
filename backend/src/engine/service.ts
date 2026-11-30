@@ -18,7 +18,7 @@ import {commitCandidatePack,commitLiveInvertedGuard} from '../experimental/owner
 import {ENGINEER_MARK} from '../official/engineer-trap.js';
 import {systemGroupChatView,prepareSystemGroupChat,validateSystemChatGroups} from '../official/group-chat.js';
 import {mediumChatView,prepareMediumChat} from '../official/medium-chat.js';
-import {publicChatEnabled,publicChatView} from '../official/public-chat-access.js';
+import {publicChatEnabled,publicChatView,publicChatMember} from '../official/public-chat-access.js';
 import {finalizeNightRevivals,revivalDeck,revivalDeckIds} from '../official/revival.js';
 import {DOG_THIEF_SKILL} from '../official/dog-thief.js';
 import {PACK_BITE,PACK_BITE_RULE,isPackBiteSkill,isApprovedLeaderDeck,isApprovedSingleWolfPackDeck,isScaleLeaderDeckIds,PHARMACIST_RESCUE,pharmacistWindow} from '../official/final-pack.js';
@@ -415,21 +415,45 @@ export class EngineService {
       if(!prepared.duplicate)new EventLedger(this.repo).append(gameId,state.ruleVersion,prepared.events);
       return {duplicate:prepared.duplicate,revision:state.revision,privateRefreshIds:prepared.refresh};});
   }
-  /** Restricted public discussion only. No assumed wolf/dead/anonymous channel rights. */
+  /** Read-only check using the exact submission validator, not a guess from a role name.
+   * Used by night readiness; never commits, draws RNG, spends a resource, or exposes targets. */
+  nightSkillHasLegalSubmission(state:GameState,playerId:string,skillId:string,eligibleTargetIds?:readonly string[]):boolean{
+    const rule=this.registry.get(skillId,state.ruleVersion);
+    const reserved=rule.cost?this.repo.reserved(state.gameId,playerId,rule.cost.name):0;
+    const usage=this.repo.skillUsage(state.gameId,playerId,skillId,state.round,state.phase);
+    const candidates=state.participants.filter(p=>(rule.target.allowSelf||p.playerId!==playerId)&&(!eligibleTargetIds||eligibleTargetIds.includes(p.playerId))).map(p=>p.playerId);
+    const valid=(targetIds:string[])=>{const copy=clone(state);const a:GameAction={gameId:copy.gameId,playerId,skillId,targetIds,actionId:'night-readiness-probe',idempotencyKey:'night-readiness-probe',round:copy.round,phase:copy.phase,timestamp:0,payload:{},ruleVersion:copy.ruleVersion};
+      try{validateAction(copy,a,rule,reserved,usage);rule.validateSubmission?.(copy,a);return true;}
+      catch(e){if(e instanceof KernelError&&['UNAUTHORIZED','SKILL_LOCKED','TARGET_INVALID','RESOURCE_INSUFFICIENT','RULE_UNRESOLVED','OUT_OF_PHASE','PHASE_CLOSED','GAME_COMPLETED'].includes(e.code))return false;throw e;}};
+    // Existing official night adapters have at most two target slots. Try ordered tuples (some skills distinguish first and second targets).
+    const search=(prefix:string[],size:number):boolean=>prefix.length===size?valid(prefix):candidates.some(id=>!prefix.includes(id)&&search([...prefix,id],size));
+    for(let size=rule.target.min;size<=Math.min(rule.target.max,candidates.length);size++)if(search([],size))return true;
+    return false;
+  }
+  /** Private acknowledgement; no skill effect, cost or phase transition. */
+  confirmNight(gameId:string,playerId:string,phaseId:string,skillIds:readonly string[]){
+    return this.repo.transaction(()=>{const {state}=this.repo.get(gameId);participant(state,playerId);
+      invariant(!state.completed&&(state.phase==='NIGHT_COLLECT'||state.phase==='WITCH_WINDOW')&&phaseId===`${gameId}:${state.round}:${state.phase}`,'OUT_OF_PHASE','Stale night confirmation');
+      const duplicate=skillIds.length===0;
+      if(!duplicate){const next=clone(state);this.commit(state,next,[{eventType:'NIGHT_PLAYER_CONFIRMED',payload:{phaseId,skillIds:[...skillIds]},actorId:playerId,visibility:'SERVER_INTERNAL',correlationId:`${phaseId}:${playerId}:${state.revision}`}]);}
+      return {duplicate,revision:state.revision+Number(!duplicate)};
+    });
+  }
+  /** Public discussion day and night; private channels keep their own ACLs. */
   sendPublicChat(gameId:string,playerId:string,text:unknown,messageId:unknown){
     return this.repo.transaction(()=>{
       const {state}=this.repo.get(gameId);participant(state,playerId);
-      invariant(publicChatEnabled(state),'RULE_UNRESOLVED','Public chat requires an approved official deck');
+      invariant(publicChatEnabled(state),'RULE_UNRESOLVED','Public chat is not open before the match');
       invariant(typeof text==='string'&&text.trim().length>0&&text.length<=500&&typeof messageId==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(messageId),'INVALID_ARGUMENT','Invalid chat message');
       const previous=this.repo.events(gameId).filter(e=>e.eventType==='GAME_PUBLIC_CHAT'&&e.actorId===playerId);
       const retry=previous.find(e=>e.correlationId===messageId);
       if(retry){invariant(retry.payload.text===text.trim(),'IDEMPOTENCY_CONFLICT','Chat key reused');return {duplicate:true,revision:state.revision};}
-      invariant(!state.completed&&state.phase==='DAY_DISCUSS','OUT_OF_PHASE','Public discussion not open');
+      invariant(!state.completed,'OUT_OF_PHASE','Public chat closed after match');
       invariant(publicChatView(state,playerId)?.canSend,'UNAUTHORIZED','Public chat unavailable');
       invariant(previous.filter(e=>Date.now()-e.timestamp<10000).length<5,'RESOURCE_INSUFFICIENT','Chat rate limit');
-      const audience=state.participants.filter(p=>p.life==='ALIVE'||life02Domain(state)&&p.life==='PROLONGED').map(p=>p.playerId);
-      this.commit(state,clone(state),[{eventType:'GAME_PUBLIC_CHAT',payload:{text:text.trim(),round:state.round},visibility:'GROUP_RESTRICTED',audience,actorId:playerId,correlationId:messageId}]);
-      return {duplicate:false,revision:state.revision+1};
+      const audience=state.participants.filter(p=>publicChatMember(state,p)).map(p=>p.playerId);
+      new EventLedger(this.repo).append(gameId,state.ruleVersion,[{eventType:'GAME_PUBLIC_CHAT',payload:{text:text.trim(),round:state.round},visibility:'GROUP_RESTRICTED',audience,actorId:playerId,correlationId:messageId}]);
+      return {duplicate:false,revision:state.revision};
     });
   }
   /** Certified match-completion decks: exact {8,25} or {8,28},

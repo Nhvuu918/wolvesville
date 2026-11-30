@@ -1,0 +1,11 @@
+E2E_SCHEDULER_WAIT exclusive 2368
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 1786
+E2E_RESOURCE start cpu "usage_usec 161403279\nuser_usec 126772600\nsystem_usec 34630679\nnice_usec 0\nnr_periods 10689\nnr_throttled 56\nthrottled_usec 3138463\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive051_e2e.py default port 42931 db /tmp/wolvesville-s06-browser-1j67yY/test.sqlite
+room opened
+IMMERSIVE051_BROWSER_PASS
+S06_BROWSER_PASS browser_immersive051_e2e.py
+S06_BROWSER_ALL_1_PASS
+E2E_RESOURCE end cpu "usage_usec 230799072\nuser_usec 186704505\nsystem_usec 44094567\nnice_usec 43302\nnr_periods 10881\nnr_throttled 144\nthrottled_usec 6245145\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"

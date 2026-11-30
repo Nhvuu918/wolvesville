@@ -25,6 +25,7 @@ import {assertLobby,LobbyError} from '../multiplayer/types.js';
 import type {GameStore,StartCommand,StoredGame,AssignmentDraw,GameRulePack} from './types.js';
 import {OFFICIAL_TEST_PACK,isApprovedInspectionDeck} from '../official/inspection-rules.js';
 import {ownCapabilities} from '../official/capabilities.js';
+import {nightReadiness,nightConfirmedSkills,nightPhaseId} from './night-readiness.js';
 import {S13_SKILLS,isS13Deck,isS15WitchDeck,s15GuardShotReady,isS15RevealDeck} from '../official/s13-mechanics.js';
 import {withKernel} from './archive.js';
 import {draw} from '../engine/rng.js';
@@ -112,12 +113,10 @@ export class GameCoordinator {
     const used=new Set(potential.filter(c=>repo.skillUsage(gameId,playerId,c.skillId,current.round,current.phase)>0).map(c=>c.skillId));
     // Owner-approved public composition: aggregate INITIAL roles, never seat order or assignments.
     const composition=game.rulePack===OFFICIAL_TEST_PACK?Array.from(new Set(current.participants.map(p=>p.initialCharacterId))).sort((a,b)=>a-b).map(characterId=>({name:this.chars.get(characterId)!.name,count:current.participants.filter(p=>p.initialCharacterId===characterId).length})):undefined;
-    // Only a bounded ordinary-role profile: report a single boolean after every available
-    // action has been accepted. Optional omission remains legal; no new blocking rule.
-    const nightAllReceived=game.mode==='NORMAL_GAMEPLAY'&&current.publicVotePolicy&&current.phase==='NIGHT_COLLECT'&&repo.queued(gameId).length>0&&current.participants.every(p=>{const caps=ownCapabilities(current,p.playerId);const used=new Set(caps.filter(c=>repo.skillUsage(gameId,p.playerId,c.skillId,current.round,current.phase)>0).map(c=>c.skillId));return !ownCapabilities(current,p.playerId,used).some(c=>c.available&&liveSkillAllowed(current,c.skillId));});
-    return {moderator:moderatorProgress(current,!!nightAllReceived),publicVoting:publicVoting(current),phaseTiming:game.mode==='NORMAL_GAMEPLAY'&&current.publicVotePolicy?phaseTiming(current,repo.events(gameId)):undefined,pack,trap,composition,groupChat:game.rulePack===OFFICIAL_TEST_PACK?engine.systemGroupChatProjection(gameId,playerId):[],mediumChat:game.rulePack===OFFICIAL_TEST_PACK?engine.mediumChatProjection(gameId,playerId):undefined,canQaResolveDaySkill:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&isS15RevealDeck(current)&&current.phase==='DAY_DISCUSS'&&current.round>1,projection:{...engine.project(gameId,playerId),...(current.completed?{winnerGroups:completedWinnerGroups(current,id=>this.chars.get(id)?.name??'Vai chưa xác định')}: {})},canQaAdvanceDay:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&(isS13Deck(current)||!!current.qaProfile)&&!current.votingPolicy,chat:game.rulePack===OFFICIAL_TEST_PACK?publicChatView(current,playerId):undefined,capabilities:game.rulePack===OFFICIAL_TEST_PACK?ownCapabilities(current,playerId,used).filter(c=>liveSkillAllowed(current,c.skillId)).map(c=>({...c,targetPolicy:engine.publicTargetPolicy(gameId,c.skillId)})):[]};
+    const night=game.mode==='NORMAL_GAMEPLAY'?nightReadiness(current,engine,repo,playerId):undefined;
+    return {moderator:moderatorProgress(current,!!night?.allReceived),night:night?.own,publicVoting:publicVoting(current),phaseTiming:game.mode==='NORMAL_GAMEPLAY'&&(current.publicVotePolicy||night)?phaseTiming(current,repo.events(gameId)):undefined,pack,trap,composition,groupChat:game.rulePack===OFFICIAL_TEST_PACK?engine.systemGroupChatProjection(gameId,playerId):[],mediumChat:game.rulePack===OFFICIAL_TEST_PACK?engine.mediumChatProjection(gameId,playerId):undefined,canQaResolveDaySkill:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&isS15RevealDeck(current)&&current.phase==='DAY_DISCUSS'&&current.round>1,projection:{...engine.project(gameId,playerId),...(current.completed?{winnerGroups:completedWinnerGroups(current,id=>this.chars.get(id)?.name??'Vai chưa xác định')}: {})},canQaAdvanceDay:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&(isS13Deck(current)||!!current.qaProfile)&&!current.votingPolicy,chat:game.rulePack===OFFICIAL_TEST_PACK?publicChatView(current,playerId):undefined,capabilities:game.rulePack===OFFICIAL_TEST_PACK?ownCapabilities(current,playerId,used).filter(c=>liveSkillAllowed(current,c.skillId)).map(c=>({...c,...(night&&c.phase===current.phase?{available:night.pendingSkills.includes(c.skillId)}:{}),targetPolicy:engine.publicTargetPolicy(gameId,c.skillId)})):[]};
    },game.rulePack===OFFICIAL_TEST_PACK);
-  return {...(kernel.value.phaseTiming?{phaseTiming:kernel.value.phaseTiming}:{}),...(kernel.value.publicVoting?{publicVoting:kernel.value.publicVoting}:{}),...(kernel.value.phaseTiming&&game.mode==='NORMAL_GAMEPLAY'&&this.phaseCoordinator(game)===playerId?{hostProgress:{status:kernel.value.phaseTiming.phaseStatus,...kernel.value.moderator}}:{}),mode:game.mode,...(game.mode==='NORMAL_GAMEPLAY'?{coordinatorId:this.phaseCoordinator(game)}:{}),rulePack:game.rulePack,roomId:game.roomId,...kernel.value.projection,...(kernel.value.pack?{bbPack:kernel.value.pack}:{}),...(kernel.value.trap?{bbTrap:kernel.value.trap}:{}),voting:withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value,capabilities:kernel.value.capabilities,...(kernel.value.mediumChat?{mediumChat:kernel.value.mediumChat}:{}),...(kernel.value.groupChat.length?{groupChat:kernel.value.groupChat}:{}),...(kernel.value.composition?{roleComposition:kernel.value.composition}:{}),canQaAdvanceDay:kernel.value.canQaAdvanceDay,canQaResolveDaySkill:kernel.value.canQaResolveDaySkill,...(kernel.value.chat?{chat:kernel.value.chat}:{})};
+  return {...(kernel.value.phaseTiming?{phaseTiming:kernel.value.phaseTiming}:{}),...(kernel.value.publicVoting?{publicVoting:kernel.value.publicVoting}:{}),...(kernel.value.phaseTiming&&game.mode==='NORMAL_GAMEPLAY'&&this.phaseCoordinator(game)===playerId?{hostProgress:{status:kernel.value.phaseTiming.phaseStatus,...kernel.value.moderator}}:{}),...(kernel.value.night?{nightConfirmation:kernel.value.night}:{}),mode:game.mode,...(game.mode==='NORMAL_GAMEPLAY'?{coordinatorId:this.phaseCoordinator(game)}:{}),rulePack:game.rulePack,roomId:game.roomId,...kernel.value.projection,...(kernel.value.pack?{bbPack:kernel.value.pack}:{}),...(kernel.value.trap?{bbTrap:kernel.value.trap}:{}),voting:withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value,capabilities:kernel.value.capabilities,...(kernel.value.mediumChat?{mediumChat:kernel.value.mediumChat}:{}),...(kernel.value.groupChat.length?{groupChat:kernel.value.groupChat}:{}),...(kernel.value.composition?{roleComposition:kernel.value.composition}:{}),canQaAdvanceDay:kernel.value.canQaAdvanceDay,canQaResolveDaySkill:kernel.value.canQaResolveDaySkill,...(kernel.value.chat?{chat:kernel.value.chat}:{})};
  }
  async sendChat(gameId:string,playerId:string,body:any){
   const game=await this.requireParticipant(gameId,playerId);
@@ -127,6 +126,15 @@ export class GameCoordinator {
    const k=withKernel(current.archive,false,engine=>channel==='MEDIUM'?engine.sendMediumChat(gameId,playerId,body):channel==='GROUP'?engine.sendSystemGroupChat(gameId,playerId,body):{...engine.sendPublicChat(gameId,playerId,body?.text,body?.messageId),privateRefreshIds:undefined},true);
    return {...k,result:k.value};
   });return applied.result;
+ }
+ async confirmNight(gameId:string,playerId:string,body:any){
+  const game=await this.requireParticipant(gameId,playerId);assertLobby(game.mode==='NORMAL_GAMEPLAY','FORBIDDEN','Normal match required',403);
+  const applied=await this.store.withGameMutation(gameId,current=>{const k=withKernel(current.archive,false,(engine,repo)=>{
+   const state=engine.getInternalState(gameId),night=nightReadiness(state,engine,repo,playerId);
+   assertLobby(night?.own.phaseId===body?.phaseId,'OUT_OF_PHASE','Stale night confirmation',409);
+   assertLobby(night?.own&&(night.own.canConfirm||night.own.confirmed),'FORBIDDEN','No available night request',403);
+   return engine.confirmNight(gameId,playerId,body?.phaseId,night.pendingSkills);
+  },true);return {...k,result:k.value};});return applied.result;
  }
  async visibleEvents(gameId:string,playerId:string){const game=await this.requireParticipant(gameId,playerId);
   return withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.projectVisibleEvents(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value;
@@ -153,6 +161,7 @@ export class GameCoordinator {
      idempotencyKey:body.idempotencyKey,ruleVersion:state.ruleVersion};
     // Deny client-specified actor/role/faction/phase/priority/seed. All are server owned.
     assertLobby(!!existing||expected===undefined||expected===state.revision,'REVISION_CONFLICT','Stale game revision',409);
+    if(!existing&&current.mode==='NORMAL_GAMEPLAY'&&(state.phase==='NIGHT_COLLECT'||state.phase==='WITCH_WINDOW'))assertLobby(!nightConfirmedSkills(repo.events(gameId),nightPhaseId(state),playerId).has(action.skillId),'PHASE_CLOSED','Bạn đã xác nhận bỏ qua kỹ năng này trong bước hiện tại',409);
     return engine.submit(action);
    },current.rulePack===OFFICIAL_TEST_PACK);
    return {...k,result:k.value};

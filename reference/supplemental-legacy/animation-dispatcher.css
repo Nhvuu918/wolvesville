@@ -1,0 +1,1285 @@
+/* ==========================================================================
+   WOLFVILLE — Event-Driven Animation Dispatcher & 7 Core Screens (Dark Fantasy)
+   Layer 1: General Flow (Day/Night, 3D Role Flip, Target Highlight, Banners,
+            Elimination Stamp, Victory/Defeat)
+   Layer 2: Character Skill VFX Hooks (Attack, Protect, Inspect)
+   Respects prefers-reduced-motion & never delays text or blocks controls.
+   ========================================================================== */
+
+:root {
+  --wv-anim-speed: 1;
+  --wv-ease-dramatic: cubic-bezier(0.22, 1, 0.36, 1);
+  --wv-ease-flip: cubic-bezier(0.34, 1.24, 0.64, 1);
+  --wv-gold: #f3d38b;
+  --wv-gold-deep: #b88b4a;
+  --wv-crimson: #d94b5b;
+  --wv-crimson-deep: #6d1927;
+  --wv-emerald: #5eead4;
+  --wv-violet: #b68cff;
+  --wv-ink: #100d1f;
+  --wv-surface: rgba(20, 15, 36, 0.95);
+}
+
+/* Global mount container */
+.wv-animator-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 950;
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.1: Day / Night Phase Transition Overlay (Moon ☾ / Sun ☀)
+   -------------------------------------------------------------------------- */
+.wv-phase-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  animation: wvPhaseFlash calc(1.35s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-phase-overlay.is-night {
+  background: radial-gradient(circle at 50% 42%, rgba(92, 68, 155, 0.55), rgba(8, 7, 20, 0.88) 72%);
+}
+
+.wv-phase-overlay.is-day {
+  background: radial-gradient(circle at 50% 38%, rgba(255, 224, 140, 0.62), rgba(55, 39, 32, 0.72) 74%);
+}
+
+.wv-phase-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 36px;
+  border-radius: 20px;
+  border: 1px solid rgba(243, 211, 139, 0.55);
+  background: rgba(16, 12, 30, 0.88);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+  text-align: center;
+  transform: scale(0.92);
+  animation: wvEmblemPop calc(1.35s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-phase-icon {
+  font-size: 54px;
+  line-height: 1;
+  filter: drop-shadow(0 0 18px rgba(243, 211, 139, 0.75));
+}
+
+.wv-phase-title {
+  margin: 0;
+  font-family: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(20px, 3vw, 28px);
+  color: var(--wv-gold);
+  letter-spacing: 0.06em;
+}
+
+.wv-phase-sub {
+  margin: 0;
+  font-size: 14px;
+  color: #e9dcc7;
+}
+
+@keyframes wvPhaseFlash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes wvEmblemPop {
+  0% { opacity: 0; transform: scale(0.88) translateY(10px); }
+  22% { opacity: 1; transform: scale(1) translateY(0); }
+  80% { opacity: 1; transform: scale(1.02) translateY(0); }
+  100% { opacity: 0; transform: scale(1.06) translateY(-8px); }
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.2: 3D CSS Role Reveal Card Flip Modal
+   -------------------------------------------------------------------------- */
+.wv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 6, 18, 0.82);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  animation: wvFadeIn calc(0.28s / var(--wv-anim-speed)) ease-out forwards;
+}
+
+.wv-role-modal-shell {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.wv-role-card-scene {
+  width: 100%;
+  perspective: 1200px;
+}
+
+.wv-role-card {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  transform-style: preserve-3d;
+  transition: transform calc(0.82s / var(--wv-anim-speed)) var(--wv-ease-flip);
+  cursor: pointer;
+}
+
+.wv-role-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.wv-role-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  border: 2px solid var(--wv-gold-deep);
+  background: linear-gradient(165deg, #241a3a 0%, #120e22 60%, #1a1228 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), inset 0 0 28px rgba(243, 211, 139, 0.12);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  color: #f5ebd8;
+}
+
+.wv-role-card-back {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(243, 211, 139, 0.16), transparent 60%),
+    linear-gradient(160deg, #211635, #0e0b1a);
+}
+
+.wv-role-card-crest {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2px solid var(--wv-gold);
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  color: var(--wv-gold);
+  box-shadow: 0 0 32px rgba(243, 211, 139, 0.3);
+}
+
+.wv-role-card-front {
+  transform: rotateY(180deg);
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.wv-role-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid rgba(243, 211, 139, 0.25);
+  padding-bottom: 12px;
+}
+
+.wv-role-portrait {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 2px solid var(--wv-gold);
+  object-fit: cover;
+  background: #140f24;
+  flex-shrink: 0;
+}
+
+.wv-role-meta h3 {
+  margin: 0 0 6px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 24px;
+  color: var(--wv-gold);
+  line-height: 1.15;
+}
+
+.wv-role-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(243, 211, 139, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3e5c8;
+}
+
+.wv-pill.team-soi { border-color: rgba(217, 75, 91, 0.7); background: rgba(145, 29, 48, 0.35); color: #ffd4d9; }
+.wv-pill.team-dan { border-color: rgba(94, 234, 212, 0.6); background: rgba(22, 92, 86, 0.35); color: #cffaf4; }
+.wv-pill.team-phe3 { border-color: rgba(182, 140, 255, 0.7); background: rgba(83, 45, 138, 0.4); color: #e8d8ff; }
+
+.wv-role-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  color: #eadfce;
+  white-space: pre-line;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.wv-role-modal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.3: Selected Target Highlight
+   -------------------------------------------------------------------------- */
+.arena-seat.targeted {
+  position: relative;
+  box-shadow: 0 0 0 2px var(--wv-gold), 0 0 24px rgba(243, 211, 139, 0.45) !important;
+}
+
+.arena-seat.wv-target-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  border: 2px solid var(--wv-gold);
+  pointer-events: none;
+  animation: wvTargetPulse calc(0.65s / var(--wv-anim-speed)) ease-out forwards;
+}
+
+@keyframes wvTargetPulse {
+  0% { opacity: 0.95; transform: scale(0.96); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.4: Flow Banner (Voting Open/Close/Cancel, Elimination, Peaceful Night)
+   -------------------------------------------------------------------------- */
+.wv-flow-banner-stack {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 970;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.wv-flow-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1.5px solid var(--wv-gold-deep);
+  background: var(--wv-surface);
+  color: #f6ecda;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.58);
+  animation: wvBannerSlideIn calc(0.35s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-flow-banner.is-leaving {
+  animation: wvBannerSlideOut calc(0.28s / var(--wv-anim-speed)) ease-in forwards;
+}
+
+.wv-flow-banner[data-tone="vote-open"] { border-color: var(--wv-gold); background: linear-gradient(135deg, rgba(46, 33, 18, 0.96), rgba(22, 16, 36, 0.96)); }
+.wv-flow-banner[data-tone="vote-closed"] { border-color: #9e8cb8; background: linear-gradient(135deg, rgba(35, 29, 52, 0.96), rgba(18, 15, 30, 0.96)); }
+.wv-flow-banner[data-tone="vote-cancelled"] { border-color: var(--wv-violet); background: linear-gradient(135deg, rgba(48, 28, 74, 0.96), rgba(18, 13, 32, 0.96)); }
+.wv-flow-banner[data-tone="eliminated"] { border-color: var(--wv-crimson); background: linear-gradient(135deg, rgba(72, 17, 29, 0.96), rgba(22, 11, 20, 0.96)); }
+.wv-flow-banner[data-tone="peaceful"] { border-color: var(--wv-emerald); background: linear-gradient(135deg, rgba(19, 56, 54, 0.96), rgba(14, 22, 34, 0.96)); }
+.wv-flow-banner[data-tone="inspect"] { border-color: var(--wv-violet); background: linear-gradient(135deg, rgba(42, 22, 68, 0.96), rgba(17, 13, 34, 0.96)); }
+
+.wv-flow-banner-icon {
+  font-size: 26px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wv-flow-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.wv-flow-banner-body strong {
+  display: block;
+  font-size: 15px;
+  color: var(--wv-gold);
+  margin-bottom: 2px;
+}
+
+.wv-flow-banner[data-tone="eliminated"] .wv-flow-banner-body strong { color: #ffb4be; }
+.wv-flow-banner[data-tone="peaceful"] .wv-flow-banner-body strong { color: #a7f3d0; }
+
+.wv-flow-banner-body span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e6dac7;
+}
+
+.wv-flow-banner-close {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e6dac7;
+  border-radius: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+@keyframes wvBannerSlideIn {
+  from { opacity: 0; transform: translateY(-14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes wvBannerSlideOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-10px) scale(0.97); }
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.5: Eliminated Card State (Dimmed, Strikethrough, Wax Seal Stamp)
+   -------------------------------------------------------------------------- */
+.arena-seat.wv-eliminated,
+.wv-mock-seat.wv-eliminated {
+  filter: grayscale(0.88) brightness(0.68);
+  opacity: 0.78;
+  position: relative;
+}
+
+.arena-seat.wv-eliminated .arena-seat-name,
+.wv-mock-seat.wv-eliminated .wv-mock-seat-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--wv-crimson);
+  text-decoration-thickness: 2px;
+  color: #c8b8b8;
+}
+
+.wv-eliminated-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 4px 10px;
+  border: 2px solid var(--wv-crimson);
+  border-radius: 6px;
+  background: rgba(70, 12, 22, 0.9);
+  color: #ffd3d9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  animation: wvStampSlam calc(0.4s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+@keyframes wvStampSlam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-24deg) scale(1.7); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 1.6: Victory / Defeat Endgame Overlay + Role Reveal Grid
+   -------------------------------------------------------------------------- */
+.wv-endgame-card {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  border: 2px solid var(--wv-gold);
+  background: linear-gradient(165deg, #251b3d 0%, #120d21 65%, #191124 100%);
+  padding: 28px 24px;
+  text-align: center;
+  color: #f6ecda;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.8);
+  animation: wvFadeIn calc(0.35s / var(--wv-anim-speed)) ease-out forwards;
+}
+
+.wv-endgame-card.is-defeat {
+  border-color: var(--wv-crimson);
+  background: linear-gradient(165deg, #341626 0%, #130b16 65%, #1d0e1a 100%);
+}
+
+.wv-endgame-crest {
+  font-size: 52px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.wv-endgame-title {
+  margin: 0 0 8px;
+  font-family: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(24px, 4vw, 34px);
+  color: var(--wv-gold);
+}
+
+.wv-endgame-card.is-defeat .wv-endgame-title {
+  color: #ff9eaa;
+}
+
+.wv-endgame-sub {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: #e6dac7;
+}
+
+.wv-endgame-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  margin: 18px 0 22px;
+  text-align: left;
+}
+
+.wv-endgame-role-item {
+  border: 1px solid rgba(243, 211, 139, 0.32);
+  border-radius: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: wvCardFlipIn calc(0.55s / var(--wv-anim-speed)) var(--wv-ease-flip) both;
+}
+
+.wv-endgame-role-item.is-winner {
+  border-color: var(--wv-gold);
+  background: rgba(243, 211, 139, 0.1);
+}
+
+.wv-endgame-role-item.is-dead {
+  opacity: 0.72;
+}
+
+.wv-endgame-role-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wv-endgame-role-head img {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 211, 139, 0.45);
+  background: #140f24;
+  object-fit: cover;
+}
+
+@keyframes wvCardFlipIn {
+  from { opacity: 0; transform: perspective(700px) rotateY(-85deg); }
+  to { opacity: 1; transform: perspective(700px) rotateY(0deg); }
+}
+
+/* --------------------------------------------------------------------------
+   LAYER 2: Character Skill VFX Hooks (Attack / Protect / Inspect)
+   -------------------------------------------------------------------------- */
+.wv-skill-vfx-burst {
+  position: fixed;
+  z-index: 975;
+  width: 170px;
+  height: 170px;
+  margin-left: -85px;
+  margin-top: -85px;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.wv-skill-vfx-label {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(14, 10, 26, 0.92);
+  border: 1px solid currentColor;
+}
+
+/* Attack: Crimson Claw Slash */
+.wv-skill-vfx-burst.vfx-attack { color: #ff6b7c; }
+.wv-skill-vfx-burst.vfx-attack svg {
+  width: 140px;
+  height: 140px;
+  filter: drop-shadow(0 0 14px rgba(217, 75, 91, 0.9));
+  animation: wvClawSlash calc(0.85s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+@keyframes wvClawSlash {
+  0% { opacity: 0; transform: scale(0.5) rotate(-18deg); }
+  25% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  75% { opacity: 0.95; transform: scale(1.04) rotate(3deg); }
+  100% { opacity: 0; transform: scale(1.22) rotate(6deg); }
+}
+
+/* Protect: Golden / Emerald Aura */
+.wv-skill-vfx-burst.vfx-protect { color: #7cf7dc; }
+.wv-skill-vfx-burst.vfx-protect .wv-vfx-ring {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 3px solid var(--wv-gold);
+  box-shadow: 0 0 26px rgba(94, 234, 212, 0.7), inset 0 0 26px rgba(243, 211, 139, 0.5);
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  animation: wvProtectAura calc(1.05s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+@keyframes wvProtectAura {
+  0% { opacity: 0; transform: scale(0.55); }
+  30% { opacity: 1; transform: scale(1.05); }
+  75% { opacity: 0.92; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+/* Inspect: Mystic Purple Eye & Mist */
+.wv-skill-vfx-burst.vfx-inspect { color: #d6b8ff; }
+.wv-skill-vfx-burst.vfx-inspect .wv-vfx-eye {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(182, 140, 255, 0.45), rgba(88, 36, 150, 0.15) 55%, transparent 72%);
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  filter: drop-shadow(0 0 18px rgba(182, 140, 255, 0.85));
+  animation: wvInspectPulse calc(1.05s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+@keyframes wvInspectPulse {
+  0% { opacity: 0; transform: scale(0.6) rotate(-10deg); }
+  30% { opacity: 1; transform: scale(1.06) rotate(0deg); }
+  75% { opacity: 0.95; transform: scale(1.02) rotate(4deg); }
+  100% { opacity: 0; transform: scale(1.24) rotate(8deg); }
+}
+
+/* --------------------------------------------------------------------------
+   7 CORE SCREENS UI ADDITIONS (Lobby, Night Targets, Day Log, Realtime Vote)
+   -------------------------------------------------------------------------- */
+.wv-lobby-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.wv-lobby-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 211, 139, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wv-lobby-member-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wv-lobby-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  background: rgba(243, 211, 139, 0.18);
+  border: 1px solid rgba(243, 211, 139, 0.45);
+  color: var(--wv-gold);
+  flex-shrink: 0;
+}
+
+.wv-lobby-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wv-badge-host {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(243, 211, 139, 0.2);
+  border: 1px solid var(--wv-gold);
+  color: var(--wv-gold);
+}
+
+.wv-badge-ready {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(94, 234, 212, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.5);
+  color: #a7f3d0;
+}
+
+.wv-badge-waiting {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #d7ccb8;
+}
+
+/* Night target picker bar */
+.wv-night-target-panel {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 211, 139, 0.35);
+  background: rgba(14, 10, 28, 0.82);
+}
+
+.wv-night-target-panel h4 {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--wv-gold);
+}
+
+.wv-target-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wv-target-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 211, 139, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f3e7d2;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wv-target-chip.is-selected {
+  border-color: var(--wv-gold);
+  background: rgba(243, 211, 139, 0.22);
+  color: #fff3d2;
+  font-weight: 700;
+}
+
+/* Day / Vote panel enhancements */
+.wv-vote-status-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 211, 139, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+  margin: 8px 0;
+}
+
+.wv-vote-status-card.is-submitted {
+  border-color: rgba(94, 234, 212, 0.55);
+  background: rgba(22, 92, 86, 0.22);
+}
+
+.wv-vote-status-card.is-locked {
+  border-color: rgba(182, 140, 255, 0.45);
+  background: rgba(64, 42, 94, 0.22);
+}
+
+.wv-day-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.wv-day-log-item {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid var(--wv-gold-deep);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.wv-day-log-item.is-eliminated {
+  border-left-color: var(--wv-crimson);
+  background: rgba(125, 25, 42, 0.22);
+}
+
+@keyframes wvFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Responsive adjustments */
+@media (max-width: 680px) {
+  .wv-role-card { min-height: 390px; }
+  .wv-role-portrait { width: 62px; height: 62px; }
+  .wv-role-meta h3 { font-size: 20px; }
+  .wv-endgame-card { padding: 20px 16px; }
+  .wv-flow-banner-stack { top: 56px; }
+}
+
+/* 2D Chibi Portrait Micro-Motion (breathing float + hover lift) */
+.wv-chibi-alive,
+.hud-slot.active-role img {
+  animation: wvChibiFloat 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.codex-card img,
+.wheel-card img,
+.codex-detail-portrait img {
+  transition: transform 0.28s var(--wv-ease-dramatic), filter 0.28s ease;
+}
+
+.codex-card:hover img,
+.wheel-card:hover img {
+  transform: translateY(-4px) scale(1.03);
+  filter: drop-shadow(0 8px 16px rgba(243, 211, 139, 0.25));
+}
+
+@keyframes wvChibiFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Strict reduced-motion compliance: instant text & results, zero flashing */
+body.wv-reduced-motion *,
+body.wv-reduced-motion *::before,
+body.wv-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-phase-overlay,
+  .wv-phase-emblem,
+  .wv-modal-backdrop,
+  .wv-role-card,
+  .wv-flow-banner,
+  .wv-eliminated-stamp,
+  .wv-endgame-card,
+  .wv-endgame-role-item,
+  .wv-skill-vfx-burst *,
+  .arena-seat.wv-target-pulse::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   EXACT TAROT CARD PROPORTIONS (180 : 260 / 9 : 13) — Wheel & Grid Cards
+   Loaded after codex.css so Tarot frame, portrait window & bottom nameplate
+   align 1:1 without stretching at any viewport size.
+   ========================================================================== */
+
+/* 1. Wheel Tarot Cards (132 x 190 => exact 180:260 aspect ratio) */
+.codex-wheel-stage .wheel-tarot-card {
+  width: 132px;
+  height: 190px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+.codex-wheel-stage .wheel-card-inner {
+  position: relative;
+  display: grid;
+  grid-template-rows: 22px 1fr 30px;
+  align-items: center;
+  justify-items: center;
+  padding: 6px 10px 7px;
+}
+
+.codex-wheel-stage .wheel-card-top {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.codex-wheel-stage .wheel-tarot-card .card-media-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.codex-wheel-stage .wheel-tarot-card .wheel-card-art {
+  width: 100%;
+  height: 100%;
+  max-height: 122px;
+  object-fit: contain;
+}
+
+.codex-wheel-stage .wheel-tarot-card .wheel-card-name {
+  position: relative;
+  z-index: 5;
+  width: 84%;
+  margin: 0;
+  padding: 4px 4px 2px;
+  font-family: 'Charm', 'Cormorant Garamond', cursive;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff3d4;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2. Grid Cards (exact 180 / 260 Tarot ratio on Desktop, Tablet & Mobile) */
+.codex-grid .codex-grid-card {
+  aspect-ratio: 180 / 260;
+  width: 100%;
+  height: auto;
+  padding: 14% 9% 6.5% 9%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  gap: 2px;
+  border-radius: 14px;
+}
+
+.codex-grid .codex-grid-card .card-media-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(148, 83, 137, 0.22), transparent 74%);
+  border-radius: 8px;
+}
+
+.codex-grid .codex-grid-card img,
+.codex-grid .codex-grid-card video,
+.codex-grid .codex-grid-card lottie-player {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.codex-grid .codex-grid-card .codex-card-copy {
+  position: relative;
+  z-index: 5;
+  width: 88%;
+  min-height: 0;
+  padding: 6px 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0;
+}
+
+.codex-grid .codex-grid-card .codex-card-copy strong {
+  font-family: 'Charm', 'Cormorant Garamond', cursive;
+  font-size: clamp(13.5px, 1.25vw, 17px);
+  line-height: 1.12;
+  color: #fff3d4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.codex-grid .codex-grid-card .codex-card-copy small {
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: var(--gold);
+  opacity: 0.84;
+}
+
+@media (max-width: 720px) {
+  .codex-wheel-stage .wheel-tarot-card {
+    width: 108px;
+    height: 156px;
+  }
+  .codex-wheel-stage .wheel-tarot-card .wheel-card-name {
+    font-size: 11.5px;
+  }
+  .codex-grid .codex-grid-card .codex-card-copy strong {
+    font-size: 13px;
+  }
+}
+
+/* ==========================================================================
+   IN-GAME SKILL CAST CINEMATIC (Arcane Beam, Runic Impact, Stage Shake)
+   & MORNING WAKE-UP COUNCIL BELL SUNRISE RAYS
+   ========================================================================== */
+
+.wv-skill-beam {
+  position: fixed;
+  z-index: 974;
+  height: 5px;
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: wvBeamStrike calc(0.65s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-skill-beam.beam-attack {
+  background: linear-gradient(90deg, rgba(255, 77, 99, 0.1), #ff4d63 55%, #ffe0e4);
+  box-shadow: 0 0 16px rgba(255, 77, 99, 0.9);
+}
+
+.wv-skill-beam.beam-protect {
+  background: linear-gradient(90deg, rgba(94, 234, 212, 0.1), #5eead4 55%, #fff5d6);
+  box-shadow: 0 0 16px rgba(94, 234, 212, 0.85);
+}
+
+.wv-skill-beam.beam-inspect {
+  background: linear-gradient(90deg, rgba(182, 140, 255, 0.1), #c084fc 55%, #f5e6ff);
+  box-shadow: 0 0 16px rgba(182, 140, 255, 0.85);
+}
+
+@keyframes wvBeamStrike {
+  0% { opacity: 0; transform: rotate(var(--beam-angle)) scaleX(0.05); }
+  30% { opacity: 1; transform: rotate(var(--beam-angle)) scaleX(1); }
+  100% { opacity: 0; transform: rotate(var(--beam-angle)) scaleX(1.04); }
+}
+
+/* Subtle screen micro-shake for attack / elimination impacts */
+.wv-stage-shake {
+  animation: wvStageShake calc(0.42s / var(--wv-anim-speed)) ease-out;
+}
+
+@keyframes wvStageShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  45% { transform: translate3d(5px, -3px, 0); }
+  70% { transform: translate3d(-3px, 1px, 0); }
+}
+
+/* Morning Wake-Up Dawn Council Bell Rings */
+.wv-phase-overlay.is-day .wv-phase-icon {
+  animation: wvBellSwing calc(0.95s / var(--wv-anim-speed)) ease-in-out 2;
+}
+
+.wv-phase-overlay.is-day::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(
+    from 0deg at 50% 42%,
+    transparent 0deg, rgba(255, 224, 140, 0.16) 14deg, transparent 28deg,
+    transparent 60deg, rgba(255, 224, 140, 0.14) 74deg, transparent 88deg,
+    transparent 120deg, rgba(255, 224, 140, 0.16) 134deg, transparent 148deg,
+    transparent 180deg, rgba(255, 224, 140, 0.14) 194deg, transparent 208deg,
+    transparent 240deg, rgba(255, 224, 140, 0.16) 254deg, transparent 268deg,
+    transparent 300deg, rgba(255, 224, 140, 0.14) 314deg, transparent 328deg
+  );
+  animation: wvDawnRays calc(2.4s / var(--wv-anim-speed)) linear forwards;
+  pointer-events: none;
+}
+
+@keyframes wvBellSwing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(16deg); }
+  55% { transform: rotate(-14deg); }
+  80% { transform: rotate(8deg); }
+}
+
+@keyframes wvDawnRays {
+  from { opacity: 0; transform: rotate(0deg) scale(0.92); }
+  25% { opacity: 1; }
+  to { opacity: 0; transform: rotate(22deg) scale(1.06); }
+}
+
+/* Pending skill lock ring on targeted seat */
+.arena-seat.wv-skill-locked {
+  box-shadow: 0 0 0 2px #c084fc, 0 0 22px rgba(192, 132, 252, 0.55) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-skill-beam,
+  .wv-stage-shake,
+  .wv-phase-overlay.is-day::before,
+  .wv-phase-overlay.is-day .wv-phase-icon {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   KILLED CINEMATIC OVERLAY (Chibi collapsed in red puddle + mini ketchup
+   bottle on a dark burgundy-bleed background)
+   ========================================================================== */
+
+.wv-killed-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 985;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  pointer-events: auto;
+  cursor: pointer;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(138, 18, 45, 0.72) 0%, rgba(76, 10, 28, 0.9) 42%, rgba(12, 5, 13, 0.96) 82%);
+  animation: wvBurgundyBleed calc(0.55s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-killed-card {
+  width: min(440px, 94vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 20px 20px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(226, 92, 114, 0.55);
+  background: radial-gradient(circle at 50% 42%, rgba(92, 15, 34, 0.72), rgba(16, 7, 16, 0.94) 76%);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.82), 0 0 60px rgba(138, 18, 45, 0.45);
+}
+
+.wv-killed-svg {
+  width: min(300px, 78vw);
+  height: auto;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.7));
+}
+
+.wv-ketchup-puddle {
+  transform-origin: 150px 146px;
+  animation: wvPuddleSpread calc(0.85s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-killed-chibi {
+  transform-origin: 145px 128px;
+  animation: wvChibiCollapse calc(0.45s / var(--wv-anim-speed)) var(--wv-ease-dramatic) forwards;
+}
+
+.wv-killed-soul {
+  animation: wvSoulRise calc(2.4s / var(--wv-anim-speed)) ease-in-out infinite;
+}
+
+.wv-ketchup-drop {
+  animation: wvKetchupDrip calc(1.2s / var(--wv-anim-speed)) ease-in infinite;
+}
+
+.wv-killed-title {
+  margin: 0;
+  font-family: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(20px, 3.2vw, 27px);
+  color: #ffb8c3;
+  letter-spacing: 0.04em;
+}
+
+.wv-killed-sub {
+  margin: 0;
+  font-size: 14px;
+  color: #f0dce0;
+}
+
+@keyframes wvBurgundyBleed {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wvPuddleSpread {
+  0% { transform: scale(0.35); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes wvChibiCollapse {
+  0% { transform: translateY(-18px) rotate(-8deg); opacity: 0; }
+  70% { transform: translateY(3px) rotate(2deg); opacity: 1; }
+  100% { transform: translateY(0) rotate(0deg); opacity: 1; }
+}
+
+@keyframes wvSoulRise {
+  0%, 100% { transform: translateY(0px); opacity: 0.72; }
+  50% { transform: translateY(-12px); opacity: 0.98; }
+}
+
+@keyframes wvKetchupDrip {
+  0% { transform: translateY(0px); opacity: 1; }
+  85% { transform: translateY(10px); opacity: 0.9; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-killed-overlay,
+  .wv-ketchup-puddle,
+  .wv-killed-chibi,
+  .wv-killed-soul,
+  .wv-ketchup-drop {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   ROLE REVEAL 3D TAROT CARD (Matches Codex Art-Nouveau Cursive Frame 180:260)
+   ========================================================================== */
+
+.wv-role-tarot-layout {
+  width: min(680px, 96vw);
+  display: grid;
+  grid-template-columns: 242px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.wv-tarot-flip-scene {
+  width: 242px;
+  perspective: 1200px;
+}
+
+.wv-tarot-flip-card {
+  width: 242px;
+  aspect-ratio: 180 / 260;
+  min-height: 0;
+}
+
+.wv-tarot-flip-card .wv-role-card-face {
+  padding: 0;
+  border-radius: 16px;
+  border: 1.5px solid rgba(243, 211, 139, 0.55);
+  overflow: hidden;
+}
+
+.wv-tarot-flip-card.team-soi .wv-tarot-front {
+  background: linear-gradient(165deg, #521b2b 0%, #161126 100%);
+  color: rgba(246, 179, 165, 0.92);
+}
+
+.wv-tarot-flip-card.team-dan .wv-tarot-front {
+  background: linear-gradient(165deg, #163b36 0%, #13182b 100%);
+  color: rgba(235, 224, 176, 0.94);
+}
+
+.wv-tarot-flip-card.team-phe3 .wv-tarot-front {
+  background: linear-gradient(165deg, #3a235b 0%, #141126 100%);
+  color: rgba(224, 196, 255, 0.94);
+}
+
+.wv-reveal-tarot-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.wv-tarot-front {
+  display: grid;
+  grid-template-rows: 1fr 48px;
+  align-items: center;
+  justify-items: center;
+  padding: 36px 18px 12px !important;
+}
+
+.wv-tarot-front-art {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wv-tarot-portrait {
+  width: 100%;
+  height: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 79%, transparent 87%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 79%, transparent 87%);
+}
+
+.wv-tarot-front-name {
+  position: relative;
+  z-index: 5;
+  width: 84%;
+  text-align: center;
+  font-family: 'Charm', 'Cormorant Garamond', cursive;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff3d4;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wv-role-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(243, 211, 139, 0.35);
+  background: rgba(18, 13, 32, 0.94);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+}
+
+@media (max-width: 680px) {
+  .wv-role-tarot-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .wv-tarot-flip-scene,
+  .wv-tarot-flip-card {
+    width: 196px;
+  }
+  .wv-tarot-front-name {
+    font-size: 16.5px;
+  }
+}

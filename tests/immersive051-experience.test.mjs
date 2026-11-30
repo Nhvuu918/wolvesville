@@ -41,13 +41,12 @@ async function scenario(h){
  await Promise.all([sa.subscribe(g.gameId),sb.subscribe(g.gameId)]);
  assert.equal((await h.api('GET',detail,undefined,a)).status,409);assert.equal((await h.api('GET',detail,undefined,c)).status,403);
  const first=command((await view(b)).capabilities.find(x=>x.available).skillId,[a.profile.id]);
- ok(await h.api('POST',path+'/actions',first,b));const receipt=await wait(()=>sa.messages.find(m=>m.type==='game.receipt_notice'));
- assert.deepEqual(Object.keys(receipt).sort(),['gameId','roomId','type']);assert.equal(receipt.gameId,g.gameId);
+ ok(await h.api('POST',path+'/actions',first,b));await sleep(100);assert.equal((await view(a)).hostProgress.allReceived,false);
  assert.equal(ok(await h.api('POST',path+'/actions',first,b)).action.duplicate,true);await sleep(100);
- assert.equal(sa.messages.filter(m=>m.type==='game.receipt_notice').length,1);assert(!sb.messages.some(m=>m.type==='game.receipt_notice'));assert(!sc.messages.some(m=>m.type==='game.receipt_notice'));
+ assert(!sa.messages.some(m=>m.type==='game.receipt_notice'||m.type==='game.ready_notice'));
  // An old room that still has an active game cannot be archived.
  const store=await h.newStore();try{assert.deepEqual(await store.archiveCompletedRooms(Date.now()+3600000),[]);}finally{await store.close();}
- const second=command((await view(a)).capabilities.find(x=>x.available).skillId,[b.profile.id]);ok(await h.api('POST',path+'/actions',second,a));await wait(()=>sa.messages.filter(m=>m.type==='game.receipt_notice').length===2);
+ const second=command((await view(a)).capabilities.find(x=>x.available).skillId,[b.profile.id]);ok(await h.api('POST',path+'/actions',second,a));const notice=await wait(()=>sa.messages.find(m=>m.type==='game.ready_notice'));assert.deepEqual(Object.keys(notice).sort(),['gameId','phaseId','type']);assert.equal(notice.gameId,g.gameId);assert.equal((await view(a)).hostProgress.allReceived,true);assert(!sb.messages.some(m=>m.type==='game.ready_notice'||m.type==='game.receipt_notice'));assert(!sc.messages.some(m=>m.type==='game.ready_notice'));assert(!sa.messages.some(m=>m.type==='game.receipt_notice'));
  const v=await view(a);ok(await h.api('POST',path+'/advance-night',{phaseId:v.hostProgress.phaseId,expectedRevision:v.revision},a));
  const match=ok(await h.api('GET',detail,undefined,b)).match;assert.equal(match.players.length,2);assert.deepEqual(match.players.map(p=>p.initialCharacterId).sort((a,b)=>a-b),[8,25]);assert.equal(match.players.filter(p=>p.won).length,1);assert(match.periods.some(p=>p.period==='Đêm'&&p.round===1&&p.entries.filter(x=>x.type==='ACTION').length===2));assert(match.periods.some(p=>p.entries.some(e=>e.type==='PLAYER_ELIMINATED')));assert.equal(match.archived,false);assert(match.replay.verified);assert(!JSON.stringify(match).includes('STATE_COMMITTED'));assert.equal((await h.api('GET',detail,undefined,c)).status,403);
  const end=await h.endTimestamp(g.gameId);assert(Number.isFinite(end));
@@ -58,3 +57,21 @@ async function scenario(h){
 }
 test('IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart',async()=>harness(scenario));
 test('IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart',{skip:!process.env.DATABASE_URL&&process.env.WV_REQUIRE_POSTGRES!=='1'&&'DATABASE_URL absent; not counted as PASS',timeout:90000},async()=>harness(scenario,true));
+
+test('FINAL hotfix: explicit skip, aggregate notification, private ACL, restart, new night and public chat',async()=>harness(async h=>{
+ const a=await h.account('Host'),b=await h.account('Guest'),o=await h.account('Outsider');
+ const rp='/api/rooms/'+ok(await h.api('POST','/api/rooms',{name:'Confirm night',capacity:2},a),201).room.id,room=rp.split('/').at(-1);
+ ok(await h.api('POST',rp+'/join',{},b));const sa=await h.socket(a,room),sb=await h.socket(b,room);ok(await h.api('POST',rp+'/lock',{},a));ok(await h.api('POST',rp+'/configure',{deck:'knight'},a));
+ for(const u of [a,b])ok(await h.api('POST',rp+'/ready',{ready:true,expectedRevision:ok(await h.api('GET',rp,undefined,u)).room.revision},u));
+ const g=ok(await h.api('POST',rp+'/games/start',{mode:'NORMAL_GAMEPLAY',rulePack:'OFFICIAL_ROLE_INSPECTION_V1',characterIds:[8,25],idempotencyKey:randomUUID()},a),201).game;
+ const path='/api/games/'+g.gameId,view=async u=>ok(await h.api('GET',path,undefined,u)).game,post=(s,d,u=a)=>h.api('POST',path+'/'+s,d,u);
+ await sa.subscribe(g.gameId);await sb.subscribe(g.gameId);const phaseId=(await view(a)).nightConfirmation.phaseId;
+ assert.equal((await view(a)).hostProgress.allReceived,false);assert.equal((await view(b)).hostProgress,undefined);
+ const msg={channel:'PUBLIC',text:'Night realtime',messageId:randomUUID()},rev=(await view(a)).revision;ok(await post('chat',msg,b));assert.equal((await view(a)).revision,rev);await wait(()=>sa.messages.some(m=>m.type==='game.events'&&m.events.some(e=>e.payload.text===msg.text)));
+ assert.equal((await post('night-confirm',{phaseId},o)).status,403);ok(await post('night-confirm',{phaseId},b));assert.equal((await view(b)).nightConfirmation.confirmed,true);assert.equal((await view(a)).hostProgress.allReceived,false);
+ assert.equal(ok(await post('night-confirm',{phaseId},b)).confirmation.duplicate,true);assert.equal((await view(b)).capabilities.some(c=>c.available),false);
+ ok(await post('night-confirm',{phaseId},a));await wait(()=>sa.messages.some(m=>m.type==='game.ready_notice'));assert.equal((await view(a)).hostProgress.allReceived,true);assert(!sb.messages.some(m=>m.type==='game.ready_notice'));assert.equal(sa.messages.filter(m=>m.type==='game.ready_notice').length,1);
+ assert(!(ok(await h.api('GET',path+'/events',undefined,b)).events.some(e=>e.eventType==='NIGHT_PLAYER_CONFIRMED')));
+ await h.restart();assert.equal((await view(a)).hostProgress.allReceived,true);assert.equal((await view(b)).nightConfirmation.confirmed,true);
+ let v=await view(a);ok(await post('advance-night',{phaseId:v.hostProgress.phaseId,expectedRevision:v.revision}));assert.equal((await view(a)).phase,'DAY_DISCUSS');ok(await post('chat',{...msg,text:'Day chat',messageId:randomUUID()},a));ok(await post('voting-open',{}));ok(await post('chat',{...msg,text:'Voting chat',messageId:randomUUID()},b));ok(await post('voting-close',{}));v=await view(a);assert.equal(v.round,2);assert.equal(v.hostProgress.allReceived,false);assert.equal(v.nightConfirmation.canConfirm,true);assert.notEqual((await post('night-confirm',{phaseId},b)).status,200);assert((ok(await h.api('GET',path+'/replay',undefined,a))).replay.verified);
+}));
