@@ -124,7 +124,10 @@ for(const [id,skill] of [[84,S13_SKILLS.silence],[50,S13_SKILLS.numb]])test(`S14
  const dir=mkdtempSync(join(tmpdir(),'wv-s14-chat-')),file=join(dir,'game.sqlite');let c,d,w;
  try{c=await setup(file);const m=await match(c,[25,id]),actor=m.byRole[id],target=m.byRole[25];const outsider=await c.user();
  const path=`/api/games/${m.gameId}/chat`,body={text:'Xin chào làng',messageId:randomUUID()};
- assert.equal((await c.call('POST',path,body,target.token)).error.code,'OUT_OF_PHASE');
+ // Public chat is open at night; use a separate message ID to test mute independently.
+ assert.equal((await c.call('GET',`/api/games/${m.gameId}`,undefined,target.token)).game.chat.canSend,true);
+ const nightBody={...body,messageId:randomUUID()};
+ assert.equal((await c.call('POST',path,nightBody,target.token)).http,200);
  assert.equal((await action(c,m,25,id,'official.25.inspect-role')).http,200);assert.equal((await action(c,m,id,25,skill)).http,200);
  const r=await resolve(c,m);assert.equal(r.http,200,JSON.stringify(r));assert.equal(r.resolution.cancelled,id===50?1:0);
  const view=await c.call('GET',`/api/games/${m.gameId}`,undefined,target.token);assert.deepEqual(view.game.chat,{enabled:true,canSend:false,muted:true});
@@ -133,7 +136,7 @@ for(const [id,skill] of [[84,S13_SKILLS.silence],[50,S13_SKILLS.numb]])test(`S14
  w.send({type:'game.chat',gameId:m.gameId,chat:body});assert.equal((await w.wait(x=>x.type==='error')).error.code,'UNAUTHORIZED');
  assert.equal((await c.call('POST',path,body,actor.token)).http,200);assert.equal((await c.call('POST',path,body,actor.token)).chat.duplicate,true);
  await w.wait(x=>x.type==='game.events'&&x.events.some(e=>e.eventType==='GAME_PUBLIC_CHAT'));
- const before=await state(c,m);assert.equal(before.events.filter(e=>e.eventType==='GAME_PUBLIC_CHAT').length,1);
+ const before=await state(c,m);assert.equal(before.events.filter(e=>e.eventType==='GAME_PUBLIC_CHAT').length,2);
  const events=(await c.call('GET',`/api/games/${m.gameId}/events`,undefined,target.token)).events;
  assert.equal(events.filter(e=>e.eventType==='PUBLIC_CHAT_MUTED').length,1);assert.equal(events.find(e=>e.eventType==='PUBLIC_CHAT_MUTED').actorId,undefined);assert(!events.some(e=>e.eventType==='S13_OFFICIAL_EFFECT_APPLIED'));
  assert.equal((await c.call('GET',`/api/games/${m.gameId}/events`,undefined,outsider.token)).http,403);
