@@ -13,6 +13,7 @@
     ROOM_FULL:'Phòng đã đủ người. Hãy chọn phòng khác.',
     ROOM_NOT_COMPLETED:'Chỉ có thể đóng phòng sau khi ván đã kết thúc.',
     SESSION_CHANGED:'Phiên đăng nhập đã thay đổi.',
+    ROOM_CLOSED:'Phòng đã đóng. Vui lòng tạo hoặc chọn phòng khác.',
     ROOM_LOCKED:'Phòng đã khóa, bạn không thể tham gia lúc này.',
     ALREADY_JOINED:'Bạn đã tham gia phòng.',
     NOT_FOUND:'Không tìm thấy dữ liệu. Hãy thử làm mới.',
@@ -138,12 +139,23 @@
     result:['✧','KẾT QUẢ RIÊNG',''],verdict:['⚖','KẾT QUẢ BIỂU QUYẾT',''],receipt:['✦','ĐIỀU PHỐI',''],ready:['✓','TẤT CẢ ĐÃ XÁC NHẬN',''],
     victory:['♛','CHIẾN THẮNG',''],defeat:['☾','THẤT BẠI',''],end:['✦','KẾT THÚC','']
   });
-  const tones=Object.freeze({click:[520],role:[330,440,660],night:[247,185,147],day:[330,440,554],vote:[330,330],death:[196,147,98],revival:[294,440,587,740],accepted:[440,660],receipt:[392,588],ready:[523,659,784],result:[440,554],verdict:[294,220],victory:[392,523,659,784],defeat:[330,247,165],end:[330,440]});
+  // Original synthesized cues, no remote audio or copyrighted recordings.
+  // [frequency, onset seconds, duration, waveform, relative gain, optional end frequency]
+  const tones=Object.freeze({
+    click:[[520,0,.055,'sine',.25]],role:[[330,0,.24,'sine',.65],[440,.10,.26,'sine',.65],[660,.20,.35,'sine',.7]],
+    day:[[523,0,.85,'sine',.9],[1046,0,.45,'sine',.28],[1569,0,.23,'sine',.12],[659,.25,.75,'sine',.8],[1318,.25,.38,'sine',.25],[784,.52,.90,'sine',.9],[1568,.52,.4,'sine',.22]],
+    night:[[196,0,.75,'triangle',.5,130],[98,0,1.1,'sine',.75,55],[146,.32,.7,'sine',.45,82]],
+    vote:[[392,0,.18,'sine',.65],[523,.21,.3,'sine',.7]],
+    verdict:[[220,0,.15,'triangle',.9,90],[110,0,.3,'sine',.7,60],[294,.24,.4,'sine',.65],[196,.43,.5,'sine',.65]],
+    death:[[82,0,.33,'triangle',.9,42],[165,.06,.26,'sawtooth',.21,55],[130,.28,.65,'sine',.7,65]],
+    revival:[[294,0,.24,'sine',.7],[440,.12,.24,'sine',.7],[587,.24,.24,'sine',.7],[740,.36,.55,'sine',.65]],
+    accepted:[[440,0,.14,'sine',.6],[660,.1,.22,'sine',.6]],receipt:[[392,0,.18,'sine',.6],[588,.1,.25,'sine',.6]],ready:[[523,0,.18,'sine',.6],[659,.1,.2,'sine',.6],[784,.2,.3,'sine',.6]],result:[[440,0,.18,'sine',.6],[554,.12,.25,'sine',.6]],
+    victory:[[392,0,.32,'sine',.7],[523,.18,.38,'sine',.7],[659,.36,.45,'sine',.8],[784,.54,.85,'sine',.9],[523,.54,.85,'triangle',.3]],defeat:[[330,0,.35,'triangle',.65],[247,.24,.45,'triangle',.65],[165,.48,.8,'sine',.8]],end:[[330,0,.3,'sine',.65],[440,.24,.5,'sine',.65]]});
   function transitions(previous,next,viewerId,names={}){
     if(!next?.gameId)return [];
     const changed=previous?.gameId!==next.gameId;
     const out=[];const add=(kind,text,detail,tag)=>out.push({kind,text,detail,key:`${next.gameId}:${next.revision}:${tag||kind}`});
-    if(changed){if(next.players?.some(p=>p.playerId===viewerId&&p.self)&&!next.completed)add('role','Bạn đã nhận vai','Xem thẻ nhân vật riêng của bạn.');return out;}
+    if(changed){if(next.players?.some(p=>p.playerId===viewerId&&p.self)&&!next.completed){add('role','Bạn đã nhận vai','Xem thẻ nhân vật riêng của bạn.');if(next.phase==='NIGHT_COLLECT')add('night',`Đêm ${next.round} · Màn đêm buông xuống`,'Kiểm tra kỹ năng và quyền hành động của bạn.');}return out;}
     const prior=new Map((previous.players||[]).map(p=>[p.playerId,p]));
     for(const p of next.players||[]){const old=prior.get(p.playerId);if(!old)continue;
       const name=String(names[p.playerId]||'Một người chơi');const own=p.playerId===viewerId;
@@ -151,12 +163,18 @@
       if(old.publicReportedDead===false&&p.publicReportedDead===true)add('death',own?'Bạn được công bố đã bị loại':`${name} được công bố đã bị loại`,'Trạng thái công khai từ máy chủ. Quyền hành động theo bảng kỹ năng hiện tại.',`death:${p.playerId}`);
       else if(old.publicReportedDead===true&&p.publicReportedDead===false)add('revival',own?'Bạn đã trở lại hội đồng':`${name} đã trở lại hội đồng`,'Máy chủ đã cập nhật trạng thái công khai.',`revival:${p.playerId}`);
     }
-    if(next.completed&&!previous.completed)return out; // existing authoritative fullscreen result owns its cue
+    // Closing a real vote is distinct from opening one. The snapshot and event stream
+    // share the round key, so a WS update followed by HTTP polling cannot repeat it.
+    if(previous.phase==='DAY_VOTE_COLLECT'&&next.phase!=='DAY_VOTE_COLLECT'||next.voting?.status==='RESOLVED'&&previous.voting?.status!=='RESOLVED'){
+      const round=previous.phase==='DAY_VOTE_COLLECT'?previous.round:next.round;
+      out.push({kind:'verdict',text:'Đã kết thúc bỏ phiếu',detail:'Phiếu đã được khóa; xem kết quả chính thức từ máy chủ.',key:`${next.gameId}:vote-result:${round}`});
+    }
+    if(next.completed&&!previous.completed)return out;
     if(previous.phase!==next.phase||previous.round!==next.round){
       if(next.phase==='NIGHT_COLLECT')add('night',`Đêm ${next.round} · Màn đêm buông xuống`,'Kiểm tra kỹ năng và quyền hành động của bạn.');
       if(next.phase==='DAY_DISCUSS')add('day',`Ngày ${next.round} · Bình minh`,'Hội đồng bước vào lượt thảo luận.');
       if(next.phase==='DAY_VOTE_COLLECT')add('vote',`Ngày ${next.round} · Mở biểu quyết`,'Chọn mục tiêu và xác nhận phiếu nếu bạn có quyền.');
-      if(next.phase==='WITCH_WINDOW')add('night','Lượt xử lý ban đêm tiếp tục','Chờ máy chủ hoàn tất lượt hiện tại.');
+      // A private rescue window is not a new night. No audible cue for it.
     }
     return out;
   }
@@ -167,19 +185,24 @@
     return 'Máy chủ đã công bố kết quả biểu quyết';
   }
   let game=null,account=null,seq=0,activeSound=null,activePriority=0,clickAt=0,rememberedVolume=65,volumeAccount=null;
-  const priorityOf=kind=>['victory','defeat','end'].includes(kind)?4:['death','revival'].includes(kind)?3:['receipt','ready'].includes(kind)?2:kind==='click'?0:1;
+  const major=new Set(['role','day','night','vote','verdict','death','revival','victory','defeat','end']);
+  const soundQueue=[];let soundTimer=null;
   const seen=new Set(),timers=new Map();
   const remember=key=>{if(seen.has(key))return false;seen.add(key);if(seen.size>512)seen.delete(seen.values().next().value);return true;};
-  function stopSound(){if(!activeSound)return;for(const [osc,gain] of activeSound){try{gain.gain.cancelScheduledValues(audioCtx.currentTime);gain.gain.setValueAtTime(0,audioCtx.currentTime);osc.stop();}catch{}}activeSound=null;activePriority=0;}
-  function sound(kind,gesture=false){
-    try{if(document.hidden||typeof state==='undefined'||!(state.sfxVolume>0))return false;
-      if(gesture&&typeof ensureAudioCtx==='function')ensureAudioCtx();
-      if(typeof audioCtx==='undefined'||audioCtx?.state!=='running'||!tones[kind])return false;
-      const priority=priorityOf(kind);if(activeSound&&(kind==='click'||activePriority>priority))return false;stopSound();const now=audioCtx.currentTime,notes=tones[kind],voices=[];activeSound=voices;activePriority=priority;
-      for(const [i,f] of notes.entries()){const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();const t=now+i*.105,duration=kind==='click'?.055:.20;osc.type=kind==='death'||kind==='defeat'?'triangle':'sine';osc.frequency.setValueAtTime(f,t);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,state.sfxVolume/100*(kind==='click'?.018:.044)),t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(audioCtx.destination);voices.push([osc,gain]);osc.onended=()=>{osc.disconnect();gain.disconnect();if(i===notes.length-1&&activeSound===voices){activeSound=null;activePriority=0;}};osc.start(t);osc.stop(t+duration+.005);}
-      return true;
-    }catch{stopSound();return false;}
-  }
+  function stopSound(){clearTimeout(soundTimer);soundTimer=null;soundQueue.length=0;const voices=activeSound;activeSound=null;activePriority=0;for(const [osc,gain] of voices||[]){try{gain.gain.cancelScheduledValues(audioCtx.currentTime);gain.gain.setValueAtTime(0,audioCtx.currentTime);osc.stop();}catch{}}}
+  function canSound(){return !document.hidden&&typeof state!=='undefined'&&state.sfxVolume>0&&typeof audioCtx!=='undefined'&&audioCtx?.state==='running';}
+  function playNext(){if(activeSound||!soundQueue.length)return;if(!canSound()){stopSound();return;}
+    const kind=soundQueue.shift();try{const now=audioCtx.currentTime,notes=tones[kind],voices=[];activeSound=voices;activePriority=major.has(kind)?1:0;let finish=0;
+      for(const [f,onset,duration,wave,level,end] of notes){const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=now+onset;osc.type=wave;osc.frequency.setValueAtTime(f,t);if(end)osc.frequency.exponentialRampToValueAtTime(end,t+duration);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,state.sfxVolume/100*.075*level),t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(audioCtx.destination);voices.push([osc,gain]);osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch{}};osc.start(t);osc.stop(t+duration+.005);finish=Math.max(finish,onset+duration);}
+      soundTimer=setTimeout(()=>{if(activeSound!==voices)return;activeSound=null;activePriority=0;soundTimer=null;playNext();},Math.ceil((finish+.04)*1000));
+    }catch{stopSound();}}
+  function sound(kind,gesture=false){try{if(document.hidden||typeof state==='undefined'||!(state.sfxVolume>0)||!tones[kind])return false;
+    if(gesture&&typeof ensureAudioCtx==='function')ensureAudioCtx();if(!canSound())return false;
+    if(!major.has(kind)&&(activeSound||soundQueue.length))return false;
+    if(major.has(kind)&&activeSound&&!activePriority)stopSound();
+    // Queue confirmed phase/death/finale sounds, rather than cutting off dawn or verdict.
+    if(soundQueue.length>=12)return false;soundQueue.push(kind);playNext();return true;
+  }catch{return false;}}
   function remove(el){if(!el)return;clearTimeout(timers.get(el));timers.delete(el);el.remove();const rail=document.getElementById('wv6d-notices');if(rail&&!rail.children.length)rail.remove();}
   function clear(){for(const el of [...timers.keys()])remove(el);document.getElementById('wv6d-notices')?.remove();stopSound();}
   function reset(){clear();seen.clear();game=null;account=null;}
@@ -196,8 +219,12 @@
     timers.set(item,setTimeout(()=>remove(item),['death','revival'].includes(kind)?16000:9000));if(audio)sound(kind);return true;
   }
   function snapshot(previous,next,viewerId,animate,names){scope(next?.gameId,viewerId);if(!animate){clear();return;}
-    const list=transitions(previous,next,viewerId,names);for(const item of list)publish(item.kind,item.text,item.detail,item.key,{audio:false});
-    const priority=list.find(x=>x.kind==='death')||list.find(x=>x.kind==='revival')||list.at(-1);if(priority&&!next.completed&&typeof page!=='undefined'&&page==='ingame')sound(priority.kind);
+    const list=transitions(previous,next,viewerId,names).filter(item=>publish(item.kind,item.text,item.detail,item.key,{audio:false}));
+    // One cue per kind per snapshot; morning bell and public deaths both play.
+    // Phase verdict precedes death, then next night or finale. No playback on hydration.
+    const ordered=['role','verdict','day','death','revival','vote','night'];
+    for(const kind of ordered)if(list.some(x=>x.kind===kind))sound(kind);
+    if(previous?.gameId===next.gameId&&!previous.completed&&next.completed&&page==='ingame'&&remember(`${next.gameId}:final-audio`))sound(next.winnerIds?.length?(next.winnerIds.includes(viewerId)?'victory':'defeat'):'end');
   }
   function events(gid,previous,all,animate){if(gid!==game)return;const old=new Set(previous.map(e=>e.eventId));
     for(const e of all){if(!e?.eventId||old.has(e.eventId))continue;const key=`event:${gid}:${e.eventId}`;
@@ -220,6 +247,9 @@
     b.onclick=()=>{if(state.sfxVolume>0){rememberedVolume=state.sfxVolume;state.sfxVolume=0;stopSound();}else{state.sfxVolume=rememberedVolume;sound('click',true);}paint();try{save();window.WolvesWorkspace?.savePreferences();}catch{}};root.append(b);
   }
   if(typeof document!=='undefined'){
+    // Unlock audio from an actual user gesture even when lobby music is disabled.
+    const unlock=e=>{if(!e.isTrusted||document.hidden||typeof state==='undefined'||!(state.sfxVolume>0)||typeof ensureAudioCtx!=='function')return;try{ensureAudioCtx();}catch{}};
+    document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
     document.addEventListener('click',e=>{if(typeof page==='undefined'||page!=='ingame'||!e.isTrusted||!e.target?.closest?.('.wv6b-council button,.wv6b-council .arena-seat'))return;if(e.target.closest('button:disabled,#wv6d-mute'))return;const now=performance.now();if(now-clickAt<75)return;clickAt=now;sound('click',true);},true);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
     document.addEventListener('input',e=>{if(e.target?.id==='sfxVolRange'&&Number(e.target.value)===0)stopSound();});

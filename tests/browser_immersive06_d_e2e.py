@@ -58,7 +58,7 @@ def run():
    action(b,a,m);action(k,a);night();b.wait_for_function('WolvesLive.events.some(e=>e.eventType==="S15_SCALE_BELL_OBSERVED")');assert not k.evaluate('WolvesLive.events.some(e=>e.eventType==="S15_SCALE_BELL_OBSERVED")');shot(b,'private-result');day(k,'GAME_COMPLETED')
    for p in pages:
     assert set(p.evaluate('WolvesLive.game.winnerIds'))=={pid(q) for q in [a,m,b]};assert p.evaluate('async()=>(await WolvesLive.request(`/api/games/${WolvesLive.gameId}/replay`)).replay.verified')
-   k.locator('#wv51-end-title').wait_for();b.locator('#wv51-end-title').wait_for();assert k.locator('#wv51-end-title').inner_text()=='DEFEAT';assert b.locator('#wv51-end-title').inner_text()=='VICTORY';shot(k,'defeat');shot(b,'victory')
+   k.locator('#wv51-end-title').wait_for();b.locator('#wv51-end-title').wait_for();assert k.locator('#wv51-end-title').inner_text()=='DEFEAT';assert b.locator('#wv51-end-title').inner_text()=='VICTORY';assert 'PHE DÂN LÀNG CHIẾN THẮNG' in k.locator('#wv-final-winning-side').inner_text().upper();assert 'PHE DÂN LÀNG CHIẾN THẮNG' in b.locator('#wv-final-winning-side').inner_text().upper();shot(k,'defeat');shot(b,'victory')
    # Reconnect does not replay the previous notices.
    b.locator('#wv51-endgame button[data-end=continue]').click();b.evaluate('WolvesLive.disconnect();WolvesLive.connect()');b.wait_for_function('WolvesLive.visualSynced && WolvesLive.game.completed');assert b.locator('#wv6d-notices').count()==0
    b.evaluate("go('settings')");b.locator('#sfxVolRange').wait_for();shot(b,'audio-settings');b.get_by_role('button',name='Nghe hồi sinh').click();b.wait_for_timeout(600)

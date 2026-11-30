@@ -20,7 +20,7 @@ test('02A PostgreSQL: transaction-safe concurrent join + persistence, requires D
   await admin.query(`SET search_path TO ${schema}`);
   await admin.query('BEGIN');
   try{
-   for(const f of ['002_multiplayer_postgresql.sql','004_game_sessions_postgresql.sql','005_official_rule_pack_postgresql.sql','006_demo_auth_postgresql.sql'])
+   for(const f of ['002_multiplayer_postgresql.sql','013_room_idle_postgresql.sql','004_game_sessions_postgresql.sql','005_official_rule_pack_postgresql.sql','006_demo_auth_postgresql.sql'])
     await admin.query(readFileSync(new URL('../backend/src/persistence/migrations/'+f,import.meta.url),'utf8'));
    await admin.query('COMMIT');
   }catch(e){await admin.query('ROLLBACK').catch(()=>{});throw e;}

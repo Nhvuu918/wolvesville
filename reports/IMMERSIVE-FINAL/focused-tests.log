@@ -1,0 +1,94 @@
+
+> wolvesville-sprint15-role-completeness@1.8.0-development-rc01 test:immersive:final
+> npm run build && node --test tests/immersive-final.test.mjs tests/immersive06-d.test.mjs tests/immersive061-room-lifecycle.test.mjs
+
+
+> wolvesville-sprint15-role-completeness@1.8.0-development-rc01 build
+> tsc -p tsconfig.json && node scripts/copy-schema.mjs
+
+TAP version 13
+# (node:2948) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FINAL: result groups only describe committed winner IDs, preserve dead and converted winners, and never expose ongoing roles
+ok 1 - FINAL: result groups only describe committed winner IDs, preserve dead and converted winners, and never expose ongoing roles
+  ---
+  duration_ms: 1.451358
+  type: 'test'
+  ...
+# Subtest: FINAL: authenticated read-all preserves notification rows, marks >100, isolates recipients, persists restart, rejects invalid ID
+ok 2 - FINAL: authenticated read-all preserves notification rows, marks >100, isolates recipients, persists restart, rejects invalid ID
+  ---
+  duration_ms: 825.233483
+  type: 'test'
+  ...
+# Subtest: D: only public death/revival; secret life and private IDs not copied; multiple changes survive
+ok 3 - D: only public death/revival; secret life and private IDs not copied; multiple changes survive
+  ---
+  duration_ms: 8.262882
+  type: 'test'
+  ...
+# Subtest: D: bounded nonblocking notices, dedup, reconnect hydration and account change
+ok 4 - D: bounded nonblocking notices, dedup, reconnect hydration and account change
+  ---
+  duration_ms: 1.584477
+  type: 'test'
+  ...
+# Subtest: D: vote result comes from server events; canceled outcomes dedup by round; historical hydration silent
+ok 5 - D: vote result comes from server events; canceled outcomes dedup by round; historical hydration silent
+  ---
+  duration_ms: 3.283775
+  type: 'test'
+  ...
+# Subtest: D: feedback does not replay historical results or announce rejection as success; muted audio no playback
+ok 6 - D: feedback does not replay historical results or announce rejection as success; muted audio no playback
+  ---
+  duration_ms: 0.846484
+  type: 'test'
+  ...
+# Subtest: FINAL: distinct dawn, public death, vote close, night and end cues; private rescue window is silent
+ok 7 - FINAL: distinct dawn, public death, vote close, night and end cues; private rescue window is silent
+  ---
+  duration_ms: 1.746639
+  type: 'test'
+  ...
+# (node:2951) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06.1 SQLite: account room recovery, durable host authority, close only after commit, idempotent archive, history and XP
+ok 8 - IMMERSIVE06.1 SQLite: account room recovery, durable host authority, close only after commit, idempotent archive, history and XP
+  ---
+  duration_ms: 1407.720717
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06.1 PostgreSQL: same real lifecycle and ACL
+ok 9 - IMMERSIVE06.1 PostgreSQL: same real lifecycle and ACL # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.195822
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06.2 SQLite: exact 30-minute idle boundary, real updates reset clock, WS closure, restart, active game safe
+ok 10 - IMMERSIVE06.2 SQLite: exact 30-minute idle boundary, real updates reset clock, WS closure, restart, active game safe
+  ---
+  duration_ms: 494.221694
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06.2 PostgreSQL: idle lifecycle and active game protection
+ok 11 - IMMERSIVE06.2 PostgreSQL: idle lifecycle and active game protection # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.118397
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06.2 SQLite: legacy room upgrade preserves members, closes untouched old room, grants one-time grace to previously edited room
+ok 12 - IMMERSIVE06.2 SQLite: legacy room upgrade preserves members, closes untouched old room, grants one-time grace to previously edited room
+  ---
+  duration_ms: 84.079782
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 2395.339356

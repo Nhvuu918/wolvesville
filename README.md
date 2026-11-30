@@ -568,3 +568,6 @@ See `CHANGELOG_IMMERSIVE04.md`, `HUMAN_QA.md` and `reports/IMMERSIVE-04/CHECKPOI
 
 ## IMMERSIVE-05
 Global alerts across pages, account saved decks and preferences, custom role builder for currently supported combinations. Start locally with `npm install`, `npm run build`, `npm run verify:source`, `npm run dev:demo`. Keep the existing WV_LOBBY_DB path or DATABASE_URL; do not reset account data. See ACCOUNT_PERSISTENCE_REPORT.md, BACKUP_RESTORE_GUIDE.md, HUMAN_QA.md and RAILWAY_DEPLOYMENT.md. Cloud and PG live not yet accepted. FULL frozen.
+
+### IMMERSIVE FINAL — 30/11/2026
+See `IMMERSIVE_FINAL_RELEASE.md` for sound, endgame faction labels, read-all notifications, release limits and deployment instructions.

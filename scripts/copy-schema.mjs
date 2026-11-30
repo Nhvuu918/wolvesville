@@ -17,3 +17,5 @@ copyFileSync('backend/src/persistence/migrations/010_social_post_media_sqlite.sq
 
 copyFileSync('backend/src/persistence/migrations/011_progression_sqlite.sql','dist/backend/src/persistence/migrations/011_progression_sqlite.sql');
 for(const db of ['sqlite','postgresql'])copyFileSync(`backend/src/persistence/migrations/012_account_workspace_${db}.sql`,`dist/backend/src/persistence/migrations/012_account_workspace_${db}.sql`);
+
+for(const db of ['sqlite','postgresql'])copyFileSync(`backend/src/persistence/migrations/013_room_idle_${db}.sql`,`dist/backend/src/persistence/migrations/013_room_idle_${db}.sql`);

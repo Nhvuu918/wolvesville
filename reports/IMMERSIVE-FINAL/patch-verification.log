@@ -1,0 +1,1 @@
+Both 06.1 and 06.2 patches passed git apply --check --index and tree equivalence.

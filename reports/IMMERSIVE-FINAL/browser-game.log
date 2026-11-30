@@ -1,0 +1,10 @@
+E2E_SCHEDULER_WAIT exclusive 1087
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 988
+E2E_RESOURCE start cpu "usage_usec 46559460\nuser_usec 35242502\nsystem_usec 11316958\nnice_usec 0\nnr_periods 2545\nnr_throttled 15\nthrottled_usec 1151596\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive06_d_e2e.py default port 35931 db /tmp/wolvesville-s06-browser-kvzZvx/test.sqlite
+IMMERSIVE06_D_BROWSER_PASS {'targetSelection': {'iterations': 30, 'medianMs': 0.09999999997671694, 'stagePreserved': True}, 'audioContext': 'running', 'actualOscillatorCount': 145, 'muteBefore': 145, 'muteAfter': 145, 'reducedMotionAnimation': 'none', 'players': 4, 'replay': True}
+S06_BROWSER_PASS browser_immersive06_d_e2e.py
+S06_BROWSER_ALL_1_PASS
+E2E_RESOURCE end cpu "usage_usec 235194617\nuser_usec 199515480\nsystem_usec 35679136\nnice_usec 43164\nnr_periods 3017\nnr_throttled 477\nthrottled_usec 32419386\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"

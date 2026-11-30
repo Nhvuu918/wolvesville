@@ -185,6 +185,7 @@
     "test:immersive": "npm run build && node --test tests/immersive-social.test.mjs",
     "start": "node scripts/start-production.mjs",
     "db:migrate": "node scripts/migrate-pg-02b.mjs",
+    "test:immersive:final": "npm run build && node --test tests/immersive-final.test.mjs tests/immersive06-d.test.mjs tests/immersive061-room-lifecycle.test.mjs",
     "test:immersive03": "npm run build && node --test tests/immersive03-*.test.mjs tests/immersive-social.test.mjs tests/immersive-career.test.mjs tests/startup-config.test.mjs"
   },
   "devDependencies": {

@@ -33,6 +33,7 @@ export class SqliteMultiplayerStore implements MultiplayerStore,GameStore {
   this.db.exec(readFileSync(fileURLToPath(new URL('../persistence/migrations/010_social_post_media_sqlite.sql',import.meta.url)),'utf8'));
   this.db.exec(readFileSync(fileURLToPath(new URL('../persistence/migrations/011_progression_sqlite.sql',import.meta.url)),'utf8'));
   this.transaction(()=>this.db.exec(readFileSync(fileURLToPath(new URL('../persistence/migrations/012_account_workspace_sqlite.sql',import.meta.url)),'utf8')));
+  if(!this.db.prepare('PRAGMA table_info(lobby_rooms)').all().some((c:any)=>c.name==='last_activity_at'))this.transaction(()=>this.db.exec(readFileSync(fileURLToPath(new URL('../persistence/migrations/013_room_idle_sqlite.sql',import.meta.url)),'utf8')));
   this.db.exec('PRAGMA journal_mode=WAL;');
   // Social queries resolve synchronously through microtasks; queue transactions on this connection.
   const q:Query=async(sql,args=[])=>this.db.prepare(sql).all(...args as any[]);
@@ -78,7 +79,7 @@ export class SqliteMultiplayerStore implements MultiplayerStore,GameStore {
   assertLobby(r.changes===1,'ACCOUNT_NOT_FOUND','Account not found',404);
   return this.toAccount(this.db.prepare('SELECT * FROM user_accounts WHERE id=?').get(id));
  }
- async roomIdsForUser(id:string):Promise<string[]>{return this.db.prepare('SELECT room_id FROM lobby_members WHERE user_id=?').all(id).map((r:any)=>r.room_id);}
+ async roomIdsForUser(id:string):Promise<string[]>{return this.db.prepare("SELECT m.room_id FROM lobby_members m JOIN lobby_rooms r ON r.room_id=m.room_id WHERE m.user_id=? AND r.status!='CLOSED'").all(id).map((r:any)=>r.room_id);}
 
  private roomSync(id:string):RoomRecord|undefined{
   const r=this.db.prepare('SELECT * FROM lobby_rooms WHERE room_id=?').get(id);
@@ -96,6 +97,7 @@ export class SqliteMultiplayerStore implements MultiplayerStore,GameStore {
  async joinRoom(roomId:string,userId:string,joinedAt:number):Promise<RoomRecord>{
   return this.transaction(()=>{
    const r=this.roomSync(roomId);assertLobby(r,'ROOM_NOT_FOUND','Room not found',404);
+   assertLobby(r.status!=='CLOSED','ROOM_CLOSED','Room is closed',409);
    if(r.members.some(m=>m.id===userId))return r;
    assertLobby(r.status==='WAITING','ROOM_LOCKED','Room cannot accept members',409);
    assertLobby(r.members.length<r.capacity,'ROOM_FULL','Room is full',409);
@@ -128,6 +130,8 @@ export class SqliteMultiplayerStore implements MultiplayerStore,GameStore {
   return this.roomSync(id)!;
  });}
  async archiveCompletedRooms(cutoff:number):Promise<string[]>{return this.transaction(()=>this.db.prepare(`UPDATE lobby_rooms SET status='CLOSED',revision=revision+1 WHERE status='IN_GAME' AND EXISTS (SELECT 1 FROM game_sessions g JOIN game_events e ON e.game_id=g.game_id WHERE g.room_id=lobby_rooms.room_id AND g.phase='GAME_COMPLETED' AND json_extract(e.body_json,'$.eventType')='MATCH_COMPLETED' AND json_extract(e.body_json,'$.timestamp')<=?) RETURNING room_id`).all(cutoff).map((r:any)=>r.room_id));}
+ // Close only unstarted rooms. Atomic conditional update also protects a concurrent game start.
+ async archiveIdleRooms(cutoff:number):Promise<string[]>{return this.transaction(()=>this.db.prepare(`UPDATE lobby_rooms SET status='CLOSED',revision=revision+1 WHERE status IN ('WAITING','LOCKED') AND last_activity_at<=? AND NOT EXISTS (SELECT 1 FROM game_sessions g WHERE g.room_id=lobby_rooms.room_id) AND NOT EXISTS (SELECT 1 FROM room_game_links l WHERE l.room_id=lobby_rooms.room_id) RETURNING room_id`).all(cutoff).map((r:any)=>r.room_id));}
  async listRooms():Promise<RoomListRecord[]>{
   return this.db.prepare("SELECT r.room_id,r.room_name,r.capacity,r.status,r.revision,COUNT(m.user_id) AS occupied FROM lobby_rooms r LEFT JOIN lobby_members m ON m.room_id=r.room_id WHERE r.status!='CLOSED' GROUP BY r.room_id ORDER BY r.created_at DESC").all().map((r:any)=>({id:r.room_id,name:r.room_name,capacity:r.capacity,occupied:r.occupied,status:r.status,revision:r.revision}));
  }

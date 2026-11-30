@@ -85,8 +85,8 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
  // A finished game cannot accept further gameplay. Viewing its result does not
  // restart the 15-minute retention window. The ledger is the durable clock.
  let archiveJob:Promise<void>|undefined;
- function archiveRooms(){if(!archiveJob)archiveJob=(async()=>{for(const id of await store.archiveCompletedRooms?.(Date.now()-15*60*1000)??[])await emitRoom(id);})().finally(()=>{archiveJob=undefined;});return archiveJob;}
- const archiveTimer=setInterval(()=>{void archiveRooms().catch(()=>console.error('Completed-room archival pending'));},30000);archiveTimer.unref?.();
+ function archiveRooms(){if(!archiveJob)archiveJob=(async()=>{const now=Date.now();const ids=await store.archiveIdleRooms?.(now-30*60*1000)??[];ids.push(...await store.archiveCompletedRooms?.(now-15*60*1000)??[]);for(const id of ids)await emitRoom(id);})().finally(()=>{archiveJob=undefined;});return archiveJob;}
+ const archiveTimer=setInterval(()=>{void archiveRooms().catch(()=>console.error('Room archival pending'));},30000);archiveTimer.unref?.();
  async function authorized(req:IncomingMessage):Promise<Account>{return auth.identify(getBearer(req));}
  const messageTasks=new Map<Peer,Promise<void>>();
  const authDeadlines=new Map<Peer,ReturnType<typeof setTimeout>>();
@@ -162,7 +162,7 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
     if((sub==='ranking'||sub==='player-summary')&&method==='GET'){const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||25),sort=url.searchParams.get('sort')||'xp',search=url.searchParams.get('q')||'';const target=sub==='player-summary'?url.searchParams.get('id'):null;assertLobby(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=100&&['xp','wins','matches','winRate'].includes(sort)&&search.length<=48&&(sub!=='player-summary'||validId(target)),'INVALID_ARGUMENT','Invalid ranking filter');answer(res,200,await social.ranking(me.id,offset,limit,sort,search,target??undefined));return;}
     if(sub==='career' &&method==='GET'){const scope=url.searchParams.get('scope')||'NORMAL',days=Number(url.searchParams.get('days')||0);assertLobby(['NORMAL','DEVELOPMENT','DEMO'].includes(scope)&&[0,7,30,90].includes(days),'INVALID_ARGUMENT','Invalid career filter');answer(res,200,{career:await social.career(me.id,scope as 'NORMAL'|'DEVELOPMENT'|'DEMO',days)});return;}
     if(sub==='history'&&method==='GET'){answer(res,200,{matches:await social.history(me.id)});return;}
-    if(sub==='history/detail'&&method==='GET'){const id=url.searchParams.get('id');assertLobby(validId(id)&&game,'INVALID_ARGUMENT','Invalid match');const view=await game.view(id!,me.id) as unknown as {completed:boolean;ruleVersion:string;mode:string;winnerIds:string[];players:Array<{playerId:string;self?:unknown}>};assertLobby(view.completed,'SOCIAL_MATCH_ACTIVE','Match is not completed',409);const events=await game.historyTimeline(id!,me.id);const replay=await game.replay(id!,me.id);const chronicle=await game.completedChronicle(id!,me.id);answer(res,200,{match:{...chronicle,gameId:id,ruleVersion:view.ruleVersion,mode:view.mode,winnerIds:view.winnerIds,own:view.players.find(p=>p.playerId===me.id)?.self,events,replay}});return;}
+    if(sub==='history/detail'&&method==='GET'){const id=url.searchParams.get('id');assertLobby(validId(id)&&game,'INVALID_ARGUMENT','Invalid match');const view=await game.view(id!,me.id) as unknown as {completed:boolean;ruleVersion:string;mode:string;winnerIds:string[];winnerGroups?:unknown;players:Array<{playerId:string;self?:unknown}>};assertLobby(view.completed,'SOCIAL_MATCH_ACTIVE','Match is not completed',409);const events=await game.historyTimeline(id!,me.id);const replay=await game.replay(id!,me.id);const chronicle=await game.completedChronicle(id!,me.id);answer(res,200,{match:{...chronicle,gameId:id,ruleVersion:view.ruleVersion,mode:view.mode,winnerIds:view.winnerIds,winnerGroups:view.winnerGroups,own:view.players.find(p=>p.playerId===me.id)?.self,events,replay}});return;}
     if(sub==='profile'&&method==='GET'){answer(res,200,{profile:await social.profile(me.id,url.searchParams.get('id')||me.id)});return;}
     if(sub==='profile'&&method==='PATCH'){const profile=await social.update(me.id,body);await profileSignal();answer(res,200,{profile});return;}
     if(sub==='search'&&method==='GET'){answer(res,200,{players:await social.search(me.id,url.searchParams.get('q')||'')});return;}
@@ -174,8 +174,8 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
     if(sub==='post-media'&&method==='GET'){const id=url.searchParams.get('id');assertLobby(validId(id),'SOCIAL_INVALID_ID','Invalid post ID');answer(res,200,await social.postMedia(me.id,id!));return;}
     const post=/^posts\/([a-f0-9-]{36})\/(like|comment|delete|edit)$/.exec(sub);
     if(post&&method==='POST'){const {notifyIds,...result}=await social.postAction(me.id,post[1]!,post[2]!,body);await signal(notifyIds);answer(res,200,result);return;}
-    if(sub==='notifications'&&method==='GET'){answer(res,200,{notifications:await social.notifications(me.id)});return;}
-    if(sub==='notifications/read'&&method==='POST'){assertLobby(body.id===undefined||typeof body.id==='string','SOCIAL_INVALID_ACTION','Invalid id');answer(res,200,await social.read(me.id,body.id));return;}
+    if(sub==='notifications'&&method==='GET'){answer(res,200,{notifications:await social.notifications(me.id),unreadCount:await social.unreadNotifications(me.id)});return;}
+    if(sub==='notifications/read'&&method==='POST'){assertLobby(body&&typeof body==='object'&&!Array.isArray(body)&&(body.id===undefined||validId(body.id)),'SOCIAL_INVALID_ACTION','Invalid id');const result=await social.read(me.id,body.id);await signal([me.id]);answer(res,200,result);return;}
    }
    if(path==='/api/rules/ask'&&method==='POST'){const me=await authorized(req);const now=Date.now();for(const [k,v] of aiAttempts)if(v.until<=now)aiAttempts.delete(k);const r=aiAttempts.get(me.id)||{count:0,until:now+60000};r.count++;aiAttempts.set(me.id,r);assertLobby(r.count<=10,'AI_RATE_LIMIT','Too many requests',429);const body=await jsonBody(req);answer(res,200,await ruleLookup(body.question));return;}
    if(path==='/api/rooms'&&method==='GET'){const me=await authorized(req);await archiveRooms();const listed=await rooms.discover(),membership=new Set(await store.roomIdsForUser(me.id));answer(res,200,{rooms:listed,memberRoomIds:listed.filter(r=>membership.has(r.id)).map(r=>r.id)});return;}
@@ -189,7 +189,7 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
    const start=/^\/api\/rooms\/([A-Za-z0-9-]{8,64})\/games\/start$/.exec(path);
    if(start&&method==='POST'){
     const me=await authorized(req);assertLobby(game,'GAME_UNAVAILABLE','Game integration unavailable',503);
-    const body=await jsonBody(req);const connected=new Set<string>();
+    const body=await jsonBody(req);await archiveRooms();const connected=new Set<string>();
     if(body.mode==='NORMAL_GAMEPLAY')for(const c of conns.values())if(c.roomIds.has(start[1]!)){try{const a=await auth.identify(c.token);connected.add(a.id);}catch{}}
     const result=await game.start(start[1]!,me.id,body,connected);
     if(result.created){await emitRoom(start[1]!); // commit succeeded; never broadcast before commit
@@ -233,6 +233,7 @@ export function createMultiplayerServer(store:MultiplayerStore,options:{allowedO
    }
    const match=/^\/api\/rooms\/([A-Za-z0-9-]{8,64})(?:\/(join|leave|lock|unlock|configure|ready|capacity|close))?$/.exec(path);
    if(match){const me=await authorized(req);const id=match[1]!,action=match[2];
+    if(action)await archiveRooms();
     assertLobby(/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id),'INVALID_ROOM_ID','Invalid room ID');
     if(!action&&method==='GET'){const room=await rooms.detail(me.id,id);const active=isGameStore(store)?await store.gameForRoom(id):undefined;answer(res,200,{room:{...fullRoom(room,onlineIds()),...(active?.mode==='NORMAL_GAMEPLAY'?{gameId:active.gameId}:{})}});return;}
     if(action==='close'&&method==='POST'){await jsonBody(req);const room=await store.closeCompletedRoom(id,me.id);await emitRoom(id);answer(res,200,{room:fullRoom(room,onlineIds())});return;}

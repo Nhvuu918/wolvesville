@@ -876,7 +876,7 @@ function renderSidebar() {
                 <span class="nav-icon">${it.icon}</span>
                 <span>${esc(it.label)}</span>
               </span>
-              ${b ? `<span class="nav-badge">${esc(b)}</span>` : ''}
+              ${it.key==='notifications' ? `<span id="wvi-sidebar-unread" class="nav-badge" ${b?'':'hidden'}>${esc(b)}</span>` : b ? `<span class="nav-badge">${esc(b)}</span>` : ''}
             </button>
           `;
         }).join('')}
@@ -3654,6 +3654,7 @@ function settings() {
           </button>
           <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('night',true)">☾ Nghe đêm</button>
           <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('day',true)">☀ Nghe bình minh</button>
+          <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('verdict',true)">⚖ Nghe kết thúc bỏ phiếu</button>
           <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('death',true)">† Nghe báo loại</button>
           <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('revival',true)">✦ Nghe hồi sinh</button>
           <button type="button" class="btn-secondary" onclick="WolvesImmersion.sound('victory',true)">♛ Nghe chiến thắng</button>

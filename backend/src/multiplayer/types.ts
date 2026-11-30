@@ -27,6 +27,7 @@ export interface MultiplayerStore {
   listRooms():Promise<RoomListRecord[]>;
   closeCompletedRoom(roomId:string,hostId:string):Promise<RoomRecord>;
   archiveCompletedRooms?(cutoff:number):Promise<string[]>;
+  archiveIdleRooms?(cutoff:number):Promise<string[]>;
   resizeRoom(roomId:string,hostId:string,capacity:number,expectedRevision:number):Promise<RoomRecord>;
   setRoomLocked(roomId:string,hostId:string,locked:boolean,finalizeRevision?:number):Promise<RoomRecord>;
   configureNormalRoom?(roomId:string,hostId:string,deck:string,expectedRevision?:number):Promise<RoomRecord>;

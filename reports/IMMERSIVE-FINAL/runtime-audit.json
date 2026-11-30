@@ -1,0 +1,14 @@
+{
+  "targetSelection": {
+    "iterations": 30,
+    "medianMs": 0.09999999997671694,
+    "stagePreserved": true
+  },
+  "audioContext": "running",
+  "actualOscillatorCount": 145,
+  "muteBefore": 145,
+  "muteAfter": 145,
+  "reducedMotionAnimation": "none",
+  "players": 4,
+  "replay": true
+}

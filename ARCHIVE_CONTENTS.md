@@ -1,0 +1,2 @@
+# Nội dung gói Full Source (compact)
+Toàn bộ mã nguồn, cấu hình, tài liệu, dữ liệu luật, tài nguyên frontend, migration, tests và báo cáo dạng văn bản/JSON của nền 06.1 + 06.2 + FINAL được giữ nguyên hoặc nâng cấp theo release note. Không đóng gói node_modules, dist, .env riêng, DB local, cache hoặc PNG/GIF/MP4 bằng chứng lịch sử trong các thư mục reports cũ để giảm kích thước tải. Bằng chứng hình ảnh của FINAL vẫn được giữ trong reports/IMMERSIVE-FINAL. Bản ZIP gốc do Owner cung cấp là nơi lưu các bằng chứng hình ảnh cũ. Các patch cập nhật không xóa các ảnh cũ trong repo.

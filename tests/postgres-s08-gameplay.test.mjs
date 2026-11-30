@@ -27,7 +27,7 @@ test('S08 PostgreSQL LIVE isolated schema: certified early match, idempotency, A
  try{
   await admin.connect();await admin.query(`CREATE SCHEMA ${schema}`);created=true;
   await admin.query(`SET search_path TO ${schema}`);await admin.query('BEGIN');
-  try{for(const n of ['002_multiplayer_postgresql.sql','004_game_sessions_postgresql.sql','005_official_rule_pack_postgresql.sql','006_demo_auth_postgresql.sql'])
+  try{for(const n of ['002_multiplayer_postgresql.sql','013_room_idle_postgresql.sql','004_game_sessions_postgresql.sql','005_official_rule_pack_postgresql.sql','006_demo_auth_postgresql.sql'])
    await admin.query(readFileSync(new URL(`../backend/src/persistence/migrations/${n}`,import.meta.url),'utf8'));
    await admin.query('COMMIT');
   }catch(e){await admin.query('ROLLBACK');throw e;}

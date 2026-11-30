@@ -26,7 +26,7 @@ export class PostgresMultiplayerStore implements MultiplayerStore,GameStore{
  private async tx<T>(f:(c:PgClient)=>Promise<T>):Promise<T>{const c=await this.pool.connect();try{
   await c.query('BEGIN');const result=await f(c);await c.query('COMMIT');return result;
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
- async healthCheck(){await this.pool.query('SELECT 1 FROM wv_accounts LIMIT 1');await this.pool.query('SELECT 1 FROM wv_game_sessions LIMIT 1');await this.pool.query('SELECT 1 FROM social_profiles LIMIT 1');await this.pool.query('SELECT 1 FROM social_post_media LIMIT 1');await this.pool.query('SELECT 1 FROM saved_decks LIMIT 1');await this.pool.query('SELECT 1 FROM account_preferences LIMIT 1');}
+ async healthCheck(){await this.pool.query('SELECT last_activity_at FROM wv_rooms LIMIT 1');await this.pool.query('SELECT 1 FROM wv_accounts LIMIT 1');await this.pool.query('SELECT 1 FROM wv_game_sessions LIMIT 1');await this.pool.query('SELECT 1 FROM social_profiles LIMIT 1');await this.pool.query('SELECT 1 FROM social_post_media LIMIT 1');await this.pool.query('SELECT 1 FROM saved_decks LIMIT 1');await this.pool.query('SELECT 1 FROM account_preferences LIMIT 1');}
  async createAccount(a:Account){try{await this.pool.query('INSERT INTO wv_accounts VALUES($1,$2,$3,$4,$5,$6)',[a.id,a.publicId,a.username,a.displayName,a.passwordHash,a.createdAt]);}
  catch(e){if((e as any).code==='23505')throw new Error('ACCOUNT_DUPLICATE');throw e;}}
  async createDemoIdentity(a:Account,tokenHash:string,expiresAt:number):Promise<void>{
@@ -58,7 +58,7 @@ export class PostgresMultiplayerStore implements MultiplayerStore,GameStore{
   assertLobby(r.rows[0],'ACCOUNT_NOT_FOUND','Account not found',404);
   return toAccount(r.rows[0]);
  }
- async roomIdsForUser(id:string):Promise<string[]>{const r=await this.pool.query('SELECT room_id FROM wv_members WHERE user_id=$1',[id]);return r.rows.map(row=>row.room_id);}
+ async roomIdsForUser(id:string):Promise<string[]>{const r=await this.pool.query("SELECT m.room_id FROM wv_members m JOIN wv_rooms r ON r.room_id=m.room_id WHERE m.user_id=$1 AND r.status!='CLOSED'",[id]);return r.rows.map(row=>row.room_id);}
 
  private async room(c:PgClient,id:string):Promise<RoomRecord|undefined>{
   const {rows}=await c.query('SELECT * FROM wv_rooms WHERE room_id=$1',[id]);const r=rows[0];if(!r)return undefined;
@@ -73,6 +73,7 @@ export class PostgresMultiplayerStore implements MultiplayerStore,GameStore{
  async joinRoom(id:string,userId:string,joinedAt:number):Promise<RoomRecord>{return this.tx(async c=>{
   const lock=await c.query('SELECT room_id FROM wv_rooms WHERE room_id=$1 FOR UPDATE',[id]);assertLobby(lock.rows[0],'ROOM_NOT_FOUND','Room not found',404);
   const r=(await this.room(c,id))!;
+  assertLobby(r.status!=='CLOSED','ROOM_CLOSED','Room is closed',409);
   if(r.members.some(p=>p.id===userId))return r;
   assertLobby(r.status==='WAITING','ROOM_LOCKED','Room cannot accept members',409);
   assertLobby(r.members.length<r.capacity,'ROOM_FULL','Room is full',409);
@@ -98,6 +99,7 @@ export class PostgresMultiplayerStore implements MultiplayerStore,GameStore{
   return (await this.room(c,id))!;
  });}
  async archiveCompletedRooms(cutoff:number):Promise<string[]>{const r=await this.pool.query(`UPDATE wv_rooms SET status='CLOSED',revision=revision+1 WHERE status='IN_GAME' AND EXISTS (SELECT 1 FROM wv_game_sessions g JOIN wv_game_events e ON e.game_id=g.game_id WHERE g.room_id=wv_rooms.room_id AND g.phase='GAME_COMPLETED' AND e.body_json->>'eventType'='MATCH_COMPLETED' AND (e.body_json->>'timestamp')::bigint<=$1) RETURNING room_id`,[cutoff]);return r.rows.map(x=>String(x.room_id));}
+ async archiveIdleRooms(cutoff:number):Promise<string[]>{const r=await this.pool.query(`UPDATE wv_rooms SET status='CLOSED',revision=revision+1 WHERE status IN ('WAITING','LOCKED') AND last_activity_at<=$1 AND NOT EXISTS (SELECT 1 FROM wv_game_sessions g WHERE g.room_id=wv_rooms.room_id) AND NOT EXISTS (SELECT 1 FROM wv_room_game_links l WHERE l.room_id=wv_rooms.room_id) RETURNING room_id`,[cutoff]);return r.rows.map(x=>String(x.room_id));}
  async listRooms():Promise<RoomListRecord[]>{const r=await this.pool.query("SELECT r.room_id,r.room_name,r.capacity,r.status,r.revision,COUNT(m.user_id)::integer AS occupied FROM wv_rooms r LEFT JOIN wv_members m ON m.room_id=r.room_id WHERE r.status!='CLOSED' GROUP BY r.room_id ORDER BY r.created_at DESC");return r.rows.map(x=>({id:x.room_id,name:x.room_name,capacity:x.capacity,occupied:x.occupied,status:x.status,revision:Number(x.revision)}));}
  async resizeRoom(id:string,userId:string,capacity:number,expectedRevision:number):Promise<RoomRecord>{return this.tx(async c=>{
   const lock=await c.query('SELECT room_id FROM wv_rooms WHERE room_id=$1 FOR UPDATE',[id]);assertLobby(lock.rows[0],'ROOM_NOT_FOUND','Room not found',404);

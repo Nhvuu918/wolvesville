@@ -106,3 +106,8 @@ body:is([data-theme=basiclight],[data-theme=cream],[data-theme=sage]) .wv6b-coun
 .wv6d-own-status{grid-column:1/-1;grid-row:auto;order:-1}.wv6b-council .wv2-role:has(.wv6d-own-status) .wv2-role-art{grid-row:auto}
 @media(max-width:1100px){.wv6b-council .wv2-role:has(.wv6d-own-status) .wv2-role-art{grid-column:1;grid-row:2/5}}
 @media(max-width:700px){.wv6b-council .wv2-role:has(.wv6d-own-status) .wv2-role-art{grid-row:2/4}.wv6b-council .wv2-role:has(.wv6d-own-status) .hud-slot.active-role{grid-column:2;grid-row:3;max-width:100%;min-width:0}}
+
+/* FINAL: faction is explicit independently of personal result. */
+.wv51-endgame .wv-final-winning-side{order:0;font-size:clamp(24px,4vw,46px);line-height:1.2;letter-spacing:.025em;color:#ffe6a3;text-transform:uppercase;text-wrap:balance}.wv51-endgame #wv51-end-title{font-size:clamp(30px,6vw,68px)}.wv-final-personal{font-weight:600}.wv-final-group{display:grid;gap:5px;border:1px solid #b3a08066;border-radius:10px;padding:10px 14px;overflow-wrap:anywhere}.wv-final-group strong{font-size:1.1em}.wv-final-group[data-faction=village] strong{color:#92e6ae}.wv-final-group[data-faction=wolves] strong{color:#ffacac}.wv-final-group[data-faction=independent] strong,.wv-final-group[data-faction=couple] strong,.wv-final-group[data-faction=cult] strong{color:#d5baff}.wv-final-notice-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}.wv-final-notice-toolbar p{margin:4px 0}.wv-final-notice-toolbar button:disabled{opacity:.55;cursor:default}.wv-match-result .wv-final-group{margin:7px 0}.wv-match-result .wv-final-winning-side{font-size:1.3em;line-height:1.3;overflow-wrap:anywhere}
+
+#wvi-unread[hidden],#wvi-sidebar-unread[hidden]{display:none!important}
