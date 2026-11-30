@@ -1,0 +1,14 @@
+E2E_SCHEDULER_WAIT exclusive 16401
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 707
+E2E_RESOURCE start cpu "usage_usec 2783575904\nuser_usec 2364861017\nsystem_usec 418714887\nnice_usec 681450\nnr_periods 42365\nnr_throttled 1937\nthrottled_usec 97895935\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 359\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_fate_wheel_e2e.py default port 46299 db /tmp/wolvesville-s06-browser-qCx9Fq/test.sqlite
+E2E_STAGE real-normal-assignment
+FATE customization PASS
+FATE animation, audio invocation, privacy PASS; screencast frames=127
+FATE all 16 themes layout, mute, cancellation PASS
+FATE_BROWSER_PASS
+S06_BROWSER_PASS browser_fate_wheel_e2e.py
+S06_BROWSER_ALL_1_PASS
+E2E_RESOURCE end cpu "usage_usec 2856307047\nuser_usec 2422989974\nsystem_usec 433317073\nnice_usec 722223\nnr_periods 42674\nnr_throttled 1955\nthrottled_usec 98586758\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 359\noom 0\noom_kill 0\noom_group_kill 0"

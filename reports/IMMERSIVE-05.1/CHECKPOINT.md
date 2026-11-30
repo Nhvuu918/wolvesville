@@ -1,0 +1,12 @@
+# IMMERSIVE-05.1 — Gameplay experience
+
+Baseline: IMMERSIVE-05 Full Source + CI hotfix previously delivered. Live Git/hosting was not accessed. Preserve all game rules, Wheel of Fate, reward policy and existing schema.
+
+- Committed Normal action/vote receipt sends account-scoped WebSocket notice to coordinator, no actor/skill/target/result, no duplicate retry notice. Visible for 10s; connected recipients only, not a durable offline queue. Existing all-ready notice preserved.
+- Completed rooms: durable MATCH_COMPLETED timestamp, close after 900000ms. Sweep on directory read and every 30s. Never closes unfinished rooms, retains membership and match data. Viewing results does not reset timer. Both SQLite and PostgreSQL implementation; no migration added. Existing completed rooms also eligible. History list retains existing 50-match limit.
+- Participant-only postgame chronicle: initial/final role, life, winners, committed action statuses and targets, role changes, public death/revival/vote/end events grouped by round. Display names are current stored member names. Does not claim every effect has an individually narrated outcome; no raw state or private chat.
+- Server-confirmed Normal result: full-viewport modal once per account/match during page session, Victory/Defeat, names of winners and navigation. Other modes unchanged.
+- Topbar avatar uses authorized own profile media WebP, fallback to selected catalog avatar; reload after upload/edit/delete, login and own profile update event. Account-scoped cache.
+
+## Evidence
+Build, source verification, frontend syntax PASS. Focused latest 21 cases: 20 PASS, 0 FAIL, 1 SKIP (PostgreSQL unavailable). Other targeted run 16/16 PASS (overlapping tests, not additive). Browser two registered accounts, real Normal [8,25], using existing transport bridge and actual HTTP/WS/SQLite. Avatar uploaded via UI, room created via real API, lobby/skills/host confirmation and archive through UI. Full browser journey PASS after fixing test synchronization/setup (earlier runner did not enable Normal; UI room creation test timed out; avatar assertion raced rerender). No assertions removed from historical tests. PostgreSQL test uses isolated schema and actual migrations; mandatory on existing CI with WV_REQUIRE_POSTGRES=1. Not executed locally, no claim of live PG acceptance. Full historical inventory, Mac native, live Railway and mobile/browser multi-theme regression pending. No public deployment performed. Preserve Wait for CI. Back up database before deploying; avoid active matches during restart.

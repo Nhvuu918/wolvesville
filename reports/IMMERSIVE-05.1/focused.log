@@ -1,0 +1,140 @@
+TAP version 13
+# (node:3730) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+ok 1 - IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+  ---
+  duration_ms: 887.099869
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart
+ok 2 - IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart # SKIP DATABASE_URL absent; not counted as PASS
+  ---
+  duration_ms: 0.235536
+  type: 'test'
+  ...
+# (node:3731) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+ok 3 - UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+  ---
+  duration_ms: 0.897396
+  type: 'test'
+  ...
+# Subtest: UX: game and room statuses use player language; unknown states do not print engine enums
+ok 4 - UX: game and room statuses use player language; unknown states do not print engine enums
+  ---
+  duration_ms: 0.166702
+  type: 'test'
+  ...
+# Subtest: UX: approved Codex is intact while navigation uses only Bách khoa terminology
+ok 5 - UX: approved Codex is intact while navigation uses only Bách khoa terminology
+  ---
+  duration_ms: 0.232101
+  type: 'test'
+  ...
+# Subtest: UX: lobby map and directory use same backend room list, not prototype default rooms
+ok 6 - UX: lobby map and directory use same backend room list, not prototype default rooms
+  ---
+  duration_ms: 0.252692
+  type: 'test'
+  ...
+# Subtest: UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+ok 7 - UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+  ---
+  duration_ms: 0.281245
+  type: 'test'
+  ...
+# Subtest: UX: settings do not present local prototype JSON export/import as server account backup
+ok 8 - UX: settings do not present local prototype JSON export/import as server account backup
+  ---
+  duration_ms: 0.223638
+  type: 'test'
+  ...
+# Subtest: UX: private results are projected from server, and technical action IDs stay in markup attributes only
+ok 9 - UX: private results are projected from server, and technical action IDs stay in markup attributes only
+  ---
+  duration_ms: 0.241274
+  type: 'test'
+  ...
+# Subtest: UX: reconnect rehydrates server state and frontend discards stale revisions
+ok 10 - UX: reconnect rehydrates server state and frontend discards stale revisions
+  ---
+  duration_ms: 0.114553
+  type: 'test'
+  ...
+# Subtest: UX: action acceptance is not a resolved result; game text remains instant
+ok 11 - UX: action acceptance is not a resolved result; game text remains instant
+  ---
+  duration_ms: 0.521899
+  type: 'test'
+  ...
+# Subtest: UX: static backend serves new assets same-origin without exposing arbitrary source
+ok 12 - UX: static backend serves new assets same-origin without exposing arbitrary source
+  ---
+  duration_ms: 38.234694
+  type: 'test'
+  ...
+# Subtest: UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+ok 13 - UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+  ---
+  duration_ms: 0.388657
+  type: 'test'
+  ...
+# Subtest: S04 KB-01: 118 confirmed decisions with original codes, 145 skill audit branches, and 97 characters
+ok 14 - S04 KB-01: 118 confirmed decisions with original codes, 145 skill audit branches, and 97 characters
+  ---
+  duration_ms: 7.618089
+  type: 'test'
+  ...
+# Subtest: S04 KB-02: original character bytes unchanged and every branch points back to exact official description
+ok 15 - S04 KB-02: original character bytes unchanged and every branch points back to exact official description
+  ---
+  duration_ms: 4.634703
+  type: 'test'
+  ...
+# Subtest: S04 KB-03: all 4656 pairs exist as SCREENING, only three closed-deck pairs have implemented outcomes
+ok 16 - S04 KB-03: all 4656 pairs exist as SCREENING, only three closed-deck pairs have implemented outcomes
+  ---
+  duration_ms: 7.779684
+  type: 'test'
+  ...
+# Subtest: S04 KB-04: 207 legacy specifications are NEVER flagged as executed by this generator
+ok 17 - S04 KB-04: 207 legacy specifications are NEVER flagged as executed by this generator
+  ---
+  duration_ms: 1.889454
+  type: 'test'
+  ...
+# Subtest: S04 KB-05: DERIVED inference never overwritten as CONFIRMED and no global victory assertion
+ok 18 - S04 KB-05: DERIVED inference never overwritten as CONFIRMED and no global victory assertion
+  ---
+  duration_ms: 1.143678
+  type: 'test'
+  ...
+# Subtest: S04 KB-06: source inventory hashes check out for every source available
+ok 19 - S04 KB-06: source inventory hashes check out for every source available
+  ---
+  duration_ms: 7.10545
+  type: 'test'
+  ...
+# Subtest: S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+ok 20 - S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+  ---
+  duration_ms: 3.148617
+  type: 'test'
+  ...
+# Subtest: S19 handoff: authenticated game navigation precedes delayed feedback
+ok 21 - S19 handoff: authenticated game navigation precedes delayed feedback
+  ---
+  duration_ms: 1.70136
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 1082.05325

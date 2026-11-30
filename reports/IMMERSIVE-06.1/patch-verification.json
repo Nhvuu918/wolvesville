@@ -1,0 +1,16 @@
+[
+  {
+    "file": "Wolvesville_IMMERSIVE061_Update_From_06.patch",
+    "sha256": "917423e2459ae078c1b970694168972d68d87afd42ec887c4a2cc5f83af84a73",
+    "modified": 15,
+    "added": 3,
+    "apply": "PASS"
+  },
+  {
+    "file": "Wolvesville_IMMERSIVE061_Update_From_05_1.patch",
+    "sha256": "f2af50e2a6cfa6041032606de9ac906fa250f3e63762ddd5c6c7997548afb464",
+    "modified": 19,
+    "added": 13,
+    "apply": "PASS"
+  }
+]

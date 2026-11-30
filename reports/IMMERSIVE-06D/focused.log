@@ -1,0 +1,184 @@
+TAP version 13
+# (node:11705) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Fate wheel assets served by same-origin allowlist, avatar slot authorization
+ok 1 - Fate wheel assets served by same-origin allowlist, avatar slot authorization
+  ---
+  duration_ms: 443.199761
+  type: 'test'
+  ...
+# Subtest: all landing sectors match across 1–132 entries and prior rotation angles
+ok 2 - all landing sectors match across 1–132 entries and prior rotation angles
+  ---
+  duration_ms: 16.124335
+  type: 'test'
+  ...
+# Subtest: continuous monotonic acceleration, cruise and deceleration
+ok 3 - continuous monotonic acceleration, cruise and deceleration
+  ---
+  duration_ms: 0.515401
+  type: 'test'
+  ...
+# Subtest: crypto rejection sampling avoids modulo bias; bounds and edge cases
+ok 4 - crypto rejection sampling avoids modulo bias; bounds and edge cases
+  ---
+  duration_ms: 7.991916
+  type: 'test'
+  ...
+# Subtest: roster uses IDs, keeps public dead, excludes self and never copies hidden attributes
+ok 5 - roster uses IDs, keeps public dead, excludes self and never copies hidden attributes
+  ---
+  duration_ms: 0.99234
+  type: 'test'
+  ...
+# Subtest: A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+ok 6 - A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+  ---
+  duration_ms: 6.095556
+  type: 'test'
+  ...
+# Subtest: A08: room update inside game updates own room directory summary without extra list request
+ok 7 - A08: room update inside game updates own room directory summary without extra list request
+  ---
+  duration_ms: 1.235162
+  type: 'test'
+  ...
+# Subtest: D: only public death/revival; secret life and private IDs not copied; multiple changes survive
+ok 8 - D: only public death/revival; secret life and private IDs not copied; multiple changes survive
+  ---
+  duration_ms: 5.050154
+  type: 'test'
+  ...
+# Subtest: D: bounded nonblocking notices, dedup, reconnect hydration and account change
+ok 9 - D: bounded nonblocking notices, dedup, reconnect hydration and account change
+  ---
+  duration_ms: 2.050322
+  type: 'test'
+  ...
+# Subtest: D: vote result comes from server events; canceled outcomes dedup by round; historical hydration silent
+ok 10 - D: vote result comes from server events; canceled outcomes dedup by round; historical hydration silent
+  ---
+  duration_ms: 1.449122
+  type: 'test'
+  ...
+# Subtest: D: feedback does not replay historical results or announce rejection as success; muted audio no playback
+ok 11 - D: feedback does not replay historical results or announce rejection as success; muted audio no playback
+  ---
+  duration_ms: 0.893976
+  type: 'test'
+  ...
+# (node:11744) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+ok 12 - UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+  ---
+  duration_ms: 1.286589
+  type: 'test'
+  ...
+# Subtest: UX: game and room statuses use player language; unknown states do not print engine enums
+ok 13 - UX: game and room statuses use player language; unknown states do not print engine enums
+  ---
+  duration_ms: 0.313014
+  type: 'test'
+  ...
+# Subtest: UX: approved Codex is intact while navigation uses only Bách khoa terminology
+ok 14 - UX: approved Codex is intact while navigation uses only Bách khoa terminology
+  ---
+  duration_ms: 0.312002
+  type: 'test'
+  ...
+# Subtest: UX: lobby map and directory use same backend room list, not prototype default rooms
+ok 15 - UX: lobby map and directory use same backend room list, not prototype default rooms
+  ---
+  duration_ms: 0.345945
+  type: 'test'
+  ...
+# Subtest: UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+ok 16 - UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+  ---
+  duration_ms: 0.425513
+  type: 'test'
+  ...
+# Subtest: UX: settings do not present local prototype JSON export/import as server account backup
+ok 17 - UX: settings do not present local prototype JSON export/import as server account backup
+  ---
+  duration_ms: 0.292796
+  type: 'test'
+  ...
+# Subtest: UX: private results are projected from server, and technical action IDs stay in markup attributes only
+ok 18 - UX: private results are projected from server, and technical action IDs stay in markup attributes only
+  ---
+  duration_ms: 0.365992
+  type: 'test'
+  ...
+# Subtest: UX: reconnect rehydrates server state and frontend discards stale revisions
+ok 19 - UX: reconnect rehydrates server state and frontend discards stale revisions
+  ---
+  duration_ms: 0.176559
+  type: 'test'
+  ...
+# Subtest: UX: action acceptance is not a resolved result; game text remains instant
+ok 20 - UX: action acceptance is not a resolved result; game text remains instant
+  ---
+  duration_ms: 0.638681
+  type: 'test'
+  ...
+# Subtest: UX: static backend serves new assets same-origin without exposing arbitrary source
+ok 21 - UX: static backend serves new assets same-origin without exposing arbitrary source
+  ---
+  duration_ms: 61.4639
+  type: 'test'
+  ...
+# Subtest: UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+ok 22 - UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+  ---
+  duration_ms: 0.642949
+  type: 'test'
+  ...
+# Subtest: S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+ok 23 - S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+  ---
+  duration_ms: 5.669758
+  type: 'test'
+  ...
+# Subtest: S19 handoff: authenticated game navigation precedes delayed feedback
+ok 24 - S19 handoff: authenticated game navigation precedes delayed feedback
+  ---
+  duration_ms: 2.883976
+  type: 'test'
+  ...
+# (node:11771) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: S25 visual: transition uses authorized committed projection, no secret payload or fabricated winner
+ok 25 - S25 visual: transition uses authorized committed projection, no secret payload or fabricated winner
+  ---
+  duration_ms: 5.190805
+  type: 'test'
+  ...
+# Subtest: S25 graphics: 97 illustrated portraits exist, immutable old paths remain available, no active SVG or remote links
+ok 26 - S25 graphics: 97 illustrated portraits exist, immutable old paths remain available, no active SVG or remote links
+  ---
+  duration_ms: 44.231076
+  type: 'test'
+  ...
+# Subtest: S25 cult grant boundary: Q13-08 and wolf rejection before group mutation
+ok 27 - S25 cult grant boundary: Q13-08 and wolf rejection before group mutation
+  ---
+  duration_ms: 57.620704
+  type: 'test'
+  ...
+# Subtest: S26 cult grant: five living followers, duplicate and pre-mutation capacity boundary
+ok 28 - S26 cult grant: five living followers, duplicate and pre-mutation capacity boundary
+  ---
+  duration_ms: 40.449567
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 713.586455

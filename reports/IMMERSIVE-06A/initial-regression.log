@@ -1,0 +1,191 @@
+TAP version 13
+# (node:1922) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+not ok 1 - IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+  ---
+  duration_ms: 979.123655
+  type: 'test'
+  location: '/tmp/wv06/tests/immersive06-a.test.mjs:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"status":404,"error":{"code":"NOT_FOUND","message":"Endpoint not found"}}
+    
+    404 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    ok (file:///tmp/wv06/tests/immersive06-a.test.mjs:13:34)
+    scenario (file:///tmp/wv06/tests/immersive06-a.test.mjs:55:2)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async harness (file:///tmp/wv06/tests/immersive06-a.test.mjs:27:694)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: IMMERSIVE06-A PostgreSQL: same real integration
+ok 2 - IMMERSIVE06-A PostgreSQL: same real integration # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.978884
+  type: 'test'
+  ...
+# (node:1923) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 02A: registration/login hash, normalization, public IDs, authorization and logout
+ok 3 - 02A: registration/login hash, normalization, public IDs, authorization and logout
+  ---
+  duration_ms: 289.876124
+  type: 'test'
+  ...
+# Subtest: 02A: room create/join/idempotent join/leave/host transfer/discovery
+ok 4 - 02A: room create/join/idempotent join/leave/host transfer/discovery
+  ---
+  duration_ms: 232.556385
+  type: 'test'
+  ...
+# Subtest: 02A: concurrent join at capacity cannot overbook
+ok 5 - 02A: concurrent join at capacity cannot overbook
+  ---
+  duration_ms: 312.506133
+  type: 'test'
+  ...
+# Subtest: 02A: lock/unlock only host; locked room prevents join
+ok 6 - 02A: lock/unlock only host; locked room prevents join
+  ---
+  duration_ms: 300.629213
+  type: 'test'
+  ...
+# Subtest: 02A: two authenticated WebSocket clients receive room updates; outsider cannot subscribe
+ok 7 - 02A: two authenticated WebSocket clients receive room updates; outsider cannot subscribe
+  ---
+  duration_ms: 331.897702
+  type: 'test'
+  ...
+# Subtest: 02A: WebSocket reconnect restores snapshot without exposing other users secrets
+ok 8 - 02A: WebSocket reconnect restores snapshot without exposing other users secrets
+  ---
+  duration_ms: 241.245971
+  type: 'test'
+  ...
+# Subtest: 02A: SQLite store keeps accounts and room data after reopening
+ok 9 - 02A: SQLite store keeps accounts and room data after reopening
+  ---
+  duration_ms: 213.920772
+  type: 'test'
+  ...
+# Subtest: 02A: room limits 1–100 do not imply a competitive game has begun
+ok 10 - 02A: room limits 1–100 do not imply a competitive game has begun
+  ---
+  duration_ms: 94.210865
+  type: 'test'
+  ...
+# Subtest: 02A: profile update keeps public ID and broadcasts to subscribed room
+ok 11 - 02A: profile update keeps public ID and broadcasts to subscribed room
+  ---
+  duration_ms: 131.360562
+  type: 'test'
+  ...
+# Subtest: 02A: logout closes authenticated WebSocket, stale token cannot reconnect
+ok 12 - 02A: logout closes authenticated WebSocket, stale token cannot reconnect
+  ---
+  duration_ms: 142.077229
+  type: 'test'
+  ...
+# Subtest: 02A: ordered WebSocket frames auth then subscribe cannot race
+ok 13 - 02A: ordered WebSocket frames auth then subscribe cannot race
+  ---
+  duration_ms: 121.111457
+  type: 'test'
+  ...
+# (node:1929) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+ok 14 - UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+  ---
+  duration_ms: 1.326412
+  type: 'test'
+  ...
+# Subtest: UX: game and room statuses use player language; unknown states do not print engine enums
+ok 15 - UX: game and room statuses use player language; unknown states do not print engine enums
+  ---
+  duration_ms: 0.278168
+  type: 'test'
+  ...
+# Subtest: UX: approved Codex is intact while navigation uses only Bách khoa terminology
+ok 16 - UX: approved Codex is intact while navigation uses only Bách khoa terminology
+  ---
+  duration_ms: 0.30562
+  type: 'test'
+  ...
+# Subtest: UX: lobby map and directory use same backend room list, not prototype default rooms
+ok 17 - UX: lobby map and directory use same backend room list, not prototype default rooms
+  ---
+  duration_ms: 0.331789
+  type: 'test'
+  ...
+# Subtest: UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+ok 18 - UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+  ---
+  duration_ms: 0.420584
+  type: 'test'
+  ...
+# Subtest: UX: settings do not present local prototype JSON export/import as server account backup
+ok 19 - UX: settings do not present local prototype JSON export/import as server account backup
+  ---
+  duration_ms: 0.291724
+  type: 'test'
+  ...
+# Subtest: UX: private results are projected from server, and technical action IDs stay in markup attributes only
+ok 20 - UX: private results are projected from server, and technical action IDs stay in markup attributes only
+  ---
+  duration_ms: 0.386871
+  type: 'test'
+  ...
+# Subtest: UX: reconnect rehydrates server state and frontend discards stale revisions
+ok 21 - UX: reconnect rehydrates server state and frontend discards stale revisions
+  ---
+  duration_ms: 0.172952
+  type: 'test'
+  ...
+# Subtest: UX: action acceptance is not a resolved result; game text remains instant
+ok 22 - UX: action acceptance is not a resolved result; game text remains instant
+  ---
+  duration_ms: 0.689936
+  type: 'test'
+  ...
+# Subtest: UX: static backend serves new assets same-origin without exposing arbitrary source
+ok 23 - UX: static backend serves new assets same-origin without exposing arbitrary source
+  ---
+  duration_ms: 74.473075
+  type: 'test'
+  ...
+# Subtest: UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+ok 24 - UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+  ---
+  duration_ms: 0.737745
+  type: 'test'
+  ...
+# Subtest: S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+ok 25 - S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+  ---
+  duration_ms: 4.563766
+  type: 'test'
+  ...
+# Subtest: S19 handoff: authenticated game navigation precedes delayed feedback
+ok 26 - S19 handoff: authenticated game navigation precedes delayed feedback
+  ---
+  duration_ms: 3.014578
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 24
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 2714.379833

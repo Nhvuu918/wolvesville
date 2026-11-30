@@ -1,0 +1,24 @@
+TAP version 13
+# (node:8405) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06-C SQLite: directory pagination, profile privacy, avatar replacement, link IDs and restart
+ok 1 - IMMERSIVE06-C SQLite: directory pagination, profile privacy, avatar replacement, link IDs and restart
+  ---
+  duration_ms: 2422.515942
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06-C PostgreSQL: directory, privacy and link IDs
+ok 2 - IMMERSIVE06-C PostgreSQL: directory, privacy and link IDs # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.244195
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 2759.145049

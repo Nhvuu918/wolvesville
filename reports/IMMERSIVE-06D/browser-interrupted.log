@@ -1,0 +1,5 @@
+E2E_SCHEDULER_WAIT exclusive 11787
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 789
+E2E_RESOURCE start cpu "usage_usec 1368798307\nuser_usec 1137822153\nsystem_usec 230976154\nnice_usec 423535\nnr_periods 34264\nnr_throttled 380\nthrottled_usec 12993313\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive06_d_e2e.py default port 41181 db /tmp/wolvesville-s06-browser-A3wjgj/test.sqlite

@@ -1,0 +1,9 @@
+{
+  "iterations": 30,
+  "fullRenderMedianMs": 9.899999999906868,
+  "incrementalMedianMs": 0.09999999986030161,
+  "preservedStage": true,
+  "selected": "d45a54e5-21e4-4e3e-9e42-7f3cd308f284",
+  "stageFullRenderCountBefore": 30,
+  "stageFullRenderCountAfter": 0
+}

@@ -1,0 +1,78 @@
+{
+  "audio-settings.png": {
+    "sha256": "575e7fbd2018202f257d9b8dca0594582f677842a5f9b44e086973d041f158b2",
+    "bytes": 263928
+  },
+  "dawn-public-death.png": {
+    "sha256": "fe02a40907b4084606120ce666034d8fbb8f9271e1ac4e0d04a4cb4695dddebc",
+    "bytes": 334901
+  },
+  "death-mobile.png": {
+    "sha256": "5300ded34f927df3f1af215ca000b1010e77f9f36674adf3e5d57130db67aa8a",
+    "bytes": 116000
+  },
+  "defeat.png": {
+    "sha256": "dd7f2f21949b0b5909f34ec3f6ef0b2d1454f378c8e380ab8d584be8894abf05",
+    "bytes": 554675
+  },
+  "index.html": {
+    "sha256": "2aefc4cd4c05066bb2e69d28679c4920abb3d4554309801ed3891fc694f9f7f1",
+    "bytes": 3465
+  },
+  "moderator-receipt.png": {
+    "sha256": "89e08feaa0759a78bd2c725a4473585da5a2195af51fde222c9d42cca0a09af3",
+    "bytes": 369834
+  },
+  "night-council.png": {
+    "sha256": "63d3729c778ea594e73647aede7c6e2c58eb7eeda6651f6ef60205c9f9bfb8c5",
+    "bytes": 319299
+  },
+  "night-transition.png": {
+    "sha256": "fac1fde5d2bad17709cc0a75d8a8c2126f63295345fbac0385d586e3ded12763",
+    "bytes": 326620
+  },
+  "personal-death.png": {
+    "sha256": "418d0de715bd8974fcc9a6e1485f290fe8b83cd887d2558751455122171e4425",
+    "bytes": 335541
+  },
+  "private-result.png": {
+    "sha256": "548b7e7d695549a9c91923a95559b8aab24c301c2aa630c5c926006cf2ace9a9",
+    "bytes": 315375
+  },
+  "revival-public.png": {
+    "sha256": "496dc33a51714b57d264ff16a9166d8763543e11eed1a5c34b39c3a84c30aa20",
+    "bytes": 319890
+  },
+  "revival-reduced-motion.png": {
+    "sha256": "0fc9542b402302b1c457a98e5ec94a23dc943d998dc60aebf2be7c0f62831a63",
+    "bytes": 316658
+  },
+  "runtime-audit.json": {
+    "sha256": "3e634b21cf18acf2e6262f6ae925b48fc162a07580612449983601a42c2f524d",
+    "bytes": 285
+  },
+  "sfx-muted.png": {
+    "sha256": "0fc9542b402302b1c457a98e5ec94a23dc943d998dc60aebf2be7c0f62831a63",
+    "bytes": 316658
+  },
+  "skill-accepted.png": {
+    "sha256": "4413cdf7d49ea7ebe8cabd565143fcbd4eecf910587bc77c859651748b1c5ac3",
+    "bytes": 346320
+  },
+  "victory.png": {
+    "sha256": "e4a053356a66854cd334b29949dedbf361b2cbab53be23efb6a4335e7a7eca66",
+    "bytes": 511531
+  },
+  "vote-accepted.png": {
+    "sha256": "05b92052ac64bcd0fe354b6a40844f8a9d537cf8801c4a958ed8097446eb50ae",
+    "bytes": 328173
+  },
+  "vote-open.png": {
+    "sha256": "68f87ee11471af0abb5f03be402d707c5b414482c94030582832f00bbf845ebb",
+    "bytes": 321247
+  },
+  "vote-result.png": {
+    "sha256": "fac1fde5d2bad17709cc0a75d8a8c2126f63295345fbac0385d586e3ded12763",
+    "bytes": 326620
+  }
+}

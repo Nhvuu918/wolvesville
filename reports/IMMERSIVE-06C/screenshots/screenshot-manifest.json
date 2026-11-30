@@ -1,0 +1,102 @@
+{
+  "avatar-header.png": {
+    "sha256": "7a6e7925c03574414e04646b996950738ed32db2c5f0093418362b26ffc2e497",
+    "bytes": 467609
+  },
+  "blocked-profile.png": {
+    "sha256": "407845275c60ab34aabab5100489210f434aba772dad055a39991b6fefbed775",
+    "bytes": 144114
+  },
+  "capacity-locked.png": {
+    "sha256": "a556fee11b03aedff47f81ff333cb91056f47c351fd43589206376fd57a1c159",
+    "bytes": 349471
+  },
+  "chronicle.png": {
+    "sha256": "dfe70b845ca5c1b177ebe01cf169b786b05ad55c9e4f0d5f216cfc3dbc7c3705",
+    "bytes": 181999
+  },
+  "defeat.png": {
+    "sha256": "6d2b7b6d325490be09472d7b1a3f58e36fd9ef3a7167d2e2626e656bfddf78d6",
+    "bytes": 554529
+  },
+  "index.html": {
+    "sha256": "c87b35626e01f70d7ed92280fd03647508c3c51aa9442c16b05feafcbdd66ff1",
+    "bytes": 4299
+  },
+  "layout-audit.json": {
+    "sha256": "7374254796a3b96f10274a070860eb98b361e2a20edaf1cba4224caf718d14cd",
+    "bytes": 4278
+  },
+  "moderator-receipt.png": {
+    "sha256": "6031459d61dcaaa98ca578276fb3127bb4ddd12a9c89769721df131b75be60d7",
+    "bytes": 377323
+  },
+  "profile-from-career.png": {
+    "sha256": "754b0f9da1b04f56546c3176d8eec98c186d997d1f4248d3418f39a287f02942",
+    "bytes": 131619
+  },
+  "profile-from-chronicle.png": {
+    "sha256": "c155a94a3f660384105c9e0432ad97638d22d7ce8c6c52a02066570ff70a1355",
+    "bytes": 153260
+  },
+  "profile-from-feed.png": {
+    "sha256": "f1f266a306ecbd13e9973772599f61489f9876164eb56b5082610e5aa56697ad",
+    "bytes": 146309
+  },
+  "profile-from-friends.png": {
+    "sha256": "ac5c45fc44d8acb4371b84c4f2c3926d3255a55909e816629be7b2c78aabbb25",
+    "bytes": 138894
+  },
+  "profile-from-lobby.png": {
+    "sha256": "c32b6e95aa0d2c383295680cf554b9568bedc399e1b5491dbf0c5a64ceef7381",
+    "bytes": 152837
+  },
+  "profile-in-game.png": {
+    "sha256": "592dce49af7cd29fab12d21a92b76939ee5f15fc980acc9543e24cf67306cd03",
+    "bytes": 177943
+  },
+  "profile-mobile.png": {
+    "sha256": "1258f977d114acb3644e2566b594ee7c2afa17a446ad8b654d1aa68f04ad1318",
+    "bytes": 61498
+  },
+  "rank-profile.png": {
+    "sha256": "d11c5a53733fbc009f81d6e40fa5b5f785e1d53b9a823204262c0a6749793d01",
+    "bytes": 185187
+  },
+  "ranking-basiclight.png": {
+    "sha256": "cbef2f5d16b16f90b1636f3c61509b01675c8337a3d0e7fffdbc5dfb34ea9db4",
+    "bytes": 370877
+  },
+  "ranking-bloodmoon.png": {
+    "sha256": "8ad24cdc90c99e628886e8194e8595ad5116e1d101c333ca275824a91f1a99e4",
+    "bytes": 369682
+  },
+  "ranking-mobile-basiclight.png": {
+    "sha256": "703dbbb14796b911428073513e49609d7b85cf870878335945c6f87092bcae10",
+    "bytes": 216380
+  },
+  "ranking-mobile-moon.png": {
+    "sha256": "fb9ca570bd7eede0def4ff73b55ae048f9cd434b19813029505da1c891a3327b",
+    "bytes": 203464
+  },
+  "ranking-sage.png": {
+    "sha256": "6863c2a40c360a1f8ef4a8800551c1dee6a63a87deef810b57495189514fc387",
+    "bytes": 380032
+  },
+  "ranking-search.png": {
+    "sha256": "7199bf8178810ba44f761f5371c4603e68d46f12640dfb0aee45cade01e98d5b",
+    "bytes": 364443
+  },
+  "ranking-updated-avatar.png": {
+    "sha256": "7a89d7d3877b2df54dfa3a44b8c1a7a75ee150fd90c8808c20dde379a7635595",
+    "bytes": 391722
+  },
+  "ranking.png": {
+    "sha256": "3e73340db60e48753576f9e54f84810e005be171c34e4bc895f00385be247d59",
+    "bytes": 395722
+  },
+  "victory.png": {
+    "sha256": "fbc48f8be5c4b14bda723ad187b383ecb27ec13cfc7de737e8be621cf23edb98",
+    "bytes": 511785
+  }
+}

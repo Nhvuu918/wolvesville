@@ -1,0 +1,18 @@
+E2E_SCHEDULER_WAIT exclusive 10975
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 794
+E2E_RESOURCE start cpu "usage_usec 1224806945\nuser_usec 1017469714\nsystem_usec 207337230\nnice_usec 352574\nnr_periods 32924\nnr_throttled 321\nthrottled_usec 10972198\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive06_d_e2e.py default port 40629 db /tmp/wolvesville-s06-browser-x68oF4/test.sqlite
+Traceback (most recent call last):
+  File "/tmp/wv06d/tests/browser_immersive06_d_e2e.py", line 68, in <module>
+    if __name__=='__main__':run()
+                            ~~~^^
+  File "/tmp/wv06d/tests/browser_immersive06_d_e2e.py", line 54, in run
+    a.evaluate('state.sfxVolume=0');a.wait_for_timeout(700);muteBefore=a.evaluate('__dAudio.length');day();assert a.evaluate('__dAudio.length')==muteBefore
+                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Error: E2E failed browser_immersive06_d_e2e.py, exit=1, signal=null
+    at file:///tmp/wv06d/scripts/run-browser-s06.mjs:70:28
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+E2E_RESOURCE end cpu "usage_usec 1281141931\nuser_usec 1064752918\nsystem_usec 216389013\nnice_usec 376465\nnr_periods 33165\nnr_throttled 348\nthrottled_usec 11836125\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"

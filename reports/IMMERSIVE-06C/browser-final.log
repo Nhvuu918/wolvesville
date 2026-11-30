@@ -1,0 +1,13 @@
+E2E_SCHEDULER_WAIT exclusive 9583
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 1017
+E2E_RESOURCE start cpu "usage_usec 1062712917\nuser_usec 884960559\nsystem_usec 177752357\nnice_usec 280489\nnr_periods 27755\nnr_throttled 302\nthrottled_usec 10379316\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive06_c_e2e.py default port 38303 db /tmp/wolvesville-s06-browser-6oDPAS/test.sqlite
+room opened
+E2E_STAGE profile-in-game
+E2E_STAGE ranking
+IMMERSIVE06_C_BROWSER_PASS
+S06_BROWSER_PASS browser_immersive06_c_e2e.py
+S06_BROWSER_ALL_1_PASS
+E2E_RESOURCE end cpu "usage_usec 1141109895\nuser_usec 950247931\nsystem_usec 190861963\nnice_usec 352574\nnr_periods 28068\nnr_throttled 311\nthrottled_usec 10545794\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"

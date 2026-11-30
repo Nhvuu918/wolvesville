@@ -1,0 +1,17 @@
+# IMMERSIVE-06B — Game Room Revolution / Owner review
+Baseline: IMMERSIVE-06A ZIP SHA256 fd2b81dbf149ef17d765beaa4218e9ee47f174de530f41bc7cb86d9c1bd80c90, CRC and 5,540 payload hashes verified. Owner authorized transition A→B, no permission to push or deploy. C/D/E not started. Rules, backend, database schema, character registry, XP, and Wheel of Fate runtime unchanged.
+
+## Design decisions
+- Council of the Moon: static dark navy gradients at night, warmer slate at day, existing theme tokens and opaque light-mode surfaces. Replace old live SVG backdrop, retain original approved art. No remote assets or new game mechanics. Existing generated stage markup is still constructed then rearranged; not a complete virtual DOM rewrite.
+- Dedicated moderator control panel moves original authorized buttons; existing direct phase controls retained as secondary alternatives to the confirm banner. Moderator is still a participant under current rules, never an omniscient spectator. Public status uses publicReportedDead only; private role uses own self projection. Vote controls moved into action region while preserving handlers; only declared votes from server are shown. Quick jump navigation, separate role, actions, information, chat, wheel/codex/journal.
+- Lobby stages, live roster, capacity, ready, deck and lock controls; desktop two-column drawer and mobile stacking. Normal lobby redesigned; experimental QA retains old configuration controls in themed drawer. No new player profile/ranking UI until C. Death seat visual marker, no new death event or sound until D.
+- A optimizations retained; restore outer/side scroll; simple Normal target path remains incremental. Current full-render path remains on real state changes. 30 selections: full render median 9.90 ms vs incremental 0.10 ms, stage preserved. Not a direct A-vs-B WAN benchmark, no FPS claim.
+
+## Evidence
+- Final browser log: 2/2 scenarios PASS. Four independent registered accounts played real development Normal [8,25,31,64], two nights, guard prevention, actual death, private Bell result, real public chat, vote and endgame/replay. Two independent accounts played official Normal [8,25] with flexible capacity, lock, receipts, endgame, chronicle and avatar. No fixture roles. Chromium bridge to real HTTP/WS backend and SQLite.
+- 32 layout combinations (16 themes × 1440×900 and 390×844) on live 4-seat moderator board; no horizontal overflow, 5 main panel computed foreground/background pairs opaque and contrast >=4.5:1 (min 10.29:1). Not comprehensive WCAG audit or device matrix. Full screenshot gallery: 49 PNGs. Initial screenshot review identified unnecessary header height, lobby CTA position and low light-theme contrast, fixed and rerun.
+- Focused regression 45 tests, 43 PASS, 0 FAIL, 2 PostgreSQL skips. Focused run after layout changes before final CSS-only contrast fix; final browser confirms CSS fix. Build/source verification, JS syntax PASS. Full regression, live PG, Mac native, Railway and larger room scale pending.
+- Changed baseline paths: frontend/immersive.css, frontend/integration.js, scripts/run-browser-s06.mjs. New B browser suite; B reports/evidence. Historical 4428 report files unchanged. No live DB, secrets or node_modules in delivery.
+
+## Owner gate
+12/12 B criteria pass in stated scoped acceptance; B11 partial exhaustive wheel revalidation and B10 device coverage deferred to E. Await Owner approval before C. Run locally in separate directory, do not push review build. No work runs after delivery.

@@ -1,0 +1,210 @@
+{
+  "avatar-header.png": {
+    "sha256": "ca797d4cc232e799d3d724de2dee5f0c7355758a584d983d80129f9ea8d7c235",
+    "bytes": 462368
+  },
+  "capacity-expanded.png": {
+    "sha256": "019365ce21eb711172ff2eb42e3bc51697898a2ff8b83a8492a6edec326be380",
+    "bytes": 333764
+  },
+  "capacity-guest.png": {
+    "sha256": "23e06e860343dd4a3d2fd6f3d354fc43f87c40c206b8dd7ee8446a1735c3b5d8",
+    "bytes": 327560
+  },
+  "capacity-locked.png": {
+    "sha256": "ec6dfd5edbe5d24db6c830694e8e63a2f1e36045e0d6152631de066d2b2daf52",
+    "bytes": 347018
+  },
+  "capacity-reduced.png": {
+    "sha256": "2ba11155149830b3961d14a9af302c45623b2192b3504a21b36125cc07e59562",
+    "bytes": 352204
+  },
+  "chronicle.png": {
+    "sha256": "f237a4b9fe42d3b21b64cb3c474e061e060b27aa1768b77e8a711a18271798b9",
+    "bytes": 175795
+  },
+  "create-room.png": {
+    "sha256": "a33b34db8c7ec6259d930056d0420ea4e2bc1973e1c6b595a4c071230f8e2f60",
+    "bytes": 535040
+  },
+  "day-chat.png": {
+    "sha256": "7b5d1dfdb1b6bbf6163bd0d03330779863c08de06eb485402bf3adb30bfe875c",
+    "bytes": 518433
+  },
+  "defeat.png": {
+    "sha256": "f59e7de628215cc8fede74dab9173d4cd1cb74014b98fbbbe22a70f4ad8e60f1",
+    "bytes": 554475
+  },
+  "eliminated-player.png": {
+    "sha256": "d97b00f937df01739c4c372e2e7198157dc8d980c3450a1948d9e7273f941777",
+    "bytes": 379574
+  },
+  "index.html": {
+    "sha256": "2afdd3a2c673e19036457e50b4f7fd2cc865fa76aa9b766a8e767cc023ed27da",
+    "bytes": 9118
+  },
+  "journal.png": {
+    "sha256": "0434647d5805e55bb8064b58ff868a647c5a14c892e28517afb392877065d39a",
+    "bytes": 236389
+  },
+  "layout-audit.json": {
+    "sha256": "ee41b62151cff4464832de754729590c8d58405f4879e44176a11debcc273e9c",
+    "bytes": 24880
+  },
+  "lobby-host.png": {
+    "sha256": "2d0fb1129f2da457fc55e6d8b16500d52f18dd9836cf664d72659b83ea8f8228",
+    "bytes": 367478
+  },
+  "lobby-member.png": {
+    "sha256": "d375f69935c6c9c31df677ff2ff4b469492b62087ec5d19a14a6fbf8ebd1bda7",
+    "bytes": 347528
+  },
+  "lobby-mobile.png": {
+    "sha256": "43c32fd3a2571c5071d43af444d56a42c1c9eba2005decc72d6c1748841d1541",
+    "bytes": 89462
+  },
+  "match-codex.png": {
+    "sha256": "cedee7482c7708e430582cc1a101f70c47977c2cf0e9b8414d616fef0b54871b",
+    "bytes": 272628
+  },
+  "moderator-day.png": {
+    "sha256": "4921b653add8ea6ce257fa87037e00dd74da7f5ff69399c3f94d2bb3d8bc6a5d",
+    "bytes": 353334
+  },
+  "moderator-mobile-control.png": {
+    "sha256": "a4b72e39e4620ca74d421824b7aac5e29d3a14b077d83035df5339d19ebb3523",
+    "bytes": 92080
+  },
+  "moderator-mobile-top.png": {
+    "sha256": "d5cecd1699b493f9170c286c53f13714444966289dd5333376eed6f934a23daf",
+    "bytes": 112976
+  },
+  "moderator-night.png": {
+    "sha256": "0a872860d4f09f72eb744ef1e00efcaeee1c5aa17561fd69215cb9796c6a48ce",
+    "bytes": 344708
+  },
+  "moderator-receipt.png": {
+    "sha256": "c613075dae279030bf3e4c1b6a9a13ca82d428b2054535bb3a5cbcd34cc7ec03",
+    "bytes": 373986
+  },
+  "normal-bell-private.png": {
+    "sha256": "89bc76870a5cb03d8c3647e741b16c880bbff47925b5e629fad8b29cf7ebfe12",
+    "bytes": 357132
+  },
+  "normal-config.png": {
+    "sha256": "dea0cedeb0699fa017dc5b105c182680f12ea67ee78af6bbda8312b59063b2c0",
+    "bytes": 367760
+  },
+  "normal-endgame.png": {
+    "sha256": "33975ed060b37439b5cd6a3efd1e31f6fcfc5d1180772d7c34e3088f25adc5a1",
+    "bytes": 513583
+  },
+  "normal-guard-action.png": {
+    "sha256": "9da7691eb597e338cea85e2a187de01d168c6849f62b8844f60b12b155b67a88",
+    "bytes": 346012
+  },
+  "normal-guard-no-bell.png": {
+    "sha256": "40c85a74f04af6683ee73e8bc133c9ce34fd3db20a1ba6c88e84e141c9641026",
+    "bytes": 355180
+  },
+  "performance.json": {
+    "sha256": "c6bb2eb88927ae029302661cc430b74d7f9ce9b490a1bf5e65b80968e950ae87",
+    "bytes": 261
+  },
+  "player-day.png": {
+    "sha256": "892140d3e697c38368b66ffc34df4905c60428f79d96841a105fedaa8b6a1305",
+    "bytes": 340141
+  },
+  "player-mobile-action.png": {
+    "sha256": "4589138efa065847a937b9e953a1d042599d21b5023bb1edcbb0a24323a787b3",
+    "bytes": 93071
+  },
+  "player-night.png": {
+    "sha256": "aef59dbc81b6f4fb1e4afc5892db297ad0cd719578e1e34f848df9e6a3618f2e",
+    "bytes": 329514
+  },
+  "selection.png": {
+    "sha256": "a12eb62c1d698c0372ef1e5c4cbe3f0b54446dc4f67384b61f5b4d5aa32a3187",
+    "bytes": 364286
+  },
+  "theme-basicdark.png": {
+    "sha256": "2749912d926947a4a519f610ba728bf441774f406c557fa5bca814a84f2e2b94",
+    "bytes": 344284
+  },
+  "theme-basiclight.png": {
+    "sha256": "df8acbeeeeb703df9dd9224ba5de8e42f9da76d8c04a32ff88ab7974051d2162",
+    "bytes": 260746
+  },
+  "theme-bloodmoon.png": {
+    "sha256": "ea304392f54458a15f82e377e97e09c4396140fac2591116f52ce6171c7f900b",
+    "bytes": 342685
+  },
+  "theme-classic.png": {
+    "sha256": "ffd8cb57ec61e64fab36eff9e7c398608fe389f6099abc3fd3547e6973eb2be1",
+    "bytes": 349175
+  },
+  "theme-cream.png": {
+    "sha256": "11d4f0be383fd7f2092310a18d0bbe9e2177dbef9fbb0fb0165aabc2863ca20d",
+    "bytes": 270398
+  },
+  "theme-eastasia.png": {
+    "sha256": "7721199db8247da46f8162497ac5048fdfda0eef0cbddde02508fe78f4374060",
+    "bytes": 342781
+  },
+  "theme-europe.png": {
+    "sha256": "4d171c1173fc2c67d76ac99ce2645857108d6ecfc4f9625cf4bbcd3ba0bdbf8b",
+    "bytes": 342567
+  },
+  "theme-forest.png": {
+    "sha256": "3c1fad68e2986e5eb9769bf238649d769a62707c2b09853da0ea6840922c131c",
+    "bytes": 342805
+  },
+  "theme-frost.png": {
+    "sha256": "bbaf376aaeb9c66a4e37d625bfed0b158af9afd60bab163e163d6f2a18906fd3",
+    "bytes": 346814
+  },
+  "theme-gothic.png": {
+    "sha256": "4692cc5c86594e8bdbc60d527add4aea98ac6482b35a2ee2c854b41217df953d",
+    "bytes": 348915
+  },
+  "theme-jade.png": {
+    "sha256": "7bf9ff85603c5f8949dcd9578d369ce72f3b83c0d49eaa5d77728ddd0fdad53b",
+    "bytes": 344346
+  },
+  "theme-loli.png": {
+    "sha256": "5351508b3d4312129cf75b7f0e058c423f48ba6c92d0e8adcfe30a6120f72661",
+    "bytes": 348727
+  },
+  "theme-moon.png": {
+    "sha256": "86a689d81d8d8eb83d2cdb832c3a0360dc3634bcd1da2509a7e1af352f562781",
+    "bytes": 350175
+  },
+  "theme-royal.png": {
+    "sha256": "63ac52172c112f056126c5949418c5164794ad95ea9cf71fc30385c0463b28d2",
+    "bytes": 345638
+  },
+  "theme-sage.png": {
+    "sha256": "da7a2831da44ddf0eb35c96fcdee2ff9351ff813affcc58b6ee52f0b5bbf31c0",
+    "bytes": 267062
+  },
+  "theme-sakura.png": {
+    "sha256": "8d68bbd411873417edcb0e7aedb3567909a2a753760ba77aee02b5419d1820e3",
+    "bytes": 347910
+  },
+  "victory.png": {
+    "sha256": "68c2808cc4d43a9f1458ebaca1eae3d0c091586bf28cdc2ac7a3ed39d6729a09",
+    "bytes": 511411
+  },
+  "voting-1.png": {
+    "sha256": "376b26fa605ccd9167b9331aad9cda167ab0aed8863212f79a8d973b0ae2ca55",
+    "bytes": 338344
+  },
+  "voting-2.png": {
+    "sha256": "48982b78067873dc100f65ba71e2c00b663fda5c34c0d6aee1138d2eff47cf16",
+    "bytes": 345046
+  },
+  "wheel.png": {
+    "sha256": "2b72e460756b2eecc72c2f9151246bbc338ee76e904c61988e8dea2ae6e5bb43",
+    "bytes": 260516
+  }
+}

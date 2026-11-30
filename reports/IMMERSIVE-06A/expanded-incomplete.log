@@ -1,0 +1,440 @@
+TAP version 13
+# (node:2535) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Fate wheel assets served by same-origin allowlist, avatar slot authorization
+ok 1 - Fate wheel assets served by same-origin allowlist, avatar slot authorization
+  ---
+  duration_ms: 554.132141
+  type: 'test'
+  ...
+# Subtest: all landing sectors match across 1–132 entries and prior rotation angles
+ok 2 - all landing sectors match across 1–132 entries and prior rotation angles
+  ---
+  duration_ms: 38.773998
+  type: 'test'
+  ...
+# Subtest: continuous monotonic acceleration, cruise and deceleration
+ok 3 - continuous monotonic acceleration, cruise and deceleration
+  ---
+  duration_ms: 0.489712
+  type: 'test'
+  ...
+# Subtest: crypto rejection sampling avoids modulo bias; bounds and edge cases
+ok 4 - crypto rejection sampling avoids modulo bias; bounds and edge cases
+  ---
+  duration_ms: 23.696951
+  type: 'test'
+  ...
+# Subtest: roster uses IDs, keeps public dead, excludes self and never copies hidden attributes
+ok 5 - roster uses IDs, keeps public dead, excludes self and never copies hidden attributes
+  ---
+  duration_ms: 2.395314
+  type: 'test'
+  ...
+# (node:2542) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Career derived metrics deduplicate and separate scopes, preserve real winner and initial role
+ok 6 - Career derived metrics deduplicate and separate scopes, preserve real winner and initial role
+  ---
+  duration_ms: 2.574788
+  type: 'test'
+  ...
+# Subtest: Five inherited relationship badge thresholds and boundary conditions
+ok 7 - Five inherited relationship badge thresholds and boundary conditions
+  ---
+  duration_ms: 1.946888
+  type: 'test'
+  ...
+# Subtest: Room full notices delivered once to all members, own career empty, unauthorized denied
+ok 8 - Room full notices delivered once to all members, own career empty, unauthorized denied
+  ---
+  duration_ms: 532.157401
+  type: 'test'
+  ...
+# (node:2544) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Immersive: profile, requests, private feed, likes, comments, block and restart
+ok 9 - Immersive: profile, requests, private feed, likes, comments, block and restart
+  ---
+  duration_ms: 918.174442
+  type: 'test'
+  ...
+# Subtest: Immersive: rule lookup uses public sources, no session state or provider claims
+ok 10 - Immersive: rule lookup uses public sources, no session state or provider claims
+  ---
+  duration_ms: 156.960287
+  type: 'test'
+  ...
+# Subtest: Immersive: validated media, persistence and empty history
+ok 11 - Immersive: validated media, persistence and empty history
+  ---
+  duration_ms: 750.557173
+  type: 'test'
+  ...
+# (node:2579) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE03 ordinary public voting: multi-client changes, restart, journal ACL, tie and reset
+ok 12 - IMMERSIVE03 ordinary public voting: multi-client changes, restart, journal ACL, tie and reset
+  ---
+  duration_ms: 3407.869728
+  type: 'test'
+  ...
+# (node:2593) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: XP thresholds, multi-level remainder, distinct badge thresholds and scope exclusions
+ok 13 - XP thresholds, multi-level remainder, distinct badge thresholds and scope exclusions
+  ---
+  duration_ms: 2.144817
+  type: 'test'
+  ...
+# Subtest: Official Normal two-human completed match grants own persisted XP once; replay/restart no extra rewards
+ok 14 - Official Normal two-human completed match grants own persisted XP once; replay/restart no extra rewards
+  ---
+  duration_ms: 1298.55872
+  type: 'test'
+  ...
+# (node:2599) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE05 account workspace, owner-only decks, revision, logout, restart and safe normal start
+ok 15 - IMMERSIVE05 account workspace, owner-only decks, revision, logout, restart and safe normal start
+  ---
+  duration_ms: 1520.319797
+  type: 'test'
+  ...
+# (node:2618) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+ok 16 - IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+  ---
+  duration_ms: 1429.634491
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart
+ok 17 - IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart # SKIP DATABASE_URL absent; not counted as PASS
+  ---
+  duration_ms: 0.379508
+  type: 'test'
+  ...
+# Subtest: A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+ok 18 - A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+  ---
+  duration_ms: 5.906527
+  type: 'test'
+  ...
+# Subtest: A08: room update inside game updates own room directory summary without extra list request
+ok 19 - A08: room update inside game updates own room directory summary without extra list request
+  ---
+  duration_ms: 1.65839
+  type: 'test'
+  ...
+# (node:2640) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+ok 20 - IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+  ---
+  duration_ms: 1239.334119
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06-A PostgreSQL: same real integration
+ok 21 - IMMERSIVE06-A PostgreSQL: same real integration # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.25777
+  type: 'test'
+  ...
+# Subtest: LOBBY-01: a room retains its map slot through reorder and status updates
+ok 22 - LOBBY-01: a room retains its map slot through reorder and status updates
+  ---
+  duration_ms: 4.147398
+  type: 'test'
+  ...
+# Subtest: LOBBY-02: deleting a room releases its slot without repositioning other rooms
+ok 23 - LOBBY-02: deleting a room releases its slot without repositioning other rooms
+  ---
+  duration_ms: 1.067188
+  type: 'test'
+  ...
+# Subtest: LOBBY-03: map capacity is bounded, directory remains the complete room list
+ok 24 - LOBBY-03: map capacity is bounded, directory remains the complete room list
+  ---
+  duration_ms: 1.033846
+  type: 'test'
+  ...
+# Subtest: LOBBY-04: marker is a button for preview only, with room-bound identity
+ok 25 - LOBBY-04: marker is a button for preview only, with room-bound identity
+  ---
+  duration_ms: 0.303646
+  type: 'test'
+  ...
+# Subtest: LOBBY-05: only explicit join calls membership mutation
+ok 26 - LOBBY-05: only explicit join calls membership mutation
+  ---
+  duration_ms: 0.230319
+  type: 'test'
+  ...
+# Subtest: LOBBY-06: no decorative descendant intercepts button hitbox and focus is visible
+ok 27 - LOBBY-06: no decorative descendant intercepts button hitbox and focus is visible
+  ---
+  duration_ms: 0.144439
+  type: 'test'
+  ...
+# (node:2662) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 02A: registration/login hash, normalization, public IDs, authorization and logout
+ok 28 - 02A: registration/login hash, normalization, public IDs, authorization and logout
+  ---
+  duration_ms: 272.549695
+  type: 'test'
+  ...
+# Subtest: 02A: room create/join/idempotent join/leave/host transfer/discovery
+ok 29 - 02A: room create/join/idempotent join/leave/host transfer/discovery
+  ---
+  duration_ms: 270.016284
+  type: 'test'
+  ...
+# Subtest: 02A: concurrent join at capacity cannot overbook
+ok 30 - 02A: concurrent join at capacity cannot overbook
+  ---
+  duration_ms: 328.184585
+  type: 'test'
+  ...
+# Subtest: 02A: lock/unlock only host; locked room prevents join
+ok 31 - 02A: lock/unlock only host; locked room prevents join
+  ---
+  duration_ms: 348.958637
+  type: 'test'
+  ...
+# Subtest: 02A: two authenticated WebSocket clients receive room updates; outsider cannot subscribe
+ok 32 - 02A: two authenticated WebSocket clients receive room updates; outsider cannot subscribe
+  ---
+  duration_ms: 366.080523
+  type: 'test'
+  ...
+# Subtest: 02A: WebSocket reconnect restores snapshot without exposing other users secrets
+ok 33 - 02A: WebSocket reconnect restores snapshot without exposing other users secrets
+  ---
+  duration_ms: 236.911784
+  type: 'test'
+  ...
+# Subtest: 02A: SQLite store keeps accounts and room data after reopening
+ok 34 - 02A: SQLite store keeps accounts and room data after reopening
+  ---
+  duration_ms: 267.103907
+  type: 'test'
+  ...
+# Subtest: 02A: room limits 1–100 do not imply a competitive game has begun
+ok 35 - 02A: room limits 1–100 do not imply a competitive game has begun
+  ---
+  duration_ms: 96.803814
+  type: 'test'
+  ...
+# Subtest: 02A: profile update keeps public ID and broadcasts to subscribed room
+ok 36 - 02A: profile update keeps public ID and broadcasts to subscribed room
+  ---
+  duration_ms: 128.743595
+  type: 'test'
+  ...
+# Subtest: 02A: logout closes authenticated WebSocket, stale token cannot reconnect
+ok 37 - 02A: logout closes authenticated WebSocket, stale token cannot reconnect
+  ---
+  duration_ms: 135.150933
+  type: 'test'
+  ...
+# Subtest: 02A: ordered WebSocket frames auth then subscribe cannot race
+ok 38 - 02A: ordered WebSocket frames auth then subscribe cannot race
+  ---
+  duration_ms: 113.164538
+  type: 'test'
+  ...
+# (node:2673) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+ok 39 - UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+  ---
+  duration_ms: 1.273662
+  type: 'test'
+  ...
+# Subtest: UX: game and room statuses use player language; unknown states do not print engine enums
+ok 40 - UX: game and room statuses use player language; unknown states do not print engine enums
+  ---
+  duration_ms: 0.341476
+  type: 'test'
+  ...
+# Subtest: UX: approved Codex is intact while navigation uses only Bách khoa terminology
+ok 41 - UX: approved Codex is intact while navigation uses only Bách khoa terminology
+  ---
+  duration_ms: 0.301572
+  type: 'test'
+  ...
+# Subtest: UX: lobby map and directory use same backend room list, not prototype default rooms
+ok 42 - UX: lobby map and directory use same backend room list, not prototype default rooms
+  ---
+  duration_ms: 0.388805
+  type: 'test'
+  ...
+# Subtest: UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+ok 43 - UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+  ---
+  duration_ms: 0.332901
+  type: 'test'
+  ...
+# Subtest: UX: settings do not present local prototype JSON export/import as server account backup
+ok 44 - UX: settings do not present local prototype JSON export/import as server account backup
+  ---
+  duration_ms: 0.45104
+  type: 'test'
+  ...
+# Subtest: UX: private results are projected from server, and technical action IDs stay in markup attributes only
+ok 45 - UX: private results are projected from server, and technical action IDs stay in markup attributes only
+  ---
+  duration_ms: 0.330235
+  type: 'test'
+  ...
+# Subtest: UX: reconnect rehydrates server state and frontend discards stale revisions
+ok 46 - UX: reconnect rehydrates server state and frontend discards stale revisions
+  ---
+  duration_ms: 0.164176
+  type: 'test'
+  ...
+# Subtest: UX: action acceptance is not a resolved result; game text remains instant
+ok 47 - UX: action acceptance is not a resolved result; game text remains instant
+  ---
+  duration_ms: 0.690857
+  type: 'test'
+  ...
+# Subtest: UX: static backend serves new assets same-origin without exposing arbitrary source
+ok 48 - UX: static backend serves new assets same-origin without exposing arbitrary source
+  ---
+  duration_ms: 51.929885
+  type: 'test'
+  ...
+# Subtest: UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+ok 49 - UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+  ---
+  duration_ms: 0.503789
+  type: 'test'
+  ...
+# Subtest: S04 RUNTIME-01: rule lookups carry source and defensive copies do not mutate register
+ok 50 - S04 RUNTIME-01: rule lookups carry source and defensive copies do not mutate register
+  ---
+  duration_ms: 20.521806
+  type: 'test'
+  ...
+# Subtest: S04 RUNTIME-02: closed deck only allows registered active skills and \#20 passive without elevating competitive
+ok 51 - S04 RUNTIME-02: closed deck only allows registered active skills and \#20 passive without elevating competitive
+  ---
+  duration_ms: 14.161014
+  type: 'test'
+  ...
+# Subtest: S04 RUNTIME-03: pair evidence is separate from resolved outcome, no implicit skills
+ok 52 - S04 RUNTIME-03: pair evidence is separate from resolved outcome, no implicit skills
+  ---
+  duration_ms: 20.388157
+  type: 'test'
+  ...
+# Subtest: S04 KB-01: 118 confirmed decisions with original codes, 145 skill audit branches, and 97 characters
+ok 53 - S04 KB-01: 118 confirmed decisions with original codes, 145 skill audit branches, and 97 characters
+  ---
+  duration_ms: 10.158186
+  type: 'test'
+  ...
+# Subtest: S04 KB-02: original character bytes unchanged and every branch points back to exact official description
+ok 54 - S04 KB-02: original character bytes unchanged and every branch points back to exact official description
+  ---
+  duration_ms: 6.593155
+  type: 'test'
+  ...
+# Subtest: S04 KB-03: all 4656 pairs exist as SCREENING, only three closed-deck pairs have implemented outcomes
+ok 55 - S04 KB-03: all 4656 pairs exist as SCREENING, only three closed-deck pairs have implemented outcomes
+  ---
+  duration_ms: 12.310127
+  type: 'test'
+  ...
+# Subtest: S04 KB-04: 207 legacy specifications are NEVER flagged as executed by this generator
+ok 56 - S04 KB-04: 207 legacy specifications are NEVER flagged as executed by this generator
+  ---
+  duration_ms: 2.649857
+  type: 'test'
+  ...
+# Subtest: S04 KB-05: DERIVED inference never overwritten as CONFIRMED and no global victory assertion
+ok 57 - S04 KB-05: DERIVED inference never overwritten as CONFIRMED and no global victory assertion
+  ---
+  duration_ms: 2.096646
+  type: 'test'
+  ...
+# Subtest: S04 KB-06: source inventory hashes check out for every source available
+ok 58 - S04 KB-06: source inventory hashes check out for every source available
+  ---
+  duration_ms: 5.84468
+  type: 'test'
+  ...
+# (node:2706) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# NORMAL_PLAY_EVIDENCE {"deck":[8,25],"mode":"NORMAL_GAMEPLAY","ruleVersion":"wolvesville-official-v1.3.3","victory":"VILLAGE","restart":true,"replay":true,"privacy":true}
+# Subtest: Normal gameplay real authenticated session: readiness, QA isolation, private aura, chat, vote, restart, reconnect and Village victory
+ok 59 - Normal gameplay real authenticated session: readiness, QA isolation, private aura, chat, vote, restart, reconnect and Village victory
+  ---
+  duration_ms: 1368.720082
+  type: 'test'
+  ...
+# NORMAL_PLAY_EVIDENCE {"deck":[8,74],"mode":"NORMAL_GAMEPLAY","ruleVersion":"wolvesville-official-v1.3.3","victory":"KNIGHT","restart":true,"replay":true,"privacy":true}
+# Subtest: Normal gameplay exact-role seer, night kill, dead player actions denied and persisted Knight victory
+ok 60 - Normal gameplay exact-role seer, night kill, dead player actions denied and persisted Knight victory
+  ---
+  duration_ms: 641.474337
+  type: 'test'
+  ...
+# NORMAL_BRANCH_EVIDENCE {"deck":[8,25],"ballotCombinations":16,"mode":"NORMAL_GAMEPLAY","replay":true}
+# Subtest: Normal [8,25] all 16 final ballot combinations in real rooms, V02/V03, both winning sides
+ok 61 - Normal [8,25] all 16 final ballot combinations in real rooms, V02/V03, both winning sides
+  ---
+  duration_ms: 7390.434444
+  type: 'test'
+  ...
+# NORMAL_BRANCH_EVIDENCE {"deck":[8,25],"nightScenarios":5,"mode":"NORMAL_GAMEPLAY","privacy":true,"replay":true}
+# Subtest: Normal [8,25] four optional night branches plus reversed submission, phase and target rejection
+ok 62 - Normal [8,25] four optional night branches plus reversed submission, phase and target rejection
+  ---
+  duration_ms: 1806.159047
+  type: 'test'
+  ...
+# NORMAL_BRANCH_EVIDENCE {"deck":[8,74],"ballotCombinations":16,"mode":"NORMAL_GAMEPLAY","replay":true}
+# Subtest: Normal [8,74] all 16 final ballot combinations in real rooms, V02/V03, both winning sides
+ok 63 - Normal [8,74] all 16 final ballot combinations in real rooms, V02/V03, both winning sides
+  ---
+  duration_ms: 7363.754709
+  type: 'test'
+  ...
+# NORMAL_BRANCH_EVIDENCE {"deck":[8,74],"nightScenarios":5,"mode":"NORMAL_GAMEPLAY","privacy":true,"replay":true}
+# Subtest: Normal [8,74] four optional night branches plus reversed submission, phase and target rejection
+ok 64 - Normal [8,74] four optional night branches plus reversed submission, phase and target rejection
+  ---
+  duration_ms: 1738.742408
+  type: 'test'
+  ...
+# NORMAL_HANDOFF_EVIDENCE {"mode":"NORMAL_GAMEPLAY","deck":[8,25],"restart":true,"replay":true,"originalAssignmentsPreserved":true}
+# Subtest: Normal ROOM-03 authenticated handoff after host disconnect, no reassignment, phase authorization, restart and audit
+ok 65 - Normal ROOM-03 authenticated handoff after host disconnect, no reassignment, phase authorization, restart and audit
+  ---
+  duration_ms: 947.552947
+  type: 'test'
+  ...
+# Subtest: S19 [8,74] authenticated handoff during day, private role, reconnect, vote and SQLite replay
+ok 66 - S19 [8,74] authenticated handoff during day, private role, reconnect, vote and SQLite replay
+  ---
+  duration_ms: 1005.180243
+  type: 'test'
+  ...
+# Subtest: Normal migration 007/008 preserves an actual archived 1.3.2 QA game and replay byte-for-byte
+ok 67 - Normal migration 007/008 preserves an actual archived 1.3.2 QA game and replay byte-for-byte
+  ---
+  duration_ms: 457.68452
+  type: 'test'
+  ...
+# CONTINUED_NORMAL_EVIDENCE {"deck":[8,25,74],"side":"village","mode":"NORMAL_GAMEPLAY","privacy":true,"replay":true,"restart":true}
+# CONTINUED_NORMAL_EVIDENCE {"deck":[8,25,74],"side":"knight","mode":"NORMAL_GAMEPLAY","privacy":true,"replay":true,"restart":true}
+# Subtest: Normal three-human dual-seer journey: role privacy, both victory routes, restart and replay
+ok 68 - Normal three-human dual-seer journey: role privacy, both victory routes, restart and replay
+  ---
+  duration_ms: 2040.52419
+  type: 'test'
+  ...

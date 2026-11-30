@@ -1,0 +1,206 @@
+TAP version 13
+# (node:8249) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Immersive: profile, requests, private feed, likes, comments, block and restart
+ok 1 - Immersive: profile, requests, private feed, likes, comments, block and restart
+  ---
+  duration_ms: 692.547301
+  type: 'test'
+  ...
+# Subtest: Immersive: rule lookup uses public sources, no session state or provider claims
+ok 2 - Immersive: rule lookup uses public sources, no session state or provider claims
+  ---
+  duration_ms: 147.549213
+  type: 'test'
+  ...
+# Subtest: Immersive: validated media, persistence and empty history
+ok 3 - Immersive: validated media, persistence and empty history
+  ---
+  duration_ms: 553.154971
+  type: 'test'
+  ...
+# (node:8250) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Image post ACL, realtime reaction/comment notification, duplicate retry, restart and delete
+ok 4 - Image post ACL, realtime reaction/comment notification, duplicate retry, restart and delete
+  ---
+  duration_ms: 834.815769
+  type: 'test'
+  ...
+# (node:8251) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: XP thresholds, multi-level remainder, distinct badge thresholds and scope exclusions
+ok 5 - XP thresholds, multi-level remainder, distinct badge thresholds and scope exclusions
+  ---
+  duration_ms: 2.327541
+  type: 'test'
+  ...
+# Subtest: Official Normal two-human completed match grants own persisted XP once; replay/restart no extra rewards
+ok 6 - Official Normal two-human completed match grants own persisted XP once; replay/restart no extra rewards
+  ---
+  duration_ms: 922.690153
+  type: 'test'
+  ...
+# (node:8285) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+ok 7 - IMMERSIVE05.1 SQLite: receipt ACL, chronicle, 15-minute archival and restart
+  ---
+  duration_ms: 1336.871215
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart
+ok 8 - IMMERSIVE05.1 PostgreSQL: receipt ACL, chronicle, 15-minute archival and restart # SKIP DATABASE_URL absent; not counted as PASS
+  ---
+  duration_ms: 0.409804
+  type: 'test'
+  ...
+# Subtest: A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+ok 9 - A07-A10: clock-only and duplicate events do not repaint; same-frame state, events and feedback coalesce
+  ---
+  duration_ms: 7.248408
+  type: 'test'
+  ...
+# Subtest: A08: room update inside game updates own room directory summary without extra list request
+ok 10 - A08: room update inside game updates own room directory summary without extra list request
+  ---
+  duration_ms: 1.469741
+  type: 'test'
+  ...
+# (node:8307) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+ok 11 - IMMERSIVE06-A SQLite: flexible capacity, revision ACL, actual lock, rankings from completed Normal and profile privacy
+  ---
+  duration_ms: 1048.700174
+  type: 'test'
+  ...
+# Subtest: IMMERSIVE06-A PostgreSQL: same real integration
+ok 12 - IMMERSIVE06-A PostgreSQL: same real integration # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.340706
+  type: 'test'
+  ...
+# (node:8321) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IMMERSIVE06-C SQLite: directory pagination, profile privacy, avatar replacement, link IDs and restart
+not ok 13 - IMMERSIVE06-C SQLite: directory pagination, profile privacy, avatar replacement, link IDs and restart
+  ---
+  duration_ms: 1746.992335
+  type: 'test'
+  location: '/tmp/wv06c/tests/immersive06-c.test.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"status":429,"error":{"code":"RATE_LIMITED","message":"Too many auth requests"}}
+    
+    429 !== 201
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 201
+  actual: 429
+  operator: 'strictEqual'
+  stack: |-
+    ok (file:///tmp/wv06c/tests/immersive06-c.test.mjs:13:34)
+    Object.account (file:///tmp/wv06c/tests/immersive06-c.test.mjs:24:163)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async scenario (file:///tmp/wv06c/tests/immersive06-c.test.mjs:35:23)
+    async harness (file:///tmp/wv06c/tests/immersive06-c.test.mjs:27:694)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: IMMERSIVE06-C PostgreSQL: directory, privacy and link IDs
+ok 14 - IMMERSIVE06-C PostgreSQL: directory, privacy and link IDs # SKIP DATABASE_URL absent
+  ---
+  duration_ms: 0.949981
+  type: 'test'
+  ...
+# (node:8332) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+ok 15 - UX: server error codes map to Vietnamese without exposing backend code or arbitrary messages
+  ---
+  duration_ms: 1.277101
+  type: 'test'
+  ...
+# Subtest: UX: game and room statuses use player language; unknown states do not print engine enums
+ok 16 - UX: game and room statuses use player language; unknown states do not print engine enums
+  ---
+  duration_ms: 0.238976
+  type: 'test'
+  ...
+# Subtest: UX: approved Codex is intact while navigation uses only Bách khoa terminology
+ok 17 - UX: approved Codex is intact while navigation uses only Bách khoa terminology
+  ---
+  duration_ms: 0.312402
+  type: 'test'
+  ...
+# Subtest: UX: lobby map and directory use same backend room list, not prototype default rooms
+ok 18 - UX: lobby map and directory use same backend room list, not prototype default rooms
+  ---
+  duration_ms: 0.388093
+  type: 'test'
+  ...
+# Subtest: UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+ok 19 - UX: unavailable mock ranking, history and overview are hidden in authenticated main navigation
+  ---
+  duration_ms: 0.33793
+  type: 'test'
+  ...
+# Subtest: UX: settings do not present local prototype JSON export/import as server account backup
+ok 20 - UX: settings do not present local prototype JSON export/import as server account backup
+  ---
+  duration_ms: 0.291593
+  type: 'test'
+  ...
+# Subtest: UX: private results are projected from server, and technical action IDs stay in markup attributes only
+ok 21 - UX: private results are projected from server, and technical action IDs stay in markup attributes only
+  ---
+  duration_ms: 0.52017
+  type: 'test'
+  ...
+# Subtest: UX: reconnect rehydrates server state and frontend discards stale revisions
+ok 22 - UX: reconnect rehydrates server state and frontend discards stale revisions
+  ---
+  duration_ms: 0.308666
+  type: 'test'
+  ...
+# Subtest: UX: action acceptance is not a resolved result; game text remains instant
+ok 23 - UX: action acceptance is not a resolved result; game text remains instant
+  ---
+  duration_ms: 0.813848
+  type: 'test'
+  ...
+# Subtest: UX: static backend serves new assets same-origin without exposing arbitrary source
+ok 24 - UX: static backend serves new assets same-origin without exposing arbitrary source
+  ---
+  duration_ms: 73.227506
+  type: 'test'
+  ...
+# Subtest: UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+ok 25 - UX: test:03:codex uses separate explicit test paths, not concatenated filenames
+  ---
+  duration_ms: 0.456731
+  type: 'test'
+  ...
+# Subtest: S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+ok 26 - S19 handoff: accepted snapshot maps seats before auxiliary reads or first paint
+  ---
+  duration_ms: 4.745811
+  type: 'test'
+  ...
+# Subtest: S19 handoff: authenticated game navigation precedes delayed feedback
+ok 27 - S19 handoff: authenticated game navigation precedes delayed feedback
+  ---
+  duration_ms: 2.472752
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 23
+# fail 1
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 3655.375887

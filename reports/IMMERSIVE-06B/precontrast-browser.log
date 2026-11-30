@@ -1,0 +1,19 @@
+E2E_SCHEDULER_WAIT exclusive 5015
+E2E_SCHEDULER_ACQUIRED exclusive waitMs 885
+E2E_RESOURCE start cpu "usage_usec 425599331\nuser_usec 346696453\nsystem_usec 78902877\nnice_usec 95016\nnr_periods 11996\nnr_throttled 128\nthrottled_usec 4190708\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE start memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+E2E_ISOLATION browser_immersive06_b_e2e.py default port 39857 db /tmp/wolvesville-s06-browser-X3UlS6/test.sqlite
+E2E_STAGE real-normal-assignment
+E2E_STAGE layouts-16-themes-32-viewports
+E2E_STAGE guard-prevention
+E2E_STAGE bell-real-death
+IMMERSIVE06_B_BROWSER_PASS
+S06_BROWSER_PASS browser_immersive06_b_e2e.py
+E2E_ISOLATION browser_immersive06_a_e2e.py default port 43361 db /tmp/wolvesville-s06-browser-Cef7wa/test.sqlite
+room opened
+PERFORMANCE {'iterations': 30, 'fullRenderMedianMs': 11.5, 'incrementalMedianMs': 0, 'preservedStage': True, 'selected': 'ba3f4e2e-11bc-4db3-9d94-0f07137e22ee', 'stageFullRenderCountBefore': 30, 'stageFullRenderCountAfter': 0}
+IMMERSIVE06_A_BROWSER_PASS
+S06_BROWSER_PASS browser_immersive06_a_e2e.py
+S06_BROWSER_ALL_2_PASS
+E2E_RESOURCE end cpu "usage_usec 555005333\nuser_usec 454126205\nsystem_usec 100879128\nnice_usec 175747\nnr_periods 12519\nnr_throttled 173\nthrottled_usec 5994640\nnr_bursts 0\nburst_usec 0"
+E2E_RESOURCE end memory "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
