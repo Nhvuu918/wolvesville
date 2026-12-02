@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --include=dev --include=optional
+      - run: if [ -f package-lock.json ]; then npm ci --include=dev --include=optional; else npm install --include=dev --include=optional; fi
       - run: npm run verify:source
       - run: npm run build
       - uses: actions/setup-python@v5
