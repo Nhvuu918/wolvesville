@@ -30,7 +30,7 @@ def run(deck,ids,side):
     if second is not None:p.locator('#wv-second-target').select_option(pid(second))
     before=p.evaluate('WolvesLive.feedback.size');p.locator('#wv-skill-submit').click();p.wait_for_function(f'!WolvesLive.working&&WolvesLive.feedback.size>{before}')
    def advance():
-    host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+    host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
     for p in pages:p.wait_for_function('WolvesLive.game.phase!=="NIGHT_COLLECT" || WolvesLive.game.completed')
    def vote(target=None):
     host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Mở lượt ghi nhận phiếu').click()

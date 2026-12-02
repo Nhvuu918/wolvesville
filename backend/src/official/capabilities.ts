@@ -1,3 +1,5 @@
+import {defenseDevelopmentDomain,THEFT_SKILL,THIEF_BITE,FRENZY_BITE,FRENZY_NORMAL_BITE,alternateFrenzySkill} from './defense-development.js';
+import {THEFT_USED,FRENZY_USED} from './defense-interactions.js';
 import {life02Domain,life02RescueDomain,full50Lifecycle,SEED_SKILL,CUPID_SKILL,seedReady,seedTargets,seedRemaining,cupidReady,prolongDomain,prolongReady,prolongRemaining,prolongTargets,PROLONG_SKILL} from './life02.js';
 import {cultDeck,CULT_RECRUIT,CULT_SACRIFICE} from './cult-recruitment.js';
 import {mirrorDeck,MIRROR_BITE} from './mirror-investigation.js';
@@ -15,6 +17,7 @@ import type {GameState} from '../../../shared/contracts/index.js';
 import {participant} from '../engine/state.js';
 import {isAuraSeer,INSPECTION_SKILLS} from './inspection-rules.js';
 import {PEACE_SKILL,PEACE_USED} from './peace-rules.js';
+import {NUMB_BITE,numbNormalDomain,PEACE_BITE,peaceNormalDomain,NIGHTMARE_BITE,nightmareNormalDomain} from './peace-normal.js';
 import {SUPPORT_SKILLS,hasActiveNightWalkLock,protectionSelection} from './support-rules.js';
 import {hasActiveSoiGaiDocInjury} from './reactive-rules.js';
 import {KNIGHT_SKILL} from './solo-rules.js';
@@ -40,6 +43,23 @@ const LOOKUP:Record<number,{skillId:string;label:string}>={
 };
 export function ownCapabilities(state:GameState,playerId:string,usedSkills:ReadonlySet<string>=new Set()):AllowedSkillCapability[]{
  const actor=participant(state,playerId),found=LOOKUP[actor.currentCharacterId];
+ if(actor.currentCharacterId===76&&nightmareNormalDomain(state)){
+  const unlocked=(skill:string)=>!state.completed&&state.phase==='NIGHT_COLLECT'&&actor.life==='ALIVE'&&!usedSkills.has(skill)&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(skill)&&!isS13SkillBlocked(state,playerId);
+  const targets=state.participants.filter(p=>p.playerId!==playerId&&p.life==='ALIVE').map(p=>p.playerId);
+  const remaining=Math.max(0,2-actor.effects.filter(e=>e.kind===NIGHTMARE_USED).length);
+  return [{skillId:NIGHTMARE_BITE,label:'Cắn bầy',phase:'NIGHT_COLLECT',maxTargets:1,eligibleTargetIds:targets,available:unlocked(NIGHTMARE_BITE)&&targets.length>0},{skillId:NIGHTMARE_SKILL,label:'Ác Mộng: khóa kỹ năng đêm',phase:'NIGHT_COLLECT',maxTargets:1,remainingUses:remaining,eligibleTargetIds:targets,available:remaining>0&&unlocked(NIGHTMARE_SKILL)&&targets.length>0}];
+ }
+ if(actor.currentCharacterId===79&&peaceNormalDomain(state)){
+  const unlocked=(skill:string)=>!state.completed&&actor.life==='ALIVE'&&!usedSkills.has(skill)&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(skill);
+  const targets=state.participants.filter(p=>p.playerId!==playerId&&p.life==='ALIVE').map(p=>p.playerId);
+  const remaining=Number(!actor.effects.some(e=>e.kind===PEACE_USED));
+  return [{skillId:PEACE_BITE,label:'Cắn bầy',phase:'NIGHT_COLLECT',maxTargets:1,eligibleTargetIds:targets,available:state.phase==='NIGHT_COLLECT'&&unlocked(PEACE_BITE)&&targets.length>0},{skillId:PEACE_SKILL,label:'Dừng bỏ phiếu và xem thân phận',phase:'DAY_VOTE_COLLECT',maxTargets:1,remainingUses:remaining,eligibleTargetIds:targets,available:state.phase==='DAY_VOTE_COLLECT'&&state.voting?.status==='OPEN'&&remaining>0&&unlocked(PEACE_SKILL)&&targets.length>0}];
+ }
+ if(defenseDevelopmentDomain(state)&&[1,75].includes(actor.currentCharacterId)){
+  const choices=actor.currentCharacterId===1?[{skillId:THIEF_BITE,label:'Cắn bầy'},{skillId:THEFT_SKILL,label:'Cướp lớp bảo vệ',used:THEFT_USED}]:[{skillId:FRENZY_NORMAL_BITE,label:'Cắn bầy'},{skillId:FRENZY_BITE,label:'Cắn điên cuồng (thay cắn thường)',used:FRENZY_USED}];
+  return choices.map(c=>{const alt=alternateFrenzySkill(c.skillId);const remaining=c.used?Number(!actor.effects.some(e=>e.kind===c.used)):undefined;return {skillId:c.skillId,label:c.label,phase:'NIGHT_COLLECT',maxTargets:1,eligibleTargetIds:state.participants.filter(p=>p.life==='ALIVE'&&p.playerId!==playerId&&(c.skillId===THEFT_SKILL||p.currentFaction==='dan')).map(p=>p.playerId),...(remaining===undefined?{}:{remainingUses:remaining}),available:!state.completed&&state.phase==='NIGHT_COLLECT'&&actor.life==='ALIVE'&&remaining!==0&&!usedSkills.has(c.skillId)&&!(alt&&usedSkills.has(alt))&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(c.skillId)};});
+ }
+
  if(actor.currentCharacterId===51&&prolongDomain(state))return [{skillId:PROLONG_SKILL,label:'Chở người: kéo dài sự sống',phase:'NIGHT_COLLECT',minTargets:1,maxTargets:Math.min(2,prolongRemaining(state,playerId)),remainingUses:prolongRemaining(state,playerId),eligibleTargetIds:prolongTargets(state,playerId),available:!state.completed&&state.phase==='NIGHT_COLLECT'&&prolongReady(state,playerId)&&!usedSkills.has(PROLONG_SKILL)&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(PROLONG_SKILL)&&!hasActiveNightmareLock(state,playerId)&&!hasActiveNightWalkLock(state,playerId)&&!isS13SkillBlocked(state,playerId)}];
  if(life02Domain(state)&&[27,97].includes(actor.currentCharacterId)){const seed=actor.currentCharacterId===97,id=seed?SEED_SKILL:CUPID_SKILL;return [{skillId:id,label:seed?'Trồng hạt hồi sinh':'Ghép đôi Cupid',phase:'NIGHT_COLLECT',maxTargets:seed?1:2,minTargets:seed?1:2,...(seed?{remainingUses:seedRemaining(state,playerId),eligibleTargetIds:seedTargets(state,playerId)}:{}),available:!state.completed&&state.phase==='NIGHT_COLLECT'&&(seed?seedReady(state,playerId)&&seedTargets(state,playerId).length>0:cupidReady(state,playerId))&&!usedSkills.has(id)&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(id)&&!hasActiveNightmareLock(state,playerId)&&!hasActiveNightWalkLock(state,playerId)&&!isS13SkillBlocked(state,playerId)}];}
  if(actor.currentCharacterId===90&&cultDeck(state))return [{skillId:CULT_RECRUIT,label:'Tuyển mộ',maxTargets:1},{skillId:CULT_SACRIFICE,label:'Hiến tế: tín đồ → mục tiêu',maxTargets:2,minTargets:2}].map(c=>({...c,phase:'NIGHT_COLLECT' as const,available:!state.completed&&state.phase==='NIGHT_COLLECT'&&actor.life==='ALIVE'&&!usedSkills.has(c.skillId)&&!actor.skillLocks.includes('*')&&!actor.skillLocks.includes(c.skillId)&&!isS13SkillBlocked(state,playerId)}));
@@ -76,7 +96,7 @@ export function ownCapabilities(state:GameState,playerId:string,usedSkills:Reado
    88:[{id:S13_SKILLS.hunterMark,label:'Ghim mục tiêu'}],
    72:[{id:S13_SKILLS.curse,label:'Yểm hào quang'}],
    49:[{id:S13_SKILLS.illusion,label:'Kích hoạt ảo ảnh',max:2}],
-   50:[{id:S13_SKILLS.numb,label:'Gây tê'}],
+   50:[{id:S13_SKILLS.numb,label:'Gây tê'},...(numbNormalDomain(state)?[{id:NUMB_BITE,label:'Cắn bầy'}]:[])],
    80:[{id:S13_SKILLS.violin,label:'Đối chiếu phe'}],
    54:[{id:S13_SKILLS.guardShot,label:'Bắn',max:1,phase:'DAY_DISCUSS'},{id:S13_SKILLS.publicReveal,label:'Công khai vai trò',max:1,phase:'DAY_VOTE_COLLECT'}],
    87:[{id:S13_SKILLS.sedative,label:'Bình thuốc mê',max:1},...(pharmacistWindow(state)?[{id:PHARMACIST_RESCUE,label:'Bình hồi phục',max:1,phase:'WITCH_WINDOW' as const}]:[])],

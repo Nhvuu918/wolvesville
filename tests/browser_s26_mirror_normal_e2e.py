@@ -35,7 +35,7 @@ def run(side):
    def phase(name):
     for p in pages:p.wait_for_function('(ph)=>WolvesLive.game.phase===ph&&!WolvesLive.working',arg=name)
    def night():
-    host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase('DAY_DISCUSS')
+    host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase('DAY_DISCUSS')
    def day():
     host.get_by_role('button',name='Mở lượt ghi nhận phiếu').click();phase('DAY_VOTE_COLLECT');host.get_by_role('button',name='Khóa phiếu và xét kết quả').click();phase('NIGHT_COLLECT')
    def captured(p,name):
@@ -44,7 +44,7 @@ def run(side):
     assert p.locator('.phase-sky-banner').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1'),p.locator('.phase-sky-banner').inner_text()
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
    if side=='wolf':
-    action(a,w);action(m,w);action(g,a);action(w,m);night();a.wait_for_function('WolvesLive.events.filter(e=>e.eventType==="SEER_AURA_OBSERVED").at(-1)?.payload.verdict==="Ác"');day();action(a,w);action(w,g);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();
+    action(a,w);action(m,w);action(g,a);action(w,m);night();a.wait_for_function('WolvesLive.events.filter(e=>e.eventType==="SEER_AURA_OBSERVED").at(-1)?.payload.verdict==="Ác"');day();action(a,w);action(w,g);be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();
     for p in pages:
      p.wait_for_function('WolvesLive.game.completed&&!WolvesLive.working');assert p.evaluate('WolvesLive.game.winnerIds')==[w.evaluate('WolvesLive.profile.id')];assert p.evaluate('async()=>(await WolvesLive.request(`/api/games/${WolvesLive.gameId}/replay`)).replay.verified')
     a.wait_for_function('WolvesLive.events.filter(e=>e.eventType==="SEER_AURA_OBSERVED").length===2 && WolvesLive.events.filter(e=>e.eventType==="SEER_AURA_OBSERVED").at(-1)?.payload.verdict==="Ác"');assert not be.LOGS,be.LOGS;print('S26_MIRROR_NORMAL_BROWSER_PASS wolf',flush=True);return

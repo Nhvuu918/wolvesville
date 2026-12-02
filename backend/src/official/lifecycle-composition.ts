@@ -29,16 +29,29 @@ export function lifecycleComposition(ids:readonly number[]):boolean {
  if(!ids.some(id=>[9,25,29,31,51,64,74,97].includes(id)))return false;
  return true;
 }
-/** Development-normal scope: only guard, lone attacker and read-only
+/** Development-normal scope: guard, snow shield, lone attacker, prolonged-life module and read-only
  * investigators/observer. No new rule promotion or competitive admission.
  * Rollback closes new admission; a persisted match retains its rule profile. */
 export const LIFE_DEV_SCOPE='LIFE-MODULES-1-GUARD-OBSERVATION' as const;
 export const lifeDevelopmentEnabled=()=>process.env.WV_LIFE_MODULES_DEV_NORMAL==='1'&&process.env.NODE_ENV!=='production'&&process.env.WV_ARCHIVED_RULE_REGRESSION!=='1';
+// CORE-01K: evidence-backed families; no unrestricted cross-product.
+const LIFE_EXTENDED_DECKS:readonly (readonly number[])[]=[
+ [8,25,27,64,74],[8,9,25,27,64],[8,25,27,31,64,74],
+ [8,25,29,31,64],[8,9,25,29,31,64],[8,25,29,31,64,74],
+ [8,25,27,31,74],[8,9,25,27,74],
+ [8,25,27,29,74],[8,25,27,29,31,64,74],
+ // CORE-01L: bounded hibernation, pair and rescue families.
+ [8,25,64,97],[8,74,97],[8,25,31,64,97],[8,9,25,64,97],
+ [8,25,27,64,97],[8,25,27,74,97],
+ [8,25,29,74,97],[8,25,27,29,31,64,97],
+ [8,25,29,51,64],[8,25,29,31,51,74],
+];
 export function lifeDevelopmentComposition(ids:readonly number[]):boolean{
- return lifecycleComposition(ids)&&ids.includes(31)&&ids.some(id=>id===25||id===74)&&ids.every(id=>[8,25,31,64,74].includes(id));
+ if(LIFE_EXTENDED_DECKS.some(deck=>deck.length===ids.length&&deck.every(id=>ids.includes(id))))return true;
+ return lifecycleComposition(ids)&&ids.includes(31)&&ids.some(id=>id===25||id===74)&&ids.every(id=>[8,9,25,31,51,64,74].includes(id));
 }
 export function lifeDevelopmentKey(ids:readonly number[]):string{return `dev-life-modules:${[...ids].sort((a,b)=>a-b).join(',')}`;}
 export function listLifeDevelopmentCompositions(){
  if(!lifeDevelopmentEnabled())return [];
- const optional=[25,64,74];return Array.from({length:2**optional.length},(_,mask)=>[8,31,...optional.filter((_,i)=>mask&(1<<i))].sort((a,b)=>a-b)).filter(lifeDevelopmentComposition).map(ids=>({key:lifeDevelopmentKey(ids),characterIds:ids,developmentScope:LIFE_DEV_SCOPE}));
+ const optional=[9,25,51,64,74];return [...Array.from({length:2**optional.length},(_,mask)=>[8,31,...optional.filter((_,i)=>mask&(1<<i))].sort((a,b)=>a-b)),...LIFE_EXTENDED_DECKS.map(ids=>[...ids])].filter(lifeDevelopmentComposition).map(ids=>({key:lifeDevelopmentKey(ids),characterIds:ids,developmentScope:LIFE_DEV_SCOPE}));
 }

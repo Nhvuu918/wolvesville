@@ -1,3 +1,4 @@
+import {advanceConfirmedNight,confirmRemainingNight} from './normal-night-confirmation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -31,7 +32,7 @@ async function snowMatch(h,users){
  for(const u of users){const v=await view(u);assert.equal(v.mode,'NORMAL_GAMEPLAY');assert.equal(v.ruleVersion,'wolvesville-official-v1.3.3');assert.equal(v.players.filter(p=>p.self).length,1);byRole[v.players.find(p=>p.self).self.currentCharacterId]=u;}
  await Promise.all(sockets.map(s=>s.subscribe(game.gameId)));
  const id=r=>byRole[r].profile.id,v=()=>view(host),act=(r,target)=>post('actions',command(r===8?'official.8.night-kill':'official.9.snow-protection',[id(target)]),byRole[r]);
- const advance=async()=>ok(await post('advance-night',{expectedRevision:(await v()).revision}));
+ const advance=()=>advanceConfirmedNight(users,view,post,host);
  const day=async()=>{ok(await post('voting-open'));ok(await post('voting-close'));assert.equal((await v()).phase,'NIGHT_COLLECT');};
  const cap=async()=> (await view(byRole[9])).capabilities.find(c=>c.skillId==='official.9.snow-protection');
  const replay=async()=>{for(const u of users){const r=ok(await h.api('GET',path+'/replay',undefined,u)).replay;assert(r.verified&&r.roleAssignmentsVerified);}};
@@ -71,6 +72,6 @@ test('Breakthrough snow pair: retry, outsider rejection, active-layer restart an
  const shieldSelf=command('official.9.snow-protection',[m.id(9)]);ok(await m.post('actions',shieldSelf,m.byRole[9]));assert.equal(ok(await m.post('actions',shieldSelf,m.byRole[9])).action.duplicate,true);await m.advance();assert.equal((await m.v()).phase,'DAY_DISCUSS');
  await h.restart();const a=await h.socket(host,m.room),b=await h.socket(guest,m.room);await a.subscribe(m.gameId);await b.subscribe(m.gameId);assert.equal((await m.v()).phase,'DAY_DISCUSS');a.ws.close();await wait(()=>b.messages.findLast(x=>x.type==='room.updated'&&x.room.members.some(p=>p.id===host.profile.id&&!p.online)));
  const revision=ok(await h.api('GET',m.rp,undefined,guest)).room.revision;ok(await m.post('claim-coordinator',{expectedRoomRevision:revision},guest));assert.equal((await m.view(guest)).coordinatorId,guest.profile.id);assert.equal((await m.post('voting-open',{},host)).status,403);ok(await m.post('voting-open',{},guest));ok(await m.post('voting-close',{},guest));assert.equal((await m.view(guest)).round,3);
- assert.equal((await m.cap()).available,false);ok(await m.act(8,9));ok(await m.post('advance-night',{expectedRevision:(await m.view(guest)).revision},guest));assert.equal((await m.v()).completed,false);ok(await m.post('voting-open',{},guest));await m.vote(9,8);ok(await m.post('voting-close',{},guest));await m.win(9);await m.replay();
+ assert.equal((await m.cap()).available,false);ok(await m.act(8,9));await advanceConfirmedNight([host,guest],m.view,m.post,guest);assert.equal((await m.v()).completed,false);ok(await m.post('voting-open',{},guest));await m.vote(9,8);ok(await m.post('voting-close',{},guest));await m.win(9);await m.replay();
  console.log('BREAKTHROUGH_SNOW_HANDOFF '+JSON.stringify({mode:'NORMAL_GAMEPLAY',deck:[8,9],restart:true,retry:true,privacy:true,replay:true,handoff:true}));
 }));

@@ -188,6 +188,15 @@ def close_contexts(contexts):
  for i,c in enumerate(contexts):
   t=time.monotonic();close_context(c);print('E2E_CONTEXT_CLOSED',i,round(time.monotonic()-t,3),flush=True)
 
+def confirm_remaining_night(pages,host):
+    """Simulate each player's explicit skip; never bypass Normal readiness."""
+    for p in pages:
+        p.wait_for_function('!WolvesLive.working')
+        if p.evaluate('WolvesLive.game.nightConfirmation?.canConfirm===true'):
+            p.locator('#wv-night-confirm').click()
+            p.wait_for_function('!WolvesLive.working && !WolvesLive.game.nightConfirmation?.canConfirm')
+    host.wait_for_function('WolvesLive.game.hostProgress?.allReceived===true&&!WolvesLive.working')
+
 def register(page,prefix):
  username=prefix+uuid.uuid4().hex[:14]
  page.evaluate("showAuth('register')")

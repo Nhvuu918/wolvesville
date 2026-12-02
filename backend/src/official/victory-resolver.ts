@@ -1,3 +1,4 @@
+import {jailNormalDomain} from './jail-chat.js';
 import {life02Domain,life02Winners} from './life02.js';
 import {cultDeck,cultWin} from './cult-recruitment.js';
 import {soulDeck} from './soul-shooter.js';
@@ -35,6 +36,11 @@ function resolveNightCandidate(s:GameState,events:readonly EngineEvent[],queuedA
  if(soulDeck(s)){if(queuedActions>0)return {kind:'NOT_YET',winnerIds:[],blocker:'PENDING_ACCEPTED_ACTIONS'};const facts=s.phase==='NIGHT_FINALIZE'?evaluateVerifiedSoleSurvivorFacts(s):[];return facts.length?{kind:'WINNER_VERIFIED',winnerIds:facts.map(f=>f.playerId),predicateId:'WV_CHAR_8_SOLE_SURVIVOR',sourceRules:['character.json#8','VH03','VH82','LIFE-01']}:{kind:'NOT_YET',winnerIds:[],blocker:'NO_MATCHING_CERTIFIED_PREDICATE'};}
  if(s.qaProfile==='owner-bb-live-pack-qa-v1'){if(queuedActions>0)return {kind:'NOT_YET',winnerIds:[],blocker:'PENDING_ACCEPTED_ACTIONS'};const facts=s.phase==='NIGHT_FINALIZE'?evaluateStableWolfParity(s):[];return facts.length?{kind:'WINNER_VERIFIED',winnerIds:facts.map(f=>f.playerId),predicateId:'WV_WOLF_PARITY',sourceRules:['WIN-03','VH03','VH58','DEC-BT-01']}:{kind:'NOT_YET',winnerIds:[],blocker:'NO_MATCHING_CERTIFIED_PREDICATE'};}
 
+ if(jailNormalDomain(s)){
+  if(queuedActions>0)return {kind:'NOT_YET',winnerIds:[],blocker:'PENDING_ACCEPTED_ACTIONS'};
+  const facts=s.phase==='NIGHT_FINALIZE'?evaluateVerifiedSoleSurvivorFacts(s):[];
+  return facts.length?{kind:'WINNER_VERIFIED',winnerIds:facts.map(f=>f.playerId),predicateId:'WV_CHAR_8_SOLE_SURVIVOR',sourceRules:['character.json#8','VH03','VH58']}:{kind:'NOT_YET',winnerIds:[],blocker:'NO_MATCHING_CERTIFIED_PREDICATE'};
+ }
  if(revivalDeck(s)){
   if(queuedActions>0)return {kind:'NOT_YET',winnerIds:[],blocker:'PENDING_ACCEPTED_ACTIONS'};
   const facts=s.phase==='NIGHT_FINALIZE'?evaluateVerifiedSoleSurvivorFacts(s):[];

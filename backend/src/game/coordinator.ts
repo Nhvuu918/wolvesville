@@ -1,3 +1,13 @@
+import {upgradeInspectionQA,UPGRADE_PROOF_SKILL} from '../official/upgrade-inspection-window.js';
+import type {EngineService} from '../engine/service.js';
+import type {SqliteRepository} from '../persistence/sqlite.js';
+import {jailPrivacyScope,jailNormalDomain} from '../official/jail-chat.js';
+import {activeNativeRelease,nativeReleaseKey} from './normal-release.js';
+import {peaceNormalDomain} from '../official/peace-normal.js';
+import {PEACE_SKILL} from '../official/peace-rules.js';
+import {nativeDevelopmentEnabled,nativeDevelopmentComposition,nativeDevelopmentKey} from '../official/native-development.js';
+import {defenseDevelopmentEnabled,defenseDevelopmentComposition,defenseDevelopmentKey} from '../official/defense-development.js';
+import {mirrorDevelopmentEnabled,mirrorDevelopmentComposition,mirrorDevelopmentKey} from '../official/mirror-investigation.js';
 import {completedWinnerGroups} from './result-summary.js';
 import {publicVoting,phaseTiming,ownVoteJournal,moderatorProgress,journalSummaries} from './experience.js';
 import {lifecycleComposition,lifeDevelopmentEnabled,lifeDevelopmentComposition,lifeDevelopmentKey} from '../official/lifecycle-composition.js';
@@ -25,7 +35,7 @@ import {assertLobby,LobbyError} from '../multiplayer/types.js';
 import type {GameStore,StartCommand,StoredGame,AssignmentDraw,GameRulePack} from './types.js';
 import {OFFICIAL_TEST_PACK,isApprovedInspectionDeck} from '../official/inspection-rules.js';
 import {ownCapabilities} from '../official/capabilities.js';
-import {nightReadiness,nightConfirmedSkills,nightPhaseId} from './night-readiness.js';
+import {nightReadiness,nightConfirmedSkills,nightPhaseId,jailShotCapability} from './night-readiness.js';
 import {S13_SKILLS,isS13Deck,isS15WitchDeck,s15GuardShotReady,isS15RevealDeck} from '../official/s13-mechanics.js';
 import {withKernel} from './archive.js';
 import {draw} from '../engine/rng.js';
@@ -33,7 +43,7 @@ import {KernelError} from '../common/errors.js';
 import {projectSkillFeedback} from '../feedback/projector.js';
 import {normalDeck,sameDeck} from './normal-decks.js';
 
-export interface IntegrationOptions{testMode:boolean;officialTestMode?:boolean;characterPath?:string;publicOrdinaryVote?:boolean}
+export interface IntegrationOptions{testMode:boolean;officialTestMode?:boolean;characterPath?:string;publicOrdinaryVote?:boolean;/** Trusted in-process test driver only; never forwarded from server config or request. */upgradeInspectionHarness?:boolean}
 export class GameCoordinator {
  private readonly chars=new Map<number,{id:number;team:string;name:string}>();
  private readonly characterPath:string;
@@ -43,6 +53,8 @@ export class GameCoordinator {
   assertLobby(Array.isArray(data)&&data.length===97&&new Set(data.map((c:any)=>c.id)).size===97,'SOURCE_INVALID','Official character catalog invalid',500);
   for(const c of data)this.chars.set(c.id,{id:c.id,team:c.team,name:c.name});
  }
+ private upgradeHarnessEnabled(){return this.opts.upgradeInspectionHarness===true&&this.opts.officialTestMode===true&&nativeDevelopmentEnabled()&&process.env.WV_UPGRADE_INSPECTION_QA==='1';}
+ private kernel<T>(archive:Buffer|undefined,fixtures:boolean,work:(engine:EngineService,repo:SqliteRepository)=>T,official=false){return withKernel(archive,fixtures,work,official,this.upgradeHarnessEnabled()&&official&&!fixtures);}
  private assertTestMode(){assertLobby(this.opts.testMode,'RULE_UNRESOLVED','Official character gameplay disabled; set WV_INTEGRATION_TEST_MODE=1 for test-only fixtures',409);}
  private async requireParticipant(gameId:string,playerId:string):Promise<StoredGame>{
   const game=await this.store.gameById(gameId);assertLobby(game,'GAME_NOT_FOUND','Game not found',404);
@@ -57,6 +69,8 @@ export class GameCoordinator {
   const mode=body.mode??'INTEGRATION_TEST';
   assertLobby(mode==='INTEGRATION_TEST'||mode==='NORMAL_GAMEPLAY','INVALID_GAME','Invalid game mode');
   const normal=mode==='NORMAL_GAMEPLAY';
+  const upgradeQA=body.qaUpgradeInspection===true;
+  if(body.qaUpgradeInspection!==undefined)assertLobby(upgradeQA&&!normal&&rulePack===OFFICIAL_TEST_PACK&&this.upgradeHarnessEnabled()&&body.qaProfile===undefined&&body.life02Composition===undefined&&Array.isArray(body.characterIds)&&[...body.characterIds].sort((a,b)=>a-b).join(',')==='11,25,76','RULE_UNRESOLVED','Isolated x2 coordinator harness only',409);
   const composition=body.life02Composition===true;
   if(body.life02Composition!==undefined)assertLobby(composition&&!normal&&rulePack===OFFICIAL_TEST_PACK&&this.opts.officialTestMode&&life02Enabled()&&full50CandidateEnabled()&&Array.isArray(body.characterIds)&&lifecycleComposition(body.characterIds)&&body.qaProfile===undefined,'RULE_UNRESOLVED','LIFE module composition requires explicit compatible local QA',409);
   const qaProfile=body.qaProfile as LiveProfile|undefined;
@@ -68,7 +82,7 @@ export class GameCoordinator {
   assertLobby(typeof key==='string'&&key.length>=8&&key.length<=128,'INVALID_ARGUMENT','Start requires idempotencyKey');
   const selection=body.characterIds;
   const fingerprint=Array.isArray(selection) && selection.every((n:any)=>Number.isInteger(n))
-    ?createHash('sha256').update((normal?'NORMAL_GAMEPLAY:':'')+(rulePack==='FIXTURE'?'':rulePack+':')+(qaProfile?qaProfile+':':'')+(composition?'LIFE-MODULES-1:':'')+JSON.stringify([...selection].sort((a:number,b:number)=>a-b))).digest('hex'):'INVALID';
+    ?createHash('sha256').update((normal?'NORMAL_GAMEPLAY:':'')+(rulePack==='FIXTURE'?'':rulePack+':')+(qaProfile?qaProfile+':':'')+(composition?'LIFE-MODULES-1:':'')+(upgradeQA?'X2-HARNESS-1:':'')+JSON.stringify([...selection].sort((a:number,b:number)=>a-b))).digest('hex'):'INVALID';
   const old=await this.store.gameForRoom(roomId);
   if(old){assertLobby(old.hostId===actorId&&old.requestKey===key&&old.startFingerprint===fingerprint,'GAME_ALREADY_STARTED','Room already started',409);
    return {created:false,gameId:old.gameId,roomId:old.roomId,mode:old.mode,revision:old.stateRevision};}
@@ -78,11 +92,16 @@ export class GameCoordinator {
   const ids=body.characterIds;
   assertLobby(Array.isArray(ids)&&ids.length===room.members.length&&ids.length>=1&&ids.length<=97,'INVALID_ROLES','Provide exactly one approved Character ID per room member (max 97)');
   assertLobby(ids.every((id:any)=>Number.isInteger(id)&&this.chars.has(id))&&new Set(ids).size===ids.length,'INVALID_ROLES','Unknown or duplicated Character ID');
+  const release=normal?activeNativeRelease(ids):undefined;
+  const nativeRelease=release&&room.normalDeck===nativeReleaseKey(release)?release:undefined;
+  const nativeDevelopment=normal&&nativeDevelopmentEnabled()&&nativeDevelopmentComposition(ids)&&room.normalDeck===nativeDevelopmentKey(ids);
   const lifeDevelopment=normal&&lifeDevelopmentEnabled()&&lifeDevelopmentComposition(ids)&&room.normalDeck===lifeDevelopmentKey(ids);
+  const defenseDevelopment=normal&&defenseDevelopmentEnabled()&&defenseDevelopmentComposition(ids)&&room.normalDeck===defenseDevelopmentKey(ids);
+  const mirrorDevelopment=normal&&mirrorDevelopmentEnabled()&&mirrorDevelopmentComposition(ids)&&room.normalDeck===mirrorDevelopmentKey(ids);
   if(normal){const deck=normalDeck(room.normalDeck);assertLobby(deck&&sameDeck(ids,deck),'INVALID_ROLES','Choose a certified normal composition before ready',409);
    assertLobby(room.members.every(m=>m.ready),'ROOM_NOT_READY','All players must confirm readiness',409);
    assertLobby(connected&&room.members.every(m=>connected.has(m.id)),'ROOM_OFFLINE','All players must be connected to start',409);}
-  if(rulePack===OFFICIAL_TEST_PACK)assertLobby(lifeDevelopment||composition|| (qaProfile?liveDeck(qaProfile,ids):isApprovedInspectionDeck(ids)||(!normal&&this.opts.officialTestMode&&((cultEnabled()&&cultDeckIds(ids))||(life02Enabled()&&life02Ids(ids))))),
+  if(rulePack===OFFICIAL_TEST_PACK)assertLobby(upgradeQA||nativeDevelopment||nativeRelease||defenseDevelopment||mirrorDevelopment||lifeDevelopment||composition|| (qaProfile?liveDeck(qaProfile,ids):isApprovedInspectionDeck(ids)||(!normal&&this.opts.officialTestMode&&((cultEnabled()&&cultDeckIds(ids))||(life02Enabled()&&life02Ids(ids))))),
    'RULE_UNRESOLVED','Official closed-deck test requires roles #25/#74 with optional #20 (no competitive/win evaluation)',409);
   const gameId=randomUUID(),seed=randomBytes(32).toString('hex');
   const roleSeed=createHmac('sha256',seed).update('wolvesville:role-assignment:02B:v1').digest('hex');
@@ -94,8 +113,8 @@ export class GameCoordinator {
    people.push({playerId,characterId:id});assignments.push({drawIndex:i,domain:d.domain,result:d.result,reason:'ROLE_ASSIGNMENT',playerId});
    pool.splice(pool.indexOf(id),1);
   }
-  const initial=withKernel(undefined,rulePack==='FIXTURE',engine=>{
-   engine.createGame(roomId,people,{gameId,seed,groupDayNight:process.env.WV_GROUP_CHAT_DAY_NIGHT==='1',publicOrdinaryVote:normal&&this.opts.publicOrdinaryVote===true,...(qaProfile?{qaProfile}:{}),...(!normal&&rulePack===OFFICIAL_TEST_PACK&&cultEnabled()&&cultDeckIds(ids)?{qaCult:true}:{}),...(!normal&&rulePack===OFFICIAL_TEST_PACK&&life02Enabled()&&(life02Ids(ids)||composition)?{qaLife02:true}:{}),...(composition?{life02Composition:true}:{}),...(lifeDevelopment?{lifeDevelopment:true}:{})});
+  const initial=this.kernel(undefined,rulePack==='FIXTURE',engine=>{
+   engine.createGame(roomId,people,{gameId,seed,groupDayNight:process.env.WV_GROUP_CHAT_DAY_NIGHT==='1',publicOrdinaryVote:normal&&this.opts.publicOrdinaryVote===true,...(qaProfile?{qaProfile}:{}),...(!normal&&rulePack===OFFICIAL_TEST_PACK&&cultEnabled()&&cultDeckIds(ids)?{qaCult:true}:{}),...(!normal&&rulePack===OFFICIAL_TEST_PACK&&life02Enabled()&&(life02Ids(ids)||composition)?{qaLife02:true}:{}),...(composition?{life02Composition:true}:{}),...(lifeDevelopment?{lifeDevelopment:true}:{}),...(mirrorDevelopment?{mirrorDevelopment:true}:{}),...(defenseDevelopment?{defenseDevelopment:true}:{}),...(upgradeQA?{qaUpgradeInspection:true,nativeDevelopment:true}:{}),...(nativeDevelopment||nativeRelease?{nativeDevelopment:true,...(nativeRelease?{nativeReleaseVersion:nativeRelease}:{})}:{})});
    engine.transition(gameId,'ROLE_ASSIGNED');
    return engine.transition(gameId,'NIGHT_COLLECT');
   },rulePack===OFFICIAL_TEST_PACK);
@@ -106,30 +125,34 @@ export class GameCoordinator {
   return {created:saved.created,gameId:saved.game.gameId,roomId,mode:saved.game.mode,rulePack:saved.game.rulePack,revision:saved.game.stateRevision};
  }
  async view(gameId:string,playerId:string){const game=await this.requireParticipant(gameId,playerId);
-  const kernel=withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
+  const kernel=this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
     const current=engine.getInternalState(gameId);
+    const upgradeInspection=upgradeInspectionQA(current)?engine.upgradeInspectionQAView(gameId,playerId):undefined;
     const pack=livePackView(current,playerId);const self=current.participants.find(p=>p.playerId===playerId)!;const trap=current.qaProfile===LIVE_TRAP&&self.currentCharacterId===10?{placed:self.effects.filter(e=>e.kind==='S15_ENGINEER_TRAP_USED').length,activeTargets:current.participants.filter(p=>p.effects.some(e=>e.kind==='S15_ENGINEER_TRAP'&&e.sourceId===playerId)).map(p=>p.playerId)}:undefined;
     const potential=game.rulePack===OFFICIAL_TEST_PACK?ownCapabilities(current,playerId):[];
     const used=new Set(potential.filter(c=>repo.skillUsage(gameId,playerId,c.skillId,current.round,current.phase)>0).map(c=>c.skillId));
     // Owner-approved public composition: aggregate INITIAL roles, never seat order or assignments.
     const composition=game.rulePack===OFFICIAL_TEST_PACK?Array.from(new Set(current.participants.map(p=>p.initialCharacterId))).sort((a,b)=>a-b).map(characterId=>({name:this.chars.get(characterId)!.name,count:current.participants.filter(p=>p.initialCharacterId===characterId).length})):undefined;
+    const jailChat=game.rulePack===OFFICIAL_TEST_PACK&&(game.mode==='INTEGRATION_TEST'||jailNormalDomain(current))?engine.jailChatProjection(gameId,playerId):undefined;
     const night=game.mode==='NORMAL_GAMEPLAY'?nightReadiness(current,engine,repo,playerId):undefined;
-    return {moderator:moderatorProgress(current,!!night?.allReceived),night:night?.own,publicVoting:publicVoting(current),phaseTiming:game.mode==='NORMAL_GAMEPLAY'&&(current.publicVotePolicy||night)?phaseTiming(current,repo.events(gameId)):undefined,pack,trap,composition,groupChat:game.rulePack===OFFICIAL_TEST_PACK?engine.systemGroupChatProjection(gameId,playerId):[],mediumChat:game.rulePack===OFFICIAL_TEST_PACK?engine.mediumChatProjection(gameId,playerId):undefined,canQaResolveDaySkill:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&isS15RevealDeck(current)&&current.phase==='DAY_DISCUSS'&&current.round>1,projection:{...engine.project(gameId,playerId),...(current.completed?{winnerGroups:completedWinnerGroups(current,id=>this.chars.get(id)?.name??'Vai chưa xác định')}: {})},canQaAdvanceDay:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&(isS13Deck(current)||!!current.qaProfile)&&!current.votingPolicy,chat:game.rulePack===OFFICIAL_TEST_PACK?publicChatView(current,playerId):undefined,capabilities:game.rulePack===OFFICIAL_TEST_PACK?ownCapabilities(current,playerId,used).filter(c=>liveSkillAllowed(current,c.skillId)).map(c=>({...c,...(night&&c.phase===current.phase?{available:night.pendingSkills.includes(c.skillId)}:{}),targetPolicy:engine.publicTargetPolicy(gameId,c.skillId)})):[]};
+    const shot=jailChat?.kind==='JAILER'?jailShotCapability(current,engine,repo,playerId):undefined;
+    const jailShot=shot?[{...shot,...(night?{available:night.pendingSkills.includes(shot.skillId)}:{})}]:[];
+    return {upgradeInspection,jailChat,moderator:moderatorProgress(current,!!night?.allReceived),night:night?.own,publicVoting:publicVoting(current),phaseTiming:game.mode==='NORMAL_GAMEPLAY'&&(current.publicVotePolicy||night)?phaseTiming(current,repo.events(gameId)):undefined,pack,trap,composition,groupChat:game.rulePack===OFFICIAL_TEST_PACK?engine.systemGroupChatProjection(gameId,playerId):[],mediumChat:game.rulePack===OFFICIAL_TEST_PACK?engine.mediumChatProjection(gameId,playerId):undefined,canQaResolveDaySkill:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&isS15RevealDeck(current)&&current.phase==='DAY_DISCUSS'&&current.round>1,projection:{...engine.project(gameId,playerId),...(current.completed?{winnerGroups:completedWinnerGroups(current,id=>this.chars.get(id)?.name??'Vai chưa xác định')}: {})},canQaAdvanceDay:game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&(isS13Deck(current)||!!current.qaProfile)&&!current.votingPolicy,chat:game.rulePack===OFFICIAL_TEST_PACK?publicChatView(current,playerId):undefined,capabilities:game.rulePack===OFFICIAL_TEST_PACK?[...ownCapabilities(current,playerId,used).filter(c=>liveSkillAllowed(current,c.skillId)).map(c=>({...c,...(night&&c.phase===current.phase?{available:night.pendingSkills.includes(c.skillId)}:{}),targetPolicy:engine.publicTargetPolicy(gameId,c.skillId)})),...jailShot]:[]};
    },game.rulePack===OFFICIAL_TEST_PACK);
-  return {...(kernel.value.phaseTiming?{phaseTiming:kernel.value.phaseTiming}:{}),...(kernel.value.publicVoting?{publicVoting:kernel.value.publicVoting}:{}),...(kernel.value.phaseTiming&&game.mode==='NORMAL_GAMEPLAY'&&this.phaseCoordinator(game)===playerId?{hostProgress:{status:kernel.value.phaseTiming.phaseStatus,...kernel.value.moderator}}:{}),...(kernel.value.night?{nightConfirmation:kernel.value.night}:{}),mode:game.mode,...(game.mode==='NORMAL_GAMEPLAY'?{coordinatorId:this.phaseCoordinator(game)}:{}),rulePack:game.rulePack,roomId:game.roomId,...kernel.value.projection,...(kernel.value.pack?{bbPack:kernel.value.pack}:{}),...(kernel.value.trap?{bbTrap:kernel.value.trap}:{}),voting:withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value,capabilities:kernel.value.capabilities,...(kernel.value.mediumChat?{mediumChat:kernel.value.mediumChat}:{}),...(kernel.value.groupChat.length?{groupChat:kernel.value.groupChat}:{}),...(kernel.value.composition?{roleComposition:kernel.value.composition}:{}),canQaAdvanceDay:kernel.value.canQaAdvanceDay,canQaResolveDaySkill:kernel.value.canQaResolveDaySkill,...(kernel.value.chat?{chat:kernel.value.chat}:{})};
+  return {...(kernel.value.upgradeInspection?{upgradeInspection:kernel.value.upgradeInspection}:{}),...(kernel.value.phaseTiming?{phaseTiming:kernel.value.phaseTiming}:{}),...(kernel.value.publicVoting?{publicVoting:kernel.value.publicVoting}:{}),...(kernel.value.phaseTiming&&game.mode==='NORMAL_GAMEPLAY'&&this.phaseCoordinator(game)===playerId?{hostProgress:{status:kernel.value.phaseTiming.phaseStatus,...kernel.value.moderator}}:{}),...(kernel.value.night?{nightConfirmation:kernel.value.night}:{}),mode:game.mode,...(game.mode==='NORMAL_GAMEPLAY'?{coordinatorId:this.phaseCoordinator(game)}:{}),rulePack:game.rulePack,roomId:game.roomId,...kernel.value.projection,...(kernel.value.pack?{bbPack:kernel.value.pack}:{}),...(kernel.value.trap?{bbTrap:kernel.value.trap}:{}),voting:this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value,capabilities:kernel.value.capabilities,...(kernel.value.mediumChat?{mediumChat:kernel.value.mediumChat}:{}),...(kernel.value.jailChat?{jailChat:kernel.value.jailChat}:{}),...(kernel.value.groupChat.length?{groupChat:kernel.value.groupChat}:{}),...(kernel.value.composition?{roleComposition:kernel.value.composition}:{}),canQaAdvanceDay:kernel.value.canQaAdvanceDay,canQaResolveDaySkill:kernel.value.canQaResolveDaySkill,...(kernel.value.chat?{chat:kernel.value.chat}:{})};
  }
  async sendChat(gameId:string,playerId:string,body:any){
   const game=await this.requireParticipant(gameId,playerId);
   assertLobby(game.rulePack===OFFICIAL_TEST_PACK&&(game.mode==='NORMAL_GAMEPLAY'||this.opts.officialTestMode),'RULE_UNRESOLVED','Chat requires official QA mode',409);
   const channel=requestedChatChannel(body);
   const applied=await this.store.withGameMutation(gameId,current=>{
-   const k=withKernel(current.archive,false,engine=>channel==='MEDIUM'?engine.sendMediumChat(gameId,playerId,body):channel==='GROUP'?engine.sendSystemGroupChat(gameId,playerId,body):{...engine.sendPublicChat(gameId,playerId,body?.text,body?.messageId),privateRefreshIds:undefined},true);
+   const k=this.kernel(current.archive,false,engine=>channel==='JAIL'?engine.sendJailChat(gameId,playerId,body):channel==='MEDIUM'?engine.sendMediumChat(gameId,playerId,body):channel==='GROUP'?engine.sendSystemGroupChat(gameId,playerId,body):{...engine.sendPublicChat(gameId,playerId,body?.text,body?.messageId),privateRefreshIds:undefined},true);
    return {...k,result:k.value};
   });return applied.result;
  }
  async confirmNight(gameId:string,playerId:string,body:any){
   const game=await this.requireParticipant(gameId,playerId);assertLobby(game.mode==='NORMAL_GAMEPLAY','FORBIDDEN','Normal match required',403);
-  const applied=await this.store.withGameMutation(gameId,current=>{const k=withKernel(current.archive,false,(engine,repo)=>{
+  const applied=await this.store.withGameMutation(gameId,current=>{const k=this.kernel(current.archive,false,(engine,repo)=>{
    const state=engine.getInternalState(gameId),night=nightReadiness(state,engine,repo,playerId);
    assertLobby(night?.own.phaseId===body?.phaseId,'OUT_OF_PHASE','Stale night confirmation',409);
    assertLobby(night?.own&&(night.own.canConfirm||night.own.confirmed),'FORBIDDEN','No available night request',403);
@@ -137,7 +160,7 @@ export class GameCoordinator {
   },true);return {...k,result:k.value};});return applied.result;
  }
  async visibleEvents(gameId:string,playerId:string){const game=await this.requireParticipant(gameId,playerId);
-  return withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.projectVisibleEvents(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value;
+  return this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.projectVisibleEvents(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value;
  }
  async submit(gameId:string,playerId:string,body:any){
   const game=await this.requireParticipant(gameId,playerId);
@@ -146,14 +169,15 @@ export class GameCoordinator {
   assertLobby(body&&typeof body==='object','INVALID_ARGUMENT','Expected object');
   assertLobby(typeof body.actionId==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(body.actionId),'INVALID_ARGUMENT','Invalid actionId');
   assertLobby(typeof body.idempotencyKey==='string'&&body.idempotencyKey.length>=8&&body.idempotencyKey.length<=128,'INVALID_ARGUMENT','Invalid idempotencyKey');
-  const skillAllowed=game.rulePack==='FIXTURE'?typeof body.skillId==='string'&&/^fixture\.[a-z-]+$/.test(body.skillId):hasOfficialEffectRoute(body.skillId);
+  const skillAllowed=game.rulePack==='FIXTURE'?typeof body.skillId==='string'&&/^fixture\.[a-z-]+$/.test(body.skillId):hasOfficialEffectRoute(body.skillId)||this.upgradeHarnessEnabled()&&game.mode==='INTEGRATION_TEST'&&body.skillId===UPGRADE_PROOF_SKILL;
   assertLobby(skillAllowed,'RULE_UNRESOLVED','Skill not supported by the persisted game rule pack',409);
   assertLobby(Array.isArray(body.targetIds)&&body.targetIds.length<=97&&body.targetIds.every((x:any)=>typeof x==='string'),'TARGET_INVALID','Invalid targetIds');
   const expected=body.expectedRevision;
   assertLobby(expected===undefined||Number.isSafeInteger(expected),'INVALID_ARGUMENT','Invalid expectedRevision');
   const applied=await this.store.withGameMutation(gameId,current=>{
-   const k=withKernel(current.archive,current.rulePack==='FIXTURE',(engine,repo)=>{
+   const k=this.kernel(current.archive,current.rulePack==='FIXTURE',(engine,repo)=>{
     const state=engine.getInternalState(gameId);
+    if(body.skillId===UPGRADE_PROOF_SKILL)assertLobby(upgradeInspectionQA(state)&&this.upgradeHarnessEnabled()&&current.mode==='INTEGRATION_TEST','RULE_UNRESOLVED','Isolated x2 coordinator harness only',409);
     const existing=repo.actionByKey(gameId,playerId,body.idempotencyKey);
     // Duplicate action replay takes precedence over stale revision, but full fingerprint is still checked by Kernel.
     const action:GameAction={actionId:body.actionId,gameId,playerId,skillId:body.skillId,
@@ -162,16 +186,28 @@ export class GameCoordinator {
     // Deny client-specified actor/role/faction/phase/priority/seed. All are server owned.
     assertLobby(!!existing||expected===undefined||expected===state.revision,'REVISION_CONFLICT','Stale game revision',409);
     if(!existing&&current.mode==='NORMAL_GAMEPLAY'&&(state.phase==='NIGHT_COLLECT'||state.phase==='WITCH_WINDOW'))assertLobby(!nightConfirmedSkills(repo.events(gameId),nightPhaseId(state),playerId).has(action.skillId),'PHASE_CLOSED','Bạn đã xác nhận bỏ qua kỹ năng này trong bước hiện tại',409);
+    if(!existing&&current.mode==='NORMAL_GAMEPLAY'&&jailNormalDomain(state)&&state.phase==='NIGHT_COLLECT')assertLobby(engine.jailChatProjection(gameId,playerId)?.kind!=='PRISONER','SKILL_LOCKED','Kỹ năng không khả dụng trong bước hiện tại',409);
     return engine.submit(action);
    },current.rulePack===OFFICIAL_TEST_PACK);
    return {...k,result:k.value};
   });
   return {gameId,actionId:applied.result.actionId,status:applied.result.status,duplicate:applied.result.duplicate,revision:applied.game.stateRevision,privateRefreshIds:applied.result.privateRefreshIds};
  }
+ // Direct coordinator harness only. No HTTP or WebSocket route is registered.
+ async finishUpgradeInspection(gameId:string,playerId:string,body:{round:number;key:string;targetId?:string}){
+  const game=await this.requireParticipant(gameId,playerId);
+  assertLobby(this.upgradeHarnessEnabled()&&game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK,'FORBIDDEN','Isolated x2 coordinator harness only',403);
+  assertLobby(body&&Number.isSafeInteger(body.round)&&typeof body.key==='string'&&body.key.length>=8&&body.key.length<=128&&(body.targetId===undefined||typeof body.targetId==='string'),'INVALID_ARGUMENT','Invalid extra choice');
+  const applied=await this.store.withGameMutation(gameId,current=>{const k=this.kernel(current.archive,false,engine=>{
+   const state=engine.getInternalState(gameId);
+   assertLobby(upgradeInspectionQA(state)&&state.round===body.round&&state.phase==='NIGHT_RESOLVE','OUT_OF_PHASE','No current extra choice',409);
+   return engine.finishUpgradeInspectionQA(gameId,playerId,{key:body.key,...(body.targetId!==undefined?{targetId:body.targetId}:{})});
+  },true);return {...k,result:k.value};});return applied.result;
+ }
  async submitLivePack(gameId:string,playerId:string,body:any){
   const game=await this.requireParticipant(gameId,playerId);assertLobby(game.mode==='INTEGRATION_TEST'&&game.rulePack===OFFICIAL_TEST_PACK&&this.opts.officialTestMode&&liveEnabled(),'FORBIDDEN','B/B pack requires local QA',403);
   assertLobby(body&&typeof body.key==='string'&&/^[\w-]{8,128}$/.test(body.key)&&Number.isSafeInteger(body.expectedRevision)&&Array.isArray(body.targets)&&body.targets.length<=2&&body.targets.every((x:any)=>typeof x==='string'),'INVALID_ARGUMENT','Invalid pack selection');
-  const applied=await this.store.withGameMutation(gameId,current=>{const k=withKernel(current.archive,false,engine=>engine.submitLivePack(gameId,playerId,{key:body.key,expectedRevision:body.expectedRevision,targets:body.targets}),true);return {...k,result:k.value};});
+  const applied=await this.store.withGameMutation(gameId,current=>{const k=this.kernel(current.archive,false,engine=>engine.submitLivePack(gameId,playerId,{key:body.key,expectedRevision:body.expectedRevision,targets:body.targets}),true);return {...k,result:k.value};});
   return applied.result;
  }
  async claimCoordinator(gameId:string,actorId:string,expectedRoomRevision:number,connected:ReadonlySet<string>){
@@ -191,12 +227,16 @@ export class GameCoordinator {
   assertLobby(expected===undefined||Number.isSafeInteger(expected),'INVALID_ARGUMENT','Invalid expectedRevision');
   const applied=await this.store.withGameMutation(gameId,current=>{
    assertLobby(this.phaseCoordinator(current)===actorId,'FORBIDDEN','Coordinator changed',403);
-   const k=withKernel(current.archive,current.rulePack==='FIXTURE',(engine,repo)=>{
+   const k=this.kernel(current.archive,current.rulePack==='FIXTURE',(engine,repo)=>{
     let st=engine.getInternalState(gameId);
     assertLobby(body.phaseId===undefined||body.phaseId===`${st.gameId}:${st.round}:${st.phase}`,'OUT_OF_PHASE','Stale phase confirmation',409);
     assertLobby(expected===undefined||expected===st.revision,'REVISION_CONFLICT','Stale game revision',409);
-    if(normalAdvance)assertLobby(st.phase==='NIGHT_COLLECT'||st.phase==='WITCH_WINDOW'&&pharmacistWindow(st),'OUT_OF_PHASE','Normal night closure requires night collection or an authorized rescue window',409);
+    if(normalAdvance)assertLobby(st.phase==='NIGHT_COLLECT'||st.phase==='WITCH_WINDOW'&&(pharmacistWindow(st)||!!st.life02DevelopmentScope&&isS15WitchDeck(st)),'OUT_OF_PHASE','Normal night closure requires night collection or an authorized rescue window',409);
+    // IMMERSIVE04 §6.5: recheck authoritative readiness inside the same game mutation.
+    // A hidden role's pending skill is never disclosed to the coordinator.
+    if(normalAdvance)assertLobby(nightReadiness(st,engine,repo,actorId)?.allReceived===true,'PENDING_ACTIONS','Chưa tiếp nhận đầy đủ xác nhận cần thiết.',409);
     if(st.phase==='NIGHT_COLLECT'){if(packTurnRequired(st)){const status=engine.lockLivePack(gameId);if(status!=='UNANIMOUS'&&status!=='NO_CONSENSUS')return {resolved:0,cancelled:0,randomDraws:0,revision:engine.getInternalState(gameId).revision,packStatus:status};}engine.transition(gameId,'NIGHT_RESOLVE');}
+    else if(st.phase==='NIGHT_RESOLVE'&&upgradeInspectionQA(st)&&!normalAdvance&&this.upgradeHarnessEnabled()){}
     else if(st.phase==='WITCH_WINDOW'&&(isS15WitchDeck(st)||pharmacistWindow(st))){}
     else if(st.phase==='DAY_DISCUSS'){
      if(st.votingPolicy){if(!s15GuardShotReady(st)||repo.queued(gameId).length!==1||repo.queued(gameId)[0]?.action.skillId!==S13_SKILLS.guardShot)throw new LobbyError('OUT_OF_PHASE','Open voting before resolving the day',409);}
@@ -216,6 +256,10 @@ export class GameCoordinator {
     }
     else throw new LobbyError('OUT_OF_PHASE','Test resolution requires a collecting phase',409);
     if(body.bbOpenPoisonWindow===true){assertLobby(!normalAdvance&&groupedNight(st)&&liveWitchDomain(st)&&st.phase==='WITCH_WINDOW'&&!st.qaNightWindow,'RULE_UNRESOLVED','Separate rescue window not available',409);return engine.resolve(gameId,true);}
+    if(upgradeInspectionQA(engine.getInternalState(gameId))&&engine.getInternalState(gameId).phase==='NIGHT_RESOLVE'){
+     engine.prepareUpgradeInspectionQA(gameId);
+     if(engine.upgradeInspectionQAPending(gameId))return {resolved:0,cancelled:0,randomDraws:0,revision:engine.getInternalState(gameId).revision};
+    }
     const outcome=engine.resolve(gameId);
     st=engine.getInternalState(gameId);
     if(st.phase==='NIGHT_RESOLVE'&&(pharmacistWindow(st)||isS15WitchDeck(st)&&st.participants.some(p=>p.currentCharacterId===29&&['ALIVE','PENDING_DEATH'].includes(p.life)))){
@@ -232,9 +276,9 @@ export class GameCoordinator {
     }
     return outcome;
    },current.rulePack===OFFICIAL_TEST_PACK);
-   // Mixed QA phase coordinator is a player, not a privileged auditor.
+   // Normal and mixed QA coordinators are players, not privileged auditors.
    // Do not disclose other players' private action/RNG counts in a receipt.
-   const outcome=(mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?('packStatus' in k.value?{packStatus:k.value.packStatus}:{}):k.value;
+   const outcome=(normalAdvance||!!k.state.qaUpgradeInspectionPolicy||jailPrivacyScope(k.state)||mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?('packStatus' in k.value?{packStatus:k.value.packStatus}:{}):k.value;
    return {...k,result:{...outcome,revision:k.state.revision,phase:k.state.phase,verified:k.replay.verified}};
   });
   return {gameId,...applied.result};
@@ -248,7 +292,7 @@ export class GameCoordinator {
   assertLobby(game.rulePack===OFFICIAL_TEST_PACK&&(game.mode==='NORMAL_GAMEPLAY'||this.opts.officialTestMode),'RULE_UNRESOLVED','Voting intake requires restricted official test mode',409);
   const applied=await this.store.withGameMutation(gameId,current=>{
    assertLobby(this.phaseCoordinator(current)===playerId,'FORBIDDEN','Coordinator changed',403);
-   const k=withKernel(current.archive,false,engine=>{const st=engine.getInternalState(gameId);assertLobby(body.phaseId===undefined||body.phaseId===`${st.gameId}:${st.round}:${st.phase}`,'OUT_OF_PHASE','Stale phase confirmation',409);return engine.openVoting(gameId,body.expectedRevision);},true);
+   const k=this.kernel(current.archive,false,engine=>{const st=engine.getInternalState(gameId);assertLobby(body.phaseId===undefined||body.phaseId===`${st.gameId}:${st.round}:${st.phase}`,'OUT_OF_PHASE','Stale phase confirmation',409);return engine.openVoting(gameId,body.expectedRevision);},true);
    return {...k,result:{phase:k.state.phase,revision:k.state.revision}};
   });return applied.result;
  }
@@ -258,7 +302,7 @@ export class GameCoordinator {
   assertLobby(body&&typeof body==='object'&&typeof body.targetId==='string'&&typeof body.ballotId==='string'&&typeof body.idempotencyKey==='string','INVALID_ARGUMENT','Invalid vote command');
   assertLobby(body.expectedRevision===undefined||Number.isSafeInteger(body.expectedRevision),'INVALID_ARGUMENT','Invalid expectedRevision');
   const applied=await this.store.withGameMutation(gameId,current=>{
-   const k=withKernel(current.archive,false,engine=>engine.submitVoteIntent(gameId,playerId,body.targetId,body.ballotId,body.idempotencyKey,body.expectedRevision),true);
+   const k=this.kernel(current.archive,false,engine=>engine.submitVoteIntent(gameId,playerId,body.targetId,body.ballotId,body.idempotencyKey,body.expectedRevision),true);
    return {...k,result:k.value};
   });return applied.result;
  }
@@ -268,26 +312,34 @@ export class GameCoordinator {
   assertLobby(game.rulePack===OFFICIAL_TEST_PACK&&(game.mode==='NORMAL_GAMEPLAY'||this.opts.officialTestMode),'RULE_UNRESOLVED','Voting intake requires restricted official test mode',409);
   const applied=await this.store.withGameMutation(gameId,current=>{
    assertLobby(this.phaseCoordinator(current)===playerId,'FORBIDDEN','Coordinator changed',403);
-   const k=withKernel(current.archive,false,engine=>{const st=engine.getInternalState(gameId);assertLobby(body.phaseId===undefined||body.phaseId===`${st.gameId}:${st.round}:${st.phase}`,'OUT_OF_PHASE','Stale phase confirmation',409);return engine.closeVoting(gameId,body.expectedRevision);},true);
+   const k=this.kernel(current.archive,false,(engine,repo)=>{const st=engine.getInternalState(gameId);assertLobby(body.phaseId===undefined||body.phaseId===`${st.gameId}:${st.round}:${st.phase}`,'OUT_OF_PHASE','Stale phase confirmation',409);
+    if(current.mode==='NORMAL_GAMEPLAY'&&peaceNormalDomain(st)&&st.phase==='DAY_VOTE_COLLECT'&&repo.queued(gameId).some(x=>x.action.skillId===PEACE_SKILL)){
+     assertLobby(body.expectedRevision===undefined||body.expectedRevision===st.revision,'REVISION_CONFLICT','Stale game revision',409);
+     engine.resolve(gameId);const resolved=engine.getInternalState(gameId);
+     assertLobby(resolved.voting?.status==='CANCELLED','RULE_UNRESOLVED','Expected certified cancellation',409);
+     engine.transition(gameId,'DAY_RESOLVE');engine.transition(gameId,'NIGHT_COLLECT');
+     return {status:'RESOLVED' as const,revision:engine.getInternalState(gameId).revision,intents:st.voting?.intents.length??0};
+    }
+    return engine.closeVoting(gameId,body.expectedRevision);},true);
    return {...k,result:k.value};
   });return applied.result;
  }
  async voteStatus(gameId:string,playerId:string){
   const game=await this.requireParticipant(gameId,playerId);
-  return withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value;
+  return this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.voteProjection(gameId,playerId),game.rulePack===OFFICIAL_TEST_PACK).value;
  }
  /** Own journal metadata only; results continue through the existing feedback ACL. */
  async journal(gameId:string,playerId:string){const game=await this.requireParticipant(gameId,playerId);
-  const entries=withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
+  const entries=this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
    const actions=repo.listActions().filter(a=>a.playerId===playerId);const events=repo.events(gameId);const byId=new Map<string,number>();let role:number|undefined;
    for(const event of events){if(event.eventType==='STATE_COMMITTED'){const snapshot=event.payload.state as unknown as GameState;role=snapshot?.participants?.find(p=>p.playerId===playerId)?.currentCharacterId;}else if(event.eventType==='ACTION_ACCEPTED'&&event.actorId===playerId&&role!==undefined)byId.set(String(event.payload.actionId),role);}
    return actions.flatMap(a=>{const stored=repo.actionById(gameId,a.actionId);if(!stored||stored.action.playerId!==playerId)return [];const v=stored.action;return [{actionId:a.actionId,skillId:v.skillId,round:v.round,phase:v.phase,targetIds:v.targetIds,submittedAt:v.timestamp,characterId:byId.get(a.actionId)??null,status:a.status}];});
   },game.rulePack===OFFICIAL_TEST_PACK).value;
-  const feedback=await this.feedback(gameId,playerId);const results=new Map(feedback.items.map(f=>[f.actionId,f]));const extra=withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>({...journalSummaries(repo.events(gameId),playerId),votes:ownVoteJournal(repo.events(gameId),playerId),publicEvents:engine.projectVisibleEvents(gameId,playerId).filter(e=>['PHASE_CHANGED','PLAYER_ELIMINATED','PLAYER_REVIVED','OFFICIAL_VOTE_RESULT','MATCH_COMPLETED','VOTING_OPENED','VOTE_LOCKED','VOTE_OUTCOME_CONFIRMED'].includes(String(e.eventType)))}),game.rulePack===OFFICIAL_TEST_PACK).value;return {gameId,...extra,entries:entries.map(e=>({...e,feedback:results.get(e.actionId)??null})).sort((a,b)=>a.round-b.round||a.submittedAt-b.submittedAt)};
+  const feedback=await this.feedback(gameId,playerId);const results=new Map(feedback.items.map(f=>[f.actionId,f]));const extra=this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>({...journalSummaries(repo.events(gameId),playerId),votes:ownVoteJournal(repo.events(gameId),playerId),publicEvents:engine.projectVisibleEvents(gameId,playerId).filter(e=>['PHASE_CHANGED','PLAYER_ELIMINATED','PLAYER_REVIVED','OFFICIAL_VOTE_RESULT','MATCH_COMPLETED','VOTING_OPENED','VOTE_LOCKED','VOTE_OUTCOME_CONFIRMED'].includes(String(e.eventType)))}),game.rulePack===OFFICIAL_TEST_PACK).value;return {gameId,...extra,entries:entries.map(e=>({...e,feedback:results.get(e.actionId)??null})).sort((a,b)=>a.round-b.round||a.submittedAt-b.submittedAt)};
  }
  async feedback(gameId:string,playerId:string){
   const game=await this.requireParticipant(gameId,playerId);
-  const data=withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>({
+  const data=this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>({
    state:engine.getInternalState(gameId),
    actions:repo.listActions().filter(a=>a.playerId===playerId),
    events:engine.projectVisibleEvents(gameId,playerId).map(e=>({
@@ -305,11 +357,11 @@ export class GameCoordinator {
  }
  /** Completed-match timeline: timestamp is joined only after applying the same ACL as the normal event view.
   * Viewer-local sequence never reveals gaps in the underlying private ledger. */
- async historyTimeline(gameId:string,viewerId:string){const game=await this.requireParticipant(gameId,viewerId);return withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{const state=engine.getInternalState(gameId);assertLobby(state.completed,'SOCIAL_MATCH_ACTIVE','Match is not completed',409);const all=repo.events(gameId);const allowed=all.filter(e=>canReadEvent(state,e,{viewerId}));const projected=projectEvents(state,all,{viewerId});const publicTypes=new Set(['MATCH_COMPLETED','PLAYER_ELIMINATED','PLAYER_REVIVED','PHASE_CHANGED','OFFICIAL_VOTE_RESULT','VOTE_OUTCOME_CONFIRMED','VOTING_OPENED','VOTE_LOCKED']);return projected.flatMap((e,i)=>publicTypes.has(String(e.eventType))?[{eventType:e.eventType,sequence:i+1,timestamp:allowed[i]!.timestamp,payload:e.payload}]:[]).map((e,i)=>({...e,sequence:i+1}));},game.rulePack===OFFICIAL_TEST_PACK).value;}
+ async historyTimeline(gameId:string,viewerId:string){const game=await this.requireParticipant(gameId,viewerId);return this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{const state=engine.getInternalState(gameId);assertLobby(state.completed,'SOCIAL_MATCH_ACTIVE','Match is not completed',409);const all=repo.events(gameId);const allowed=all.filter(e=>canReadEvent(state,e,{viewerId}));const projected=projectEvents(state,all,{viewerId});const publicTypes=new Set(['MATCH_COMPLETED','PLAYER_ELIMINATED','PLAYER_REVIVED','PHASE_CHANGED','OFFICIAL_VOTE_RESULT','VOTE_OUTCOME_CONFIRMED','VOTING_OPENED','VOTE_LOCKED']);return projected.flatMap((e,i)=>publicTypes.has(String(e.eventType))?[{eventType:e.eventType,sequence:i+1,timestamp:allowed[i]!.timestamp,payload:e.payload}]:[]).map((e,i)=>({...e,sequence:i+1}));},game.rulePack===OFFICIAL_TEST_PACK).value;}
  /** VH62: match participants may review roles and game action history only after completion.
   * Explicit projection; no RNG seed, raw state, credentials or private chat messages. */
  async completedChronicle(gameId:string,viewerId:string){const game=await this.requireParticipant(gameId,viewerId);const room=await this.store.getRoom(game.roomId);
-  return withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
+  return this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',(engine,repo)=>{
    const state=engine.getInternalState(gameId);assertLobby(state.completed,'SOCIAL_MATCH_ACTIVE','Match is not completed',409);
    const role=(id:number)=>this.chars.get(id)?.name??'Không xác định';
    const roleName=(p:GameState['participants'][number])=>p.effects.some(e=>e.kind==='STONE_SPENT')?'Sói thường':(life02Domain(state)?life02NameOverride(p):undefined)??role(p.currentCharacterId);
@@ -328,7 +380,7 @@ export class GameCoordinator {
   },game.rulePack===OFFICIAL_TEST_PACK).value;
  }
  async replay(gameId:string,playerId:string){const game=await this.requireParticipant(gameId,playerId);
-  const k=withKernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.replay(gameId),game.rulePack===OFFICIAL_TEST_PACK);
+  const k=this.kernel(game.archive,this.opts.testMode&&game.rulePack==='FIXTURE',engine=>engine.replay(gameId),game.rulePack===OFFICIAL_TEST_PACK);
   const roleSeed=createHmac('sha256',k.state.seed).update('wolvesville:role-assignment:02B:v1').digest('hex');
   const assignments=await this.store.assignmentDraws(gameId);
   const ordered=[...k.state.participants].sort((a,b)=>a.playerId.localeCompare(b.playerId));
@@ -343,6 +395,6 @@ export class GameCoordinator {
   });
   const seedValid=createHash('sha256').update(k.state.seed).digest('hex')===game.seedCommitment;
   if(!assignmentValid||!seedValid)throw new KernelError('REPLAY_CORRUPTED','Role assignment RNG audit failed');
-  return {gameId,...(k.state.qaProfile?{qaProfile:k.state.qaProfile,ruleVersion:k.state.ruleVersion}:{}),verified:k.value.verified&&assignmentValid&&seedValid,roleAssignmentsVerified:assignmentValid,...((mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?{events:projectEvents(k.state,k.events,{viewerId:playerId}).length,eventCountScope:'AUTHORIZED_VIEW'}:{events:k.value.events-k.events.filter(e=>e.eventType==='GAME_GROUP_CHAT'&&!e.audience?.includes(playerId)).length,draws:k.value.draws,revision:k.value.state.revision}),assignmentDraws:assignments.length,...(game.mode==='NORMAL_GAMEPLAY'?{coordinationHistory:await this.store.coordinationHistory?.(gameId)??[]}: {})};
+  return {gameId,...(k.state.qaProfile?{qaProfile:k.state.qaProfile,ruleVersion:k.state.ruleVersion}:{}),verified:k.value.verified&&assignmentValid&&seedValid,roleAssignmentsVerified:assignmentValid,...((!!k.state.qaUpgradeInspectionPolicy||jailPrivacyScope(k.state)||mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?{events:projectEvents(k.state,k.events,{viewerId:playerId}).length,eventCountScope:'AUTHORIZED_VIEW'}:{events:k.value.events-k.events.filter(e=>e.eventType==='GAME_GROUP_CHAT'&&!e.audience?.includes(playerId)).length,draws:k.value.draws,revision:k.value.state.revision}),assignmentDraws:assignments.length,...(game.mode==='NORMAL_GAMEPLAY'?{coordinationHistory:await this.store.coordinationHistory?.(gameId)??[]}: {})};
  }
 }

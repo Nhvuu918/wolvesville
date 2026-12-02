@@ -36,7 +36,7 @@ def run(side):
    def phase(name):
     for p in pages:p.wait_for_function('(ph)=>WolvesLive.game.phase===ph&&!WolvesLive.working',arg=name)
    def night(end='DAY_DISCUSS'):
-    host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase(end)
+    host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase(end)
    def day(target=None,end='NIGHT_COLLECT'):
     host.get_by_role('button',name='Mở lượt ghi nhận phiếu').click();phase('DAY_VOTE_COLLECT')
     if target:

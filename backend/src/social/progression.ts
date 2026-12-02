@@ -1,3 +1,4 @@
+import {developmentMatchScope} from '../game/normal-release.js';
 import type {CareerFact} from './career.js';
 export const REWARD_POLICY='WV-XP-1';
 export const rewardPolicy={match:50,win:50,survive:10,firstMatch:100,firstWin:100,Common:50,Rare:100,Epic:250,Legendary:500} as const;
@@ -13,7 +14,7 @@ export type Reward={key:string;amount:number;reason:string;gameId:string;achieve
 export type Unlock={id:string;definitionId:string;partnerId:string|null;gameId:string;at:number;rarity:Rarity;xp:number};
 /** Only verified completed official Normal facts, never candidate/demo/DEV. All values derive from committed final state. */
 export function progressionPlan(me:string,input:CareerFact[]){
- const facts=[...new Map(input.filter(f=>f.scope==='NORMAL'&&f.state.completed&&f.state.phase==='GAME_COMPLETED'&&f.state.winnerIds.length>0&&!f.state.qaProfile&&!f.state.qaCultPolicy&&!f.state.qaLife02Policy&&!f.state.qaOwnerDecisionPolicy&&f.state.participants.some(p=>p.playerId===me)).map(f=>[f.gameId,f])).values()].sort((a,b)=>a.at-b.at||a.gameId.localeCompare(b.gameId));
+ const facts=[...new Map(input.filter(f=>f.scope==='NORMAL'&&f.state.completed&&f.state.phase==='GAME_COMPLETED'&&f.state.winnerIds.length>0&&!developmentMatchScope(f.state)&&!f.state.qaProfile&&!f.state.qaCultPolicy&&!f.state.qaLife02Policy&&!f.state.qaOwnerDecisionPolicy&&f.state.participants.some(p=>p.playerId===me)).map(f=>[f.gameId,f])).values()].sort((a,b)=>a.at-b.at||a.gameId.localeCompare(b.gameId));
  const metrics:Record<string,number>={matches:0,wins:0,survived:0,bestStreak:0,roles:0};let streak=0;const roles=new Set<number>(),reward:Reward[]=[],unlocks:Unlock[]=[],seen=new Set<string>(),pairs=new Map<string,{matches:number;different:number;sameWins:number;streak:number;bestStreak:number}>();
  const add=(f:CareerFact,key:string,amount:number,reason:string,achievementId?:string)=>reward.push({key,amount,reason,gameId:f.gameId,achievementId,at:f.at});
  const unlock=(f:CareerFact,id:string,def:string,partnerId:string|null,r:Rarity)=>{if(seen.has(id))return;seen.add(id);unlocks.push({id,definitionId:def,partnerId,gameId:f.gameId,at:f.at,rarity:r,xp:rewardPolicy[r]});add(f,'badge:'+id,rewardPolicy[r],'ACHIEVEMENT',id);};

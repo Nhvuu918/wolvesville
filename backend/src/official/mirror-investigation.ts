@@ -14,8 +14,20 @@ export const MIRROR_BITE='official.35.pack-bite';
 export const MIRROR_MEMORY='S26_MIRROR_PACK_AURA';
 export const MIRROR_SCAN='S26_MIRROR_AURA_SCAN';
 export const mirrorDeckIds=(ids:readonly number[])=>[...ids].sort((a,b)=>a-b).join(',')===MIRROR_DECK.join(',');
+/** DEV-only admission, with one defense provider so no new stacking law is inferred. */
+export const MIRROR_DEV_SCOPE='MIRROR-1-SINGLE-DEFENSE' as const;
+export const mirrorDevelopmentEnabled=()=>process.env.WV_MIRROR_DEV_NORMAL==='1'&&process.env.NODE_ENV!=='production'&&process.env.WV_ARCHIVED_RULE_REGRESSION!=='1';
+export function mirrorDevelopmentComposition(ids:readonly number[]):boolean{
+ const roles=new Set(ids);
+ return roles.size===ids.length&&roles.has(35)&&roles.has(25)&&Number(roles.has(9))+Number(roles.has(31))===1&&ids.every(id=>[9,25,31,35,74].includes(id))&&!mirrorDeckIds(ids);
+}
+export const mirrorDevelopmentKey=(ids:readonly number[])=>`dev-mirror:${[...ids].sort((a,b)=>a-b).join(',')}`;
+export function listMirrorDevelopmentCompositions(){
+ if(!mirrorDevelopmentEnabled())return [];
+ return [9,31].flatMap(defense=>[[],[74]].map(extra=>[25,35,defense,...extra].sort((a,b)=>a-b))).filter(mirrorDevelopmentComposition).map(ids=>({key:mirrorDevelopmentKey(ids),characterIds:ids,developmentScope:MIRROR_DEV_SCOPE}));
+}
 export function mirrorDeck(s:GameState):boolean{
- return isApprovedRuleVersion(s.ruleVersion)&&mirrorDeckIds(s.participants.map(p=>p.initialCharacterId))&&!s.links.length&&s.participants.every(p=>p.currentCharacterId===p.initialCharacterId&&p.currentFaction===p.initialFaction&&!p.winLinks.length&&['ALIVE','DEAD_FINAL'].includes(p.life));
+ return isApprovedRuleVersion(s.ruleVersion)&&(mirrorDeckIds(s.participants.map(p=>p.initialCharacterId))||s.mirrorDevelopmentScope===MIRROR_DEV_SCOPE&&mirrorDevelopmentComposition(s.participants.map(p=>p.initialCharacterId)))&&!s.links.length&&s.participants.every(p=>p.currentCharacterId===p.initialCharacterId&&p.currentFaction===p.initialFaction&&!p.winLinks.length&&['ALIVE','DEAD_FINAL'].includes(p.life));
 }
 /** Explicit new candidate composition. Admission requires the separate local
  * mirror QA switch; the immutable initial roster binds the selected policy. */

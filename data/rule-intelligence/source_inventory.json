@@ -56,13 +56,13 @@
   {
     "path": "backend/src/engine/service.ts",
     "accessible": true,
-    "sha256": "ea9b09f5a3556c040ad98d01df61b1b8c126852d358ab3897225b304df69ea19",
+    "sha256": "b1ba686007c680eb8aa6da3021067f0179dc3c351d9023de271bde2fd0b83437",
     "type": "ARCHITECTURE_OR_TEST"
   },
   {
     "path": "backend/src/official/inspection-rules.ts",
     "accessible": true,
-    "sha256": "5ce104b72f9da24f7103e8dda33f82364bc798836cc066e141081455fcaa846e",
+    "sha256": "45daa18cd690ae810218732cdda515f51758d75d68e58d2904ccb98efb402902",
     "type": "IMPLEMENTATION"
   },
   {

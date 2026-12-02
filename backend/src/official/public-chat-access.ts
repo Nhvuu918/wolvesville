@@ -9,10 +9,11 @@ import {participant} from '../engine/state.js';
 import {isS14PublicMuted} from './s13-mechanics.js';
 import {soulNoVote} from './soul-shooter.js';
 
-export function requestedChatChannel(body:unknown):'PUBLIC'|'MEDIUM'|'GROUP'{
+export function requestedChatChannel(body:unknown):'PUBLIC'|'MEDIUM'|'GROUP'|'JAIL'{
  invariant(body!==null&&typeof body==='object'&&!Array.isArray(body),'INVALID_ARGUMENT','Invalid chat message');
  const b=body as Record<string,unknown>;
- invariant(b.channel===undefined||b.channel==='PUBLIC'||b.channel==='MEDIUM'||b.channel==='GROUP','INVALID_ARGUMENT','Unsupported chat channel');
+ invariant(b.channel===undefined||b.channel==='PUBLIC'||b.channel==='MEDIUM'||b.channel==='GROUP'||b.channel==='JAIL','INVALID_ARGUMENT','Unsupported chat channel');
+ if(b.channel==='JAIL')return 'JAIL';
  if(b.channel==='MEDIUM')return 'MEDIUM';
  if(b.channel==='GROUP')return 'GROUP';
  invariant(b.targetId===undefined&&b.sessionId===undefined&&b.groupId===undefined&&b.recipientId===undefined,'INVALID_ARGUMENT','Public chat has no private address');

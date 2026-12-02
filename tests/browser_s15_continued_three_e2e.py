@@ -28,7 +28,7 @@ def run(side):
    for p in pages:assert p.evaluate('WolvesLive.game.players.filter(x=>x.self).length===1 && WolvesLive.game.roleComposition.length===3')
    def action(p,t):
     target=t.evaluate('WolvesLive.profile.id');p.wait_for_function('!WolvesLive.working');p.evaluate('(id)=>WolvesLive.chooseTarget(11000+WolvesLive.localSeatToId.indexOf(id))',target);p.locator('#wv-skill-submit').click();p.wait_for_function('!WolvesLive.working&&WolvesLive.feedback.size>0')
-   action(a,k);action(m,k);action(k,m);host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+   action(a,k);action(m,k);action(k,m);host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="DAY_DISCUSS"')
    for p,event in [(a,'SEER_AURA_OBSERVED'),(m,'ROLE_OBSERVED')]:
     p.wait_for_function('(t)=>WolvesLive.events.some(e=>e.eventType===t)',arg=event)
