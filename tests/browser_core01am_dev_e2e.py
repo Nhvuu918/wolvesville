@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 import browser_e2e as be
 CASES={"jester-role":[8,28,74],"jester-snow":[8,9,28],"jester-snow-role":[8,9,28,74],"jester-dual":[8,25,28,74],"jester-snow-dual":[8,9,25,28,74],"jester-aura":[8,25,28],"jester-snow-aura":[8,9,25,28],"flag-aura":[8,25,63],"flag-dual":[8,25,63,74],"stone-jester":[25,28,55],"swap-jester":[25,28,37]}
 def run(case):
- expected=CASES[case]
+ expected=CASES[case.removesuffix('-night-death')]
  release=None
  deck='dev-native:'+','.join(map(str,expected))
  h=requests.get(be.BASE+'/health',timeout=5).json()
@@ -59,7 +59,14 @@ def run(case):
    def hang(voter,target,continues=False):
     open_vote();ballot(voter,target);close_vote()
     if continues:phase('NIGHT_COLLECT')
-   if case.startswith('jester-'):
+   if case.startswith('jester-') and case.endswith('-night-death'):
+    # Alternate outcome: night elimination must not satisfy Jester's hanging goal.
+    villagers=[r for r in expected if r not in (8,28)]
+    action(8,28,'official.8.night-kill')
+    advance();life(28,'DEAD_FINAL')
+    assert not host.evaluate('WolvesLive.game.completed')
+    hang(villagers[0],8);winners=villagers
+   elif case.startswith('jester-'):
     voter=25 if 25 in roles else 74 if 74 in roles else 9
     if 9 in roles:action(9,28,'official.9.snow-protection')
     if 25 in roles:action(25,8,'official.25.inspect-role')
