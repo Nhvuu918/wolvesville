@@ -1,3 +1,4 @@
+import {advanceConfirmedNight} from './normal-night-confirmation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -35,7 +36,7 @@ test('Official Normal two-human completed match grants own persisted XP once; re
  const g=ok(await h.api('POST',rp+'/games/start',{mode:'NORMAL_GAMEPLAY',rulePack:'OFFICIAL_ROLE_INSPECTION_V1',characterIds:[8,25],idempotencyKey:randomUUID()},a),201).game,path='/api/games/'+g.gameId;
  const view=async u=>ok(await h.api('GET',path,undefined,u)).game,va=await view(a),k=va.players.find(p=>p.self).self.currentCharacterId===8?a:b,other=k===a?b:a;await Promise.all(sockets.map(s=>s.subscribe(g.gameId)));
  const xp=async u=>ok(await h.api('GET','/api/social/progression',undefined,u)).progression;assert.equal((await xp(k)).totalXp,0);
- ok(await h.api('POST',path+'/actions',command('official.8.night-kill',[other.profile.id]),k));ok(await h.api('POST',path+'/advance-night',{expectedRevision:(await view(a)).revision},a));assert.equal((await view(a)).completed,true);assert((await view(a)).winnerIds.includes(k.profile.id));
+ ok(await h.api('POST',path+'/actions',command('official.8.night-kill',[other.profile.id]),k));await advanceConfirmedNight([a,b],view,(suffix,body,u)=>h.api('POST',path+'/'+suffix,body,u),a);assert.equal((await view(a)).completed,true);assert((await view(a)).winnerIds.includes(k.profile.id));
  const winner=await xp(k),loser=await xp(other);assert.equal(winner.totalXp,460);assert.equal(loser.totalXp,200);assert.equal(winner.level,3);assert.equal(winner.inLevel,185);assert.equal(winner.records.length,3);assert.equal(winner.history.length,8);assert.equal(winner.changed,false);assert.equal((await xp(k)).totalXp,460);assert.equal((await h.api('POST','/api/social/progression/preferences',{title:'fate'},k)).status,403);
  ok(await h.api('POST','/api/social/progression/preferences',{badge:'matches-1',featured:true},k));assert.equal((await xp(k)).records.find(r=>r.achievement_id==='matches-1').featured,1);
  assert.equal((await h.api('GET','/api/social/progression',undefined,null)).status,401);assert((await h.api('GET','/api/games/'+g.gameId+'/replay',undefined,k)).replay.verified);await h.restart();assert.equal((await xp(k)).totalXp,460);assert.equal((await xp(other)).totalXp,200);assert.equal((await xp(k)).records.find(r=>r.achievement_id==='matches-1').featured,1);assert.equal(ok(await h.api('GET','/api/social/notifications',undefined,k)).notifications.filter(x=>x.kind==='career_reward').length,1);

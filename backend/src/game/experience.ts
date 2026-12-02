@@ -1,8 +1,9 @@
+import {jailComposition} from '../official/jail-chat.js';
 import type {GameState,EngineEvent} from '../../../shared/contracts/index.js';
 /** Product projection only. Never read officialAudit, directives, hidden weights or effective ballots. */
 export const PUBLIC_VOTE_POLICY='DECLARED_ORDINARY_V1' as const;
 const ordinaryRoles=new Set([8,9,25,31,64,74]);
-export function supportsPublicOrdinaryVote(ids:readonly number[]){return ids.length>0&&ids.every(id=>ordinaryRoles.has(id));}
+export function supportsPublicOrdinaryVote(ids:readonly number[]){return ids.length>0&&ids.every(id=>ordinaryRoles.has(id))||jailComposition(ids);}
 export function publicVoting(state:GameState){
  if(state.publicVotePolicy!==PUBLIC_VOTE_POLICY||state.phase!=='DAY_VOTE_COLLECT'||state.voting?.status!=='OPEN'||state.voting.round!==state.round)return undefined;
  // Scope fixed at creation. The currently supported ordinary roster has no hidden vote transform.

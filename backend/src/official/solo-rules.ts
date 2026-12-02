@@ -62,6 +62,7 @@ export function applyVerifiedKnightElimination(s:GameState,e:Effect,a:GameAction
   const effigy=resolveEffigy(s,target);if(effigy)return {type:'OFFICIAL_ATTACK_BLOCKED' as const,payload:{sourceRules:['character.json#94'],redirectVictimId:effigy.playerId}};
   const redirect=resolveRedirect(s,target);if(redirect)return {type:'OFFICIAL_ATTACK_BLOCKED' as const,payload:{sourceRules:[redirect.ruleId],redirectVictimId:redirect.target.playerId}};
   const result=adjudicateS13Attack(s,target);
+  if(result==='STOLEN_ABSORBED')return {type:'OFFICIAL_ATTACK_BLOCKED' as const,payload:{sourceRules:['character.json#8','character.json#1','VH72','SK-04']}};
   if(result==='PENDING')return {type:'S15_DEEP_PRELIMINARY_QUEUED' as const,payload:{playerId:target.playerId}};
   if(result==='TRAP_COUNTER')return {type:'OFFICIAL_ATTACK_BLOCKED' as const,payload:{sourceRules:['VH51'],counterVictimId:a.playerId}};
   if(result==='ELIMINATED'&&soulDeck(s)&&target.currentCharacterId===23){const stage=soulDeath(s,target,a.actionId);return {type:stage==='FIRST'?'PLAYER_ELIMINATED':'SOUL_FINAL_DEATH',payload:{playerId:target.playerId}};}

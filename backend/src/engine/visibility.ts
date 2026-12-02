@@ -1,3 +1,5 @@
+import {jailPrivacyScope} from '../official/jail-chat.js';
+import {developmentMatchScope} from '../game/normal-release.js';
 import {life02Domain,life02NameOverride} from '../official/life02.js';
 import {cultDeck} from '../official/cult-recruitment.js';
 import {ownerDc} from '../experimental/owner-dc-policy.js';
@@ -33,7 +35,7 @@ export function projectState(state:GameState,viewerId:string):Record<string,unkn
   const me=participant(state,viewerId);
   return {
     gameId:state.gameId,roomId:state.roomId,phase:state.phase,round:state.round,ruleVersion:state.ruleVersion,
-    revision:state.revision,completed:state.completed,...(state.life02DevelopmentScope?{developmentScope:state.life02DevelopmentScope}:{}),...(state.qaProfile?{qaProfile:state.qaProfile,...(state.qaBbPolicyVersion?{qaBbPolicyVersion:state.qaBbPolicyVersion,qaNightWindow:state.qaNightWindow??null}:{})}:{}),
+    revision:state.revision,completed:state.completed,...(developmentMatchScope(state)?{developmentScope:developmentMatchScope(state)}:{}),...(state.nativeReleaseVersion?{releaseVersion:state.nativeReleaseVersion}:{}),...(state.qaProfile?{qaProfile:state.qaProfile,...(state.qaBbPolicyVersion?{qaBbPolicyVersion:state.qaBbPolicyVersion,qaNightWindow:state.qaNightWindow??null}:{})}:{}),
     ...(state.resolutionGate?{resolutionStatus:state.resolutionGate.status}:{}),
     ...(state.completed?{winnerIds:[...state.winnerIds]}:{}),
     players:state.participants.map(p=>({playerId:p.playerId,publicReportedDead:p.publicReportedDead,
@@ -44,7 +46,7 @@ export function projectState(state:GameState,viewerId:string):Record<string,unkn
 // Even events marked public must carry a minimal, author-approved projection payload.
 export function projectEvents(state:GameState,events:EngineEvent[],ctx:ViewContext):Array<Record<string,unknown>>{
   participant(state,ctx.viewerId);
-  const redactLedgerPosition=(mixedPackPrivacyScope(state)||soulDeck(state)||ownerDc(state)||cultDeck(state)||life02Domain(state))&&!ctx.admin;
+  const redactLedgerPosition=(!!state.qaUpgradeInspectionPolicy||!!state.defenseDevelopmentScope||jailPrivacyScope(state)||mixedPackPrivacyScope(state)||soulDeck(state)||ownerDc(state)||cultDeck(state)||life02Domain(state))&&!ctx.admin;
   // The append-only ledger retains real positions. A player gets a stable
   // viewer-local ordinal over the authorized stream (frozen event audiences).
   // A group chat event does not advance gameplay revision. Remove unauthorized

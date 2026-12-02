@@ -35,7 +35,7 @@ def run():
     before=p.evaluate('WolvesLive.feedback.size');p.locator('#wv-skill-submit').click();p.wait_for_function(f'!WolvesLive.working&&WolvesLive.feedback.size>{before}')
     card(p,'accepted').wait_for();assert 'tiếp nhận' in card(p,'accepted').inner_text().lower()
    def night(end='DAY_DISCUSS'):
-    host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase(end)
+    host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click();phase(end)
    def day(target=None,end='NIGHT_COLLECT'):
     host.get_by_role('button',name='Mở lượt ghi nhận phiếu').click();phase('DAY_VOTE_COLLECT');card(b,'vote').wait_for();shot(b,'vote-open')
     if target:

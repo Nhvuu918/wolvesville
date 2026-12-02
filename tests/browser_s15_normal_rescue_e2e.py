@@ -34,14 +34,14 @@ def run(side):
     if second:p.locator('#wv-second-target').select_option(second.evaluate('WolvesLive.profile.id'))
     before=p.evaluate('WolvesLive.feedback.size');p.locator('#wv-skill-submit').click();p.wait_for_function(f'!WolvesLive.working&&WolvesLive.feedback.size>{before}')
    if side=='village':action(g,g)
-   action(a,w);action(m,w);action(w,g,m);host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+   action(a,w);action(m,w);action(w,g,m);host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
    print("E2E_STAGE",side,"rescue",flush=True)
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="WITCH_WINDOW"')
    expected={m.evaluate('WolvesLive.profile.id')} if side=='village' else {g.evaluate('WolvesLive.profile.id'),m.evaluate('WolvesLive.profile.id')}
    assert set(d.evaluate('WolvesLive.game.capabilities.find(x=>x.skillId==="official.87.rescue").eligibleTargetIds'))==expected
    for p in [w,a,m,g]:assert not p.evaluate('WolvesLive.game.capabilities.some(x=>x.skillId==="official.87.rescue")')
    if side=='village':action(d,m)
-   host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt cứu người',exact=True).click()
+   host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt cứu người',exact=True).click()
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="DAY_DISCUSS"')
    for p in [g,m]:assert d.evaluate('(id)=>WolvesLive.game.players.find(p=>p.playerId===id).publicReportedDead',p.evaluate('WolvesLive.profile.id'))==(side=='wolf')
    for p,event in [(a,'SEER_AURA_OBSERVED'),(m,'ROLE_OBSERVED')]:

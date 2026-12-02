@@ -32,3 +32,7 @@ export function resolveRedirect(s:GameState,target:Participant):{target:Particip
  recipient.life='DEAD_FINAL';recipient.publicReportedDead=true;
  return {target:recipient,ruleId:String(e.payload?.ruleId)};
 }
+
+/** Normal DEV ballot integration, only the certified flag-only redirect decks.
+ * Scope persists with the match; never depends on the current environment flag. */
+export function nativeFlagVoteDomain(s:GameState):boolean{return s.nativeDevelopmentScope==='NATIVE-1-CLOSED-DOMAINS'&&isDeepRedirectDeck(s)&&s.participants.some(p=>p.initialCharacterId===63);}

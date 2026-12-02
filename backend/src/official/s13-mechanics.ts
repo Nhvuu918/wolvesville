@@ -1,5 +1,9 @@
+import {jailNormalDomain,jailComposition} from './jail-chat.js';
 import {life02Domain,life02RescueDomain,queueLife02Attack} from './life02.js';
 import {cultDeck} from './cult-recruitment.js';
+import {NUMB_BITE,numbNormalDomain,PEACE_BITE,peaceNormalDomain,peaceBiteRecipient,NIGHTMARE_BITE,nightmareNormalDomain,nightmareAntidoteDomain} from './peace-normal.js';
+import {defenseDevelopmentDomain,THEFT_SKILL,THIEF_BITE,FRENZY_BITE,FRENZY_NORMAL_BITE,validateDefenseAction} from './defense-development.js';
+import {stealNativeDefense,stolenShieldAttackProofDomain,STOLEN_SHIELD,consumeStolenNightShield,activeNativeDefenseLayers} from './defense-interactions.js';
 import {MIRROR_DECK,MIRROR_BITE,mirrorDeck,recordMirrorBite} from './mirror-investigation.js';
 import {ownerDc,ownerDcS21} from '../experimental/owner-dc-policy.js';
 import {trapRevivalDomain} from './revival-capability.js';
@@ -32,9 +36,9 @@ import {liveRetaliationDomain} from '../experimental/owner-bb-v2/live-profile.js
 import {liveWitchDomain} from '../experimental/owner-bb-v2/live-witch-domain.js';
 import {STONE_SKILL,STONE_LAYER,EXILE_DOLL_SKILL,EXILE_DOLL,isBreakStoneDeck,isBreakExileDeck,validateStone,placeStone,validateEffigy,placeEffigy} from './breakthrough-rules.js';
 export const S13_SKILLS={
- dogThief:DOG_THIEF_SKILL,bell:BELL_SKILL,packBite:PACK_BITE,leaderBite:LEADER_BITE,mirrorBite:MIRROR_BITE,pharmacistRescue:PHARMACIST_RESCUE,revenge:REVENGE_SKILL,revengeSkip:REVENGE_SKIP,swap:SWAP_SKILL,stoneProtection:STONE_SKILL,effigy:EXILE_DOLL_SKILL,contractOffer:CONTRACT_SKILL.offer,contractAccept:CONTRACT_SKILL.accept,contractDecline:CONTRACT_SKILL.decline,
+ numbBite:NUMB_BITE,theft:THEFT_SKILL,thiefBite:THIEF_BITE,frenzyBite:FRENZY_BITE,frenzyNormalBite:FRENZY_NORMAL_BITE,dogThief:DOG_THIEF_SKILL,bell:BELL_SKILL,peaceBite:PEACE_BITE,nightmareBite:NIGHTMARE_BITE,packBite:PACK_BITE,leaderBite:LEADER_BITE,mirrorBite:MIRROR_BITE,pharmacistRescue:PHARMACIST_RESCUE,revenge:REVENGE_SKILL,revengeSkip:REVENGE_SKIP,swap:SWAP_SKILL,stoneProtection:STONE_SKILL,effigy:EXILE_DOLL_SKILL,contractOffer:CONTRACT_SKILL.offer,contractAccept:CONTRACT_SKILL.accept,contractDecline:CONTRACT_SKILL.decline,
  maintenance:'official.11.maintenance',judgment:'official.17.day-judgment',poison:'official.16.delayed-poison',antidote:'official.16.antidote',
- jail:'official.24.jail',stone:'official.59.stone',watch:'official.66.night-guard',
+ jail:'official.24.jail',jailShot:'official.24.shoot-prisoner',stone:'official.59.stone',watch:'official.66.night-guard',
  smith:'official.67.shield', gun:'official.32.shoot', fire:'official.36.fireball', sword:'official.67.sword', meteor:'official.78.meteor', dog:'official.52.solo-dog',soulShield:'official.23.shield',silence:'official.84.silence',numb:'official.50.numb',youngMark:'official.68.mark',hunterMark:'official.88.pin',sniper:'official.43.shoot',mageShield:'official.36.shield',sedative:'official.87.sedative',publicReveal:'official.54.reveal',violin:'official.80.compare', curse:'official.72.aura-curse', illusion:'official.49.aura-illusion', guardShot:'official.54.shoot', witchPoison:'official.29.poison',witchRescue:WITCH_RESCUE,flagRedirect:REDIRECT_SKILLS.flag,hypnotize:REDIRECT_SKILLS.hypnosis, exile:'official.93.seal', portrait:'official.71.disguise', darkCupid:'official.15.single-kill', demon:'official.58.compare', trap:'official.77.trap'
 } as const;
 export const S13_STATUS={
@@ -46,7 +50,7 @@ export const S13_STATUS={
  * In particular #8 may attack #25 only in these extended decks; no match winner is inferred. */
 import {soulDeck,soulDeckIds,soulAttackTarget,soulDeath,soulStage,SOUL_MARK,SOUL_SHOT,SOUL_AMMO} from './soul-shooter.js';
 export const S13_DECKS=[DOG_THIEF_DECK,[8,25,26],
- [11,25,76],[17,25,76],[16,25,76],[8,16,25],[8,24,25],[8,25,66],[8,25,67],[25,59], [25,32],[25,36],[25,67],[25,78],[8,25,52],[8,25,23],[23,25,36],[23,25,32],[23,25,78],[25,84],[25,50],[17,25,74],[8,25,68],[8,25,88],[25,43],[23,25,43],[8,25,36],[25,66,67],[25,74,87],[25,54,74],[8,25,80],[25,32,80],[25,72,84],[25,49,84],[3,25,49,74],[25,29],[25,29,67],[8,25,29],[8,25,63],[8,25,63,74],[8,25,85],[25,93,94],[25,71,84],[15,25],[15,25,74],[15,25,28],[25,58,74],[25,28,58],[25,28,79],[8,25,77],[19,25,28],[25,28,37],[25,28,37,74],[25,28,55],[8,25,55],[8,25,28,55],[8,25,93,94],...HUNTER_FOLLOW_DECKS,REVENGE_DECK,APPROVED_MIXED_REVENGE_DECK,REVENGE_HUNTER_DECK,...PACK_DECKS,LEADER_DECK,...SCALE_LEADER_DECKS,MIRROR_DECK,BELL_LINK_DECK
+ [11,25,76],[17,25,76],[16,25,76],[8,16,25],[8,24,25],[8,24,25,74],[8,25,66],[8,25,67],[25,59], [25,32],[25,36],[25,67],[25,78],[8,25,52],[8,25,23],[23,25,36],[23,25,32],[23,25,78],[25,84],[25,50],[17,25,74],[8,25,68],[8,25,88],[25,43],[23,25,43],[8,25,36],[25,66,67],[25,74,87],[25,54,74],[8,25,80],[25,32,80],[25,72,84],[25,49,84],[3,25,49,74],[25,29],[25,29,67],[8,25,29],[8,25,63],[8,25,63,74],[8,25,85],[25,93,94],[25,71,84],[15,25],[15,25,74],[15,25,28],[25,58,74],[25,28,58],[25,28,79],[8,25,77],[19,25,28],[25,28,37],[25,28,37,74],[25,28,55],[8,25,55],[8,25,28,55],[8,25,93,94],...HUNTER_FOLLOW_DECKS,REVENGE_DECK,APPROVED_MIXED_REVENGE_DECK,REVENGE_HUNTER_DECK,...PACK_DECKS,LEADER_DECK,...SCALE_LEADER_DECKS,MIRROR_DECK,BELL_LINK_DECK
 ] as const;
 const deckKey=(ids:readonly number[])=>[...ids].sort((a,b)=>a-b).join(',');
 const DECK_KEYS=new Set(S13_DECKS.map(deckKey));
@@ -54,12 +58,12 @@ export function isS13DeckIds(ids:readonly number[]):boolean{
  return ids.length===new Set(ids).size&&(DECK_KEYS.has(deckKey(ids))||revivalDeckIds(ids)||soulDeckIds(ids));
 }
 export function isS13Deck(s:GameState):boolean{
- return life02Domain(s)||cultDeck(s)||mirrorDeck(s)||soulDeck(s)||revivalDeck(s)||liveWitchDomain(s)||liveRetaliationDomain(s)||isBreakExileDeck(s)||isS13DeckIds(s.participants.map(p=>p.initialCharacterId))&&!soulDeckIds(s.participants.map(p=>p.initialCharacterId))&&!s.participants.some(p=>p.initialCharacterId===35)&&
+ return numbNormalDomain(s)||nightmareNormalDomain(s)||peaceNormalDomain(s)||defenseDevelopmentDomain(s)||life02Domain(s)||cultDeck(s)||mirrorDeck(s)||soulDeck(s)||revivalDeck(s)||liveWitchDomain(s)||liveRetaliationDomain(s)||isBreakExileDeck(s)||isS13DeckIds(s.participants.map(p=>p.initialCharacterId))&&!soulDeckIds(s.participants.map(p=>p.initialCharacterId))&&!s.participants.some(p=>p.initialCharacterId===35)&&
   s.participants.every(p=>p.initialCharacterId===p.currentCharacterId&&p.initialFaction===p.currentFaction)&&
   (s.links.length===0||isDeepPairDeck(s))&&s.participants.every(p=>p.winLinks.length===0);
 }
 export function isS13AttackDeck(s:GameState):boolean{
- return life02Domain(s)||isBreakStoneDeck(s)&&s.participants.some(p=>p.currentCharacterId===8)||isBreakExileDeck(s)&&s.participants.some(p=>p.currentCharacterId===8)||isS13Deck(s)&&[8,16,24,29,63,85,66,67,52,23,68,88,36,80,77].some(id=>s.participants.some(p=>p.currentCharacterId===id))&&
+ return stolenShieldAttackProofDomain(s)||life02Domain(s)||isBreakStoneDeck(s)&&s.participants.some(p=>p.currentCharacterId===8)||isBreakExileDeck(s)&&s.participants.some(p=>p.currentCharacterId===8)||isS13Deck(s)&&[8,16,24,29,63,85,66,67,52,23,68,88,36,80,77].some(id=>s.participants.some(p=>p.currentCharacterId===id))&&
  s.participants.some(p=>p.currentCharacterId===8);
 }
 export function isS14DeathDeck(s:GameState):boolean{
@@ -67,7 +71,7 @@ export function isS14DeathDeck(s:GameState):boolean{
 }
 export function isCertifiedS13AttackTarget(s:GameState,id:string):boolean{
  const role=participant(s,id).currentCharacterId;
- return (life02Domain(s)&&role!==8)||(soulDeck(s)&&[23,25,36].includes(role))||(revivalDeck(s)&&[25,26,74].includes(role))||(bellRevivalDomain(s)&&role===64)||(jesterRevivalDomain(s)&&role===28)||(ownerDcS21(s)&&trapRevivalDomain(s)&&role===10)||(isFinalHunterDeck(s)&&[9,25,28,88].includes(role))||(isBreakStoneDeck(s)&&[25,28,55].includes(role))||(isBreakExileDeck(s)&&[25,93,94].includes(role))||role===25||(isDeepRescueDeck(s)&&role===29)||(liveWitchDomain(s)&&role===10)||(isDeepRedirectDeck(s)&&[63,74,85].includes(role))||(isS15TrapDeck(s)&&role===77)||(isS14DeathDeck(s)&&[68,88].includes(role));
+ return (stolenShieldAttackProofDomain(s)&&[1,9,25,31].includes(role))||(jailNormalDomain(s)&&[24,74].includes(role))||(life02Domain(s)&&role!==8)||(soulDeck(s)&&[23,25,36].includes(role))||(revivalDeck(s)&&[25,26,74].includes(role))||(bellRevivalDomain(s)&&role===64)||(jesterRevivalDomain(s)&&role===28)||(ownerDcS21(s)&&trapRevivalDomain(s)&&role===10)||(isFinalHunterDeck(s)&&[9,25,28,88].includes(role))||(isBreakStoneDeck(s)&&[25,28,55].includes(role))||(isBreakExileDeck(s)&&[25,93,94].includes(role))||role===25||(isDeepRescueDeck(s)&&role===29)||(liveWitchDomain(s)&&role===10)||(isDeepRedirectDeck(s)&&[63,74,85].includes(role))||(isS15TrapDeck(s)&&role===77)||(isS14DeathDeck(s)&&[68,88].includes(role));
 }
 /** Exact three-role, night-kill-only death chain. No resurrection, competing links,
  * shields, or unknown reactions are admitted. VH36 and VH65; no mark = no #68 pull.
@@ -91,12 +95,12 @@ export function resolveS14DeathFollow(s:GameState,victimId:string):{secondaryId?
  target.life='DEAD_FINAL';target.publicReportedDead=true;return {secondaryId:target.playerId,sourceRules};
 }
 export function isS14ChatDeck(s:GameState):boolean{
- return cultDeck(s)||isFinalRevengeDeck(s)||isFinalPackDeck(s)||isApprovedLeaderDeck(s)||isS13Deck(s)&&['25,84','25,50','17,25,74','25,74,87','25,72,84','25,49,84','25,93,94','25,71,84'].includes(deckKey(s.participants.map(p=>p.initialCharacterId)));
+ return numbNormalDomain(s)||cultDeck(s)||isFinalRevengeDeck(s)||isFinalPackDeck(s)||isApprovedLeaderDeck(s)||defenseDevelopmentDomain(s)&&s.participants.some(p=>p.currentCharacterId===87)||isS13Deck(s)&&['25,84','25,50','17,25,74','25,74,87','25,72,84','25,49,84','25,93,94','25,71,84'].includes(deckKey(s.participants.map(p=>p.initialCharacterId)));
 }
 /** S15: the sedative applies the explicit #87 vote restriction in addition to VH57 mute.
  * No new modifier precedence is inferred; only one sedative actor in a QA deck. */
 export function isS15SedativeDeck(s:GameState):boolean{
- return isS13Deck(s)&&(deckKey(s.participants.map(p=>p.initialCharacterId))==='25,74,87'||(isFinalPackDeck(s)||isApprovedLeaderDeck(s))&&s.participants.some(p=>p.currentCharacterId===87));
+ return isS13Deck(s)&&(deckKey(s.participants.map(p=>p.initialCharacterId))==='25,74,87'||(isFinalPackDeck(s)||isApprovedLeaderDeck(s)||defenseDevelopmentDomain(s))&&s.participants.some(p=>p.currentCharacterId===87));
 }
 export function isS15RevealDeck(s:GameState):boolean{
  return isS13Deck(s)&&deckKey(s.participants.map(p=>p.initialCharacterId))==='25,54,74';
@@ -165,6 +169,23 @@ function validate(s:GameState,a:GameAction,maxPerMatch?:number){
   throw new KernelError('RESOURCE_INSUFFICIENT','This official skill has no remaining uses');
 }
 const single={min:1,max:1,allowSelf:true,aliveOnly:true};
+/** CORE-01Y / CORE-01Z: isolated QA and Normal DEV branch; SK-07 explicitly exempts the jailer's one
+ * bullet from prison immunity. Admission is limited to the exact three-role
+ * composition with the private chat and explicit shot confirmation window. Submission must bind to a queued jail
+ * action; resolution must bind to the resulting authoritative prison status. */
+export function jailShotDomain(s:GameState):boolean{
+ return isApprovedRuleVersion(s.ruleVersion)&&isS13Deck(s)&&jailComposition(s.participants.map(p=>p.initialCharacterId));
+}
+function validateJailShot(s:GameState,a:GameAction){
+ validate(s,a,1);
+ if(!jailShotDomain(s)||a.targetIds.length!==1||participant(s,a.playerId).currentCharacterId!==24||a.playerId===a.targetIds[0])throw new KernelError('RULE_UNRESOLVED','Jail shot requires isolated approved scope');
+}
+function assertJailShotTarget(s:GameState,a:GameAction){
+ validateJailShot(s,a);
+ const target=participant(s,a.targetIds[0]!);
+ if(s.phase!=='NIGHT_RESOLVE'||target.life!=='ALIVE'||!target.effects.some(e=>e.kind===S13_STATUS.jail&&e.sourceId===a.playerId&&e.expiresAtRound===s.round))throw new KernelError('TARGET_INVALID','Only the current prisoner may be shot');
+}
+
 
 /** S14: direct lethal actions in isolated two-role sessions. No inferred faction victory. */
 export const S14_ATTACKS=[SOUL_SHOT,S13_SKILLS.gun,S13_SKILLS.fire,S13_SKILLS.sword,S13_SKILLS.meteor,S13_SKILLS.sniper,S13_SKILLS.guardShot,S13_SKILLS.witchPoison,S13_SKILLS.darkCupid,S13_SKILLS.demon] as readonly string[];
@@ -234,9 +255,12 @@ export function hasS15AuraDistortion(s:GameState,targetId:string):boolean{
  (isS15AuraDeck(s,49)&&s.participants.some(p=>p.currentCharacterId===49&&hasS13Status(s,p.playerId,S13_STATUS.illusion)));
 }
 export function registerS13Mechanics(r:RuleRegistry):RuleRegistry{
+ r.register({characterId:1,skillId:THEFT_SKILL,ruleId:'CORE01F_THEFT',ruleVersion:RULESET_VERSION,priority:40,phases:['NIGHT_COLLECT'],target:{min:1,max:1,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:validateDefenseAction,evaluate:(s,a)=>{validateDefenseAction(s,a);return [{type:'STATUS',key:THEFT_SKILL,targetId:a.targetIds[0]!,causeId:a.playerId}];}});
+ for(const [characterId,skillId] of [[1,THIEF_BITE],[75,FRENZY_NORMAL_BITE],[75,FRENZY_BITE]] as const)r.register({characterId,skillId,ruleId:`CORE01F_${skillId}`,ruleVersion:RULESET_VERSION,priority:150,phases:['NIGHT_COLLECT'],target:{min:1,max:1,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:(s,a)=>{validateDefenseAction(s,a);validatePack(s,a);},evaluate:(s,a)=>{validateDefenseAction(s,a);validatePack(s,a);return [{type:'DEATH_TRANSITION',key:skillId,targetId:a.targetIds[0]!,causeId:a.playerId}];}});
+
  r.register({characterId:39,skillId:DOG_THIEF_SKILL,ruleId:DOG_THIEF_RULE,ruleVersion:RULESET_VERSION,priority:150,phases:['NIGHT_COLLECT'],target:{min:1,max:1,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:validateDogThief,evaluate:(s,a)=>[dogThiefEffect(s,a)]});
  r.register({characterId:64,skillId:BELL_SKILL,ruleId:'S15_SCALE_CHAR_64_BELL',ruleVersion:RULESET_VERSION,priority:20,phases:['NIGHT_COLLECT'],target:{min:2,max:2,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:validateBell,evaluate:(s,a)=>{validateBell(s,a);return [{type:'STATUS',key:BELL_MARK,targetId:a.targetIds[0]!,causeId:a.playerId}];}});
- for(const [characterId,skillId,ruleId] of [[93,PACK_BITE,PACK_BITE_RULE],[48,LEADER_BITE,'S15_APPROVED_CHAR_48_PACK_BITE'],[35,MIRROR_BITE,'S26_CHAR_35_PACK_BITE']] as const)r.register({characterId,skillId,ruleId,ruleVersion:RULESET_VERSION,priority:150,phases:['NIGHT_COLLECT'],target:{min:1,max:characterId===35?1:2,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:validatePack,evaluate:(s,a)=>{validatePack(s,a);return a.targetIds.map(id=>({type:'DEATH_TRANSITION',key:skillId,targetId:id,causeId:a.playerId}));}});
+ for(const [characterId,skillId,ruleId] of [[93,PACK_BITE,PACK_BITE_RULE],[48,LEADER_BITE,'S15_APPROVED_CHAR_48_PACK_BITE'],[35,MIRROR_BITE,'S26_CHAR_35_PACK_BITE'],[79,PEACE_BITE,'CORE01Q_CHAR_79_PACK_BITE'],[76,NIGHTMARE_BITE,'CORE01Q_CHAR_76_PACK_BITE'],[50,NUMB_BITE,'CORE01X_CHAR_50_PACK_BITE']] as const)r.register({characterId,skillId,ruleId,ruleVersion:RULESET_VERSION,priority:150,phases:['NIGHT_COLLECT'],target:{min:1,max:[35,50,76,79].includes(characterId)?1:2,allowSelf:false,aliveOnly:true},maxUsesPerPhase:1,validateSubmission:validatePack,evaluate:(s,a)=>{validatePack(s,a);return a.targetIds.map(id=>({type:'DEATH_TRANSITION',key:skillId,targetId:id,causeId:a.playerId}));}});
  const checkPharmacist=(s:GameState,a:GameAction)=>{validate(s,a,1);if(!pharmacistWindow(s)||s.phase!=='WITCH_WINDOW'||!pendingVictims(s).some(p=>p.playerId===a.targetIds[0]))throw new KernelError('TARGET_INVALID','Rescue requires a pending wolf-bite victim');};
  r.register({characterId:87,skillId:PHARMACIST_RESCUE,ruleId:'S15_FINAL_CHAR_87_RESCUE',ruleVersion:RULESET_VERSION,priority:10,phases:['WITCH_WINDOW'],target:{min:1,max:1,allowSelf:true,aliveOnly:false},maxUsesPerPhase:1,validateSubmission:checkPharmacist,evaluate:(s,a)=>{checkPharmacist(s,a);return [{type:'HEAL',key:PHARMACIST_RESCUE,targetId:a.targetIds[0]!,causeId:a.playerId,recipientId:a.playerId}];}});
 
@@ -304,6 +328,14 @@ export function registerS13Mechanics(r:RuleRegistry):RuleRegistry{
   validateSubmission:(s,a)=>validate(s,a),evaluate:(s,a)=>{
    validate(s,a);return [{type:'STATUS',key:S13_STATUS.jail,targetId:a.targetIds[0]!,causeId:a.playerId}];
   }});
+ // In this exact QA / Normal DEV composition, external Knight attacks settle against
+ // prison immunity before the jailer's exempt bullet. No generic attack
+ // ordering is inferred, and no additional deck is admitted.
+ r.register({characterId:24,skillId:S13_SKILLS.jailShot,ruleId:'CORE01Y_CHAR_24_PRISON_SHOT',ruleVersion:RULESET_VERSION,
+  priority:160,phases:['NIGHT_COLLECT'],target:{...single,allowSelf:false},maxUsesPerPhase:1,
+  validateSubmission:validateJailShot,evaluate:(s,a)=>{
+   assertJailShotTarget(s,a);return [{type:'DEATH_TRANSITION',key:S13_SKILLS.jailShot,targetId:a.targetIds[0]!,causeId:a.playerId}];
+  }});
  r.register({characterId:59,skillId:S13_SKILLS.stone,ruleId:'S13_CHAR_59_FIRST_STONE',ruleVersion:RULESET_VERSION,
   priority:20,phases:['DAY_DISCUSS'],target:{...single,allowSelf:false},maxUsesPerPhase:1,
   validateSubmission:(s,a)=>{
@@ -365,6 +397,7 @@ export function registerS13Mechanics(r:RuleRegistry):RuleRegistry{
 }
 export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
  if(a.skillId===DOG_THIEF_SKILL)return applyDogThief(s,e,a);
+ if(a.skillId===THEFT_SKILL){validateDefenseAction(s,a);if(e.type!=='STATUS'||e.key!==THEFT_SKILL||e.targetId!==a.targetIds[0]||e.causeId!==a.playerId)throw new KernelError('RULE_UNRESOLVED','Invalid theft provenance');const result=stealNativeDefense(s,a.playerId,e.targetId,a.actionId);return {type:'CORE01F_THEFT_RESOLVED' as const,targetId:e.targetId,payload:{...result}};}
  if(!isS13Deck(s)||(!a.targetIds.includes(e.targetId)&&!(a.skillId===S13_SKILLS.illusion&&a.targetIds.length===0&&e.targetId===a.playerId))||e.causeId!==a.playerId)
   throw new KernelError('RULE_UNRESOLVED','S13 action provenance or restricted deck mismatch');
  if(a.skillId===SWAP_SKILL&&e.type==='STATUS'&&e.key===SWAP_MARK){placeSwap(s,a);return {type:'S15_BREAK_SWAP_PLACED' as const,targetId:e.targetId,payload:{sourceRule:'VH14'}};}
@@ -376,6 +409,12 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
   if(actor.effects.filter(x=>x.kind===S13_STATUS.stoneKill).length>=2)throw new KernelError('RESOURCE_INSUFFICIENT','Two lethal stone uses per match');
   actor.effects.push({id:`s14-stone-kill-${a.actionId}`,kind:S13_STATUS.stoneKill,payload:{sourceRule:'character.json#59'}});used(s,a);
   target.life='DEAD_FINAL';target.publicReportedDead=true;
+  return {type:'PLAYER_ELIMINATED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};
+ }
+ if(a.skillId===S13_SKILLS.jailShot){
+  assertJailShotTarget(s,a);
+  if(e.type!=='DEATH_TRANSITION'||e.key!==a.skillId)throw new KernelError('RULE_UNRESOLVED','Invalid jail shot effect');
+  const target=participant(s,e.targetId);used(s,a);target.life='DEAD_FINAL';target.publicReportedDead=true;
   return {type:'PLAYER_ELIMINATED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};
  }
  if(a.skillId===S13_SKILLS.guardShot){
@@ -399,12 +438,13 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
   if(e.type!=='PROTECTION'||e.key!==REDIRECT_MARK)throw new KernelError('RULE_UNRESOLVED','Invalid redirect effect');placeRedirect(s,a);return {type:'S15_DEEP_REDIRECT_PLACED' as const,targetId:e.targetId,payload:{kind:REDIRECT_MARK}};
  }
  if(a.skillId===BELL_SKILL){if(e.type!=='STATUS'||e.key!==BELL_MARK)throw new KernelError('RULE_UNRESOLVED','Invalid bell marker');placeBell(s,a);return {type:'S15_SCALE_BELL_PLACED' as const,targetId:e.targetId,payload:{}};}
+ if(a.skillId===FRENZY_BITE)throw new KernelError('RULE_UNRESOLVED','Frenzy requires atomic multi-victim resolution');
  if(isPackBiteSkill(a.skillId)){
   // Each target was validated against the same pre-attack state in evaluate;
   // effects are independent in these protection-free decks. No intervening victory.
   if(!packReady(s,a.playerId)||e.type!=='DEATH_TRANSITION'||e.key!==a.skillId)throw new KernelError('RULE_UNRESOLVED','Invalid wolf bite');
-  const target=participant(s,e.targetId);if(target.life!=='ALIVE'||target.currentFaction!=='dan')throw new KernelError('RULE_UNRESOLVED','Invalid bite recipient');
-  const layerId=absorbPackProtection(s,target.playerId);if(layerId)return {type:'OFFICIAL_ATTACK_BLOCKED' as const,targetId:target.playerId,payload:{layerId,sourceRules:[s.participants.some(p=>p.currentCharacterId===31)?'character.json#31':'character.json#9',a.skillId===MIRROR_BITE?'character.json#35':'character.json#48']}};
+  const target=participant(s,e.targetId);if(target.life!=='ALIVE'||!peaceBiteRecipient(s,target))throw new KernelError('RULE_UNRESOLVED','Invalid bite recipient');
+  const layerId=absorbPackProtection(s,target.playerId);if(layerId)return {type:'OFFICIAL_ATTACK_BLOCKED' as const,targetId:target.playerId,payload:{layerId,sourceRules:[nightmareAntidoteDomain(s)?'character.json#16':s.participants.some(p=>p.currentCharacterId===31)?'character.json#31':'character.json#9',a.skillId===NUMB_BITE?'character.json#50':a.skillId===NIGHTMARE_BITE?'character.json#76':a.skillId===MIRROR_BITE?'character.json#35':a.skillId===THIEF_BITE?'character.json#1':a.skillId===FRENZY_NORMAL_BITE?'character.json#75':'character.json#48']}};
   if(pharmacistWindow(s)){queuePreliminaryDeath(s,target,PACK_BITE_RULE);return {type:'S15_DEEP_PRELIMINARY_QUEUED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};}
   target.life='DEAD_FINAL';target.publicReportedDead=true;if(a.skillId===MIRROR_BITE)recordMirrorBite(s,a,target);return {type:'PLAYER_ELIMINATED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};
  }
@@ -467,9 +507,16 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
  if(a.skillId===S13_SKILLS.silence||a.skillId===S13_SKILLS.numb){
   if(!isS14ChatDeck(s)||e.type!=='STATUS'||e.key!==S13_STATUS.mute)throw new KernelError('RULE_UNRESOLVED','Invalid public mute effect');
   const target=participant(s,e.targetId);
-  target.effects.push({id:`s14-mute-${a.actionId}`,kind:S13_STATUS.mute,expiresAtRound:s.round,payload:{sourceRule:'VH57'}});
   if(a.skillId===S13_SKILLS.numb){
    if(!s14NumbReady(s,a.playerId))throw new KernelError('RESOURCE_INSUFFICIENT','Numb cooldown');
+   // OWNER WV-NUMB-LOCK-SILENCE-01=B: resistance to the lock defeats both effects.
+   // An accepted use still enters its one-night cooldown; no extra charge or retry.
+   if(numbNormalDomain(s)&&isS13Maintenance(s,target.playerId)){
+    used(s,a);return {type:'CORE01X_NUMB_RESISTED' as const,targetId:target.playerId,payload:{sourceRule:'WV-NUMB-LOCK-SILENCE-01'}};
+   }
+  }
+  target.effects.push({id:`s14-mute-${a.actionId}`,kind:S13_STATUS.mute,expiresAtRound:s.round,payload:{sourceRule:'VH57'}});
+  if(a.skillId===S13_SKILLS.numb){
    target.effects.push({id:`s14-numb-${a.actionId}`,kind:S13_STATUS.numb,expiresAtRound:s.round,payload:{sourceRule:'character.json#50'}});
   }
   used(s,a);return {type:'S13_OFFICIAL_EFFECT_APPLIED' as const,targetId:target.playerId,payload:{kind:S13_STATUS.mute}};
@@ -525,10 +572,22 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
 }
 /** Certified single night attack against #25 only, with one explicit shield.
  * Nothing here decides faction victory or removes a valid death chain. */
-export function adjudicateS13Attack(s:GameState,target:Participant):'ABSORBED'|'ELIMINATED'|'TRAP_COUNTER'|'PENDING'{
+export function adjudicateS13Attack(s:GameState,target:Participant):'ABSORBED'|'STOLEN_ABSORBED'|'ELIMINATED'|'TRAP_COUNTER'|'PENDING'{
  if(!isS13AttackDeck(s)||s.phase!=='NIGHT_RESOLVE'||!isCertifiedS13AttackTarget(s,target.playerId)||!soulAttackTarget(s,target)||
  s.participants.some(p=>!['ALIVE','DEAD_FINAL',...(soulDeck(s)?['PENDING_REVIVAL']:[])].includes(p.life)))
   throw new KernelError('RULE_UNRESOLVED','Unsupported S13 lethal interaction');
+ // CORE-01AB: exact attack proof. The indefinite stolen shield is distinct
+ // from the native protection layer it replaced. Do not guess precedence if
+ // a new native shield overlaps it; no admission is granted for this deck.
+ if(stolenShieldAttackProofDomain(s)){
+  const native=activeNativeDefenseLayers(s,target);
+  const stolen=target.effects.filter(e=>e.kind===STOLEN_SHIELD);
+  if(stolen.length&&native.length)throw new KernelError('RULE_UNRESOLVED','Native and stolen shield overlap: ordering not certified');
+  if(consumeStolenNightShield(s,target.playerId))return 'STOLEN_ABSORBED';
+  const layer=selectSingleDefense(native,()=>true,'Unverified proof defense stack');
+  if(layer){consumeDefense(target,layer,layer.kind!=='OFFICIAL_31_GUARD');return 'ABSORBED';}
+  target.life='DEAD_FINAL';target.publicReportedDead=true;return 'ELIMINATED';
+ }
  if(isFinalHunterDeck(s)&&absorbHunterDomainAttack(s,target.playerId))return 'ABSORBED';
  const kinds=[S13_STATUS.trap,S13_STATUS.antidote,S13_STATUS.jail,S13_STATUS.watch,S13_STATUS.smith,S13_STATUS.dog,S13_STATUS.soulShield,S13_STATUS.mageShield];
  const active=target.effects.filter(e=>kinds.includes(e.kind as typeof kinds[number])&&e.expiresAtRound===s.round);

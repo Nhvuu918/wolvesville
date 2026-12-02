@@ -52,7 +52,7 @@ export interface SystemChatGroup {id:string;kind:'CULT_DAY'|'CUPID_PAIR';sourceR
 export interface GameState {
   gameId:string; roomId:string; ruleVersion:string; characterHash:string; seed:string;
   revision:number; phase:Phase; round:number; participants:Participant[];
-  qaProfile?:'owner-bb-live-trap-qa-v1'|'owner-bb-live-pack-qa-v1'; qaRepresentativeOrder?:string[]; qaRepresentativePolicy?:'BB-REP-NEW-01-B'; qaPack?:unknown;
+  qaProfile?:'owner-bb-live-trap-qa-v1'|'owner-bb-live-pack-qa-v1'; qaRepresentativeOrder?:string[]; qaRepresentativePolicy?:'BB-REP-NEW-01-B'; qaPack?:unknown; qaPackPrivacyPolicy?:'FULL50-CLARIFY-47-A';
   qaOwnerDecisionPolicy?:'WV-DC-2026-11-25-A'|'WV-DC-2026-11-25-A-S21';
   qaBbPolicyVersion?:'WV-RD-BB-2026-01'; qaRepresentativeTape?:RandomRecord[]; qaNightGroups?:NightActionGroup[]; qaNightWindow?:'WITCH_POISON'; qaDeferredNightDeaths?:Array<{victimId:string;actionId:string;round:number}>;
   systemChatGroups?:SystemChatGroup[];
@@ -61,6 +61,12 @@ export interface GameState {
   qaLife02Policy?:'RC01-LIFE02-CUPID-V1'|'WV-FULL50-LIFE02-V2'|'WV-FULL50-LIFE02-V3';
   /** Persisted admission profile for new compositional LIFE-02 games. */
   life02Composition?:'LIFE-MODULES-1';
+  nativeDevelopmentScope?:'NATIVE-1-CLOSED-DOMAINS';
+  /** Internal-only staged inspection proof; not a Normal admission option. */
+  qaUpgradeInspectionPolicy?:'WV-CORE-01AE-INSPECTION-QA-1';
+  nativeReleaseVersion?:'WV-NORMAL-PEACE-JESTER-01'|'WV-NORMAL-FORBIDDEN-NIGHTMARE-01'|'WV-NORMAL-PEACE-OBSERVERS-01'|'WV-NORMAL-NIGHTMARE-OBSERVERS-01'|'WV-NORMAL-JAIL-KNIGHT-01'|'WV-NORMAL-JAIL-OBSERVERS-01'|'WV-NORMAL-GUARD-NIGHTMARE-01'|'WV-NORMAL-SNOW-NIGHTMARE-01';
+  defenseDevelopmentScope?:'DEFENSE-1-SINGLE-WOLF';
+  mirrorDevelopmentScope?:'MIRROR-1-SINGLE-DEFENSE';
   life02DevelopmentScope?:'LIFE-MODULES-1-GUARD-OBSERVATION';
   /** Private pending lethal intents in the opt-in LIFE-02 rescue window. */
   life02PendingAttacks?:Array<{targetId:string;correlationId:string;sourceRule:string;round:number}>;

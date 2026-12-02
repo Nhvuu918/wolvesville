@@ -1,13 +1,22 @@
+import {UpgradeInspectionWindowProof,UPGRADE_QA_POLICY,UPGRADE_PROOF_SKILL,upgradeInspectionQA} from '../official/upgrade-inspection-window.js';
+import {NIGHTMARE_SKILL} from '../official/nightmare-rules.js';
+import {jailSessionOpened,jailChatView,prepareJailChat,jailNormalDomain} from '../official/jail-chat.js';
+import {activeNativeRelease} from '../game/normal-release.js';
+import {nativeFlagVoteDomain} from '../official/deep-redirect.js';
+import {NATIVE_DEV_SCOPE,nativeDevelopmentEnabled,nativeDevelopmentComposition} from '../official/native-development.js';
+import {prepareNativeFrenzy,beastTrapScope,activeBeastTrap} from '../official/defense-interactions.js';
+import {DEFENSE_DEV_SCOPE,defenseDevelopmentEnabled,defenseDevelopmentComposition,alternateFrenzySkill,FRENZY_BITE,FRENZY_NORMAL_BITE} from '../official/defense-development.js';
 import {PUBLIC_VOTE_POLICY,supportsPublicOrdinaryVote} from '../game/experience.js';
 import {hasClosedDeathLedger} from '../official/stable-death-proof.js';
 import {lifecycleComposition,LIFE_COMPOSITION_VERSION,lifeDevelopmentEnabled,lifeDevelopmentComposition,LIFE_DEV_SCOPE} from '../official/lifecycle-composition.js';
 import {life02Domain,life02Ids,life02Enabled,LIFE02_POLICY,FULL50_LIFE02_M1_POLICY,full50CandidateEnabled,resolveLife02NightWake,full50Lifecycle,life02RescueDomain,queueLife02Attack,finalizeLife02Attacks,SEED_SKILL,CUPID_SKILL,applyLife02Skill,resolveLife02Lethal,wakeLife02,life02NameOverride,CUPID_USED,PROLONG_SKILL,prolongDomain,expireLifeProlongations,life02Winners} from '../official/life02.js';
 import {cultDeckIds,cultDeck,cultEnabled,initCult,cultWin,CULT_RECRUIT} from '../official/cult-recruitment.js';
-import {mirrorDeckIds,MIRROR_BITE} from '../official/mirror-investigation.js';
+import {mirrorDeckIds,MIRROR_BITE,MIRROR_DEV_SCOPE,mirrorDevelopmentEnabled,mirrorDevelopmentComposition} from '../official/mirror-investigation.js';
 import {ownerDc,ownerDcEnabled,OWNER_DC_POLICY,OWNER_DC_SCOPE_S21} from '../experimental/owner-dc-policy.js';
 import {trapRevivalDomain,jesterRevivalDomain} from '../official/revival-capability.js';
 import {soulDeck,soulDeckIds,soulStage,soulNoVote,soulRevivalEvents,SOUL_SHOT} from '../official/soul-shooter.js';
 import {isMixedExileDeck} from '../official/final-pack.js';
+import {PRIVATE_RESELECT_POLICY} from '../experimental/owner-bb-v2/pack.js';
 import {BB_FINAL_POLICY,groupedNight,recordNightAction,closeNightGroups,deferInvertedRescueDeath} from '../experimental/owner-bb-v2/night-action-group.js';
 import {allPlayerRepresentativeTape,ALL_PLAYER_POLICY} from '../experimental/owner-bb-v2/representative-order.js';
 import {liveWitchDomain} from '../experimental/owner-bb-v2/live-witch-domain.js';
@@ -68,7 +77,7 @@ export class EngineService {
     invariant(characters.length===97 && new Set(characters.map(c=>c.id)).size===97,'INVALID_ARGUMENT','Official character list must contain 97 unique characters');
     this.knownCharacters=new Map(characters.map(c=>[c.id,c]));
   }
-  createGame(roomId:string,people:GameSeedParticipant[], options:{gameId?:string;seed?:string;qaProfile?:LiveProfile;qaCult?:boolean;qaLife02?:boolean;life02Composition?:boolean;lifeDevelopment?:boolean;publicOrdinaryVote?:boolean;groupDayNight?:boolean}={}):GameState {
+  createGame(roomId:string,people:GameSeedParticipant[], options:{gameId?:string;seed?:string;qaProfile?:LiveProfile;qaCult?:boolean;qaLife02?:boolean;life02Composition?:boolean;lifeDevelopment?:boolean;mirrorDevelopment?:boolean;defenseDevelopment?:boolean;nativeDevelopment?:boolean;qaUpgradeInspection?:boolean;nativeReleaseVersion?:GameState['nativeReleaseVersion'];publicOrdinaryVote?:boolean;groupDayNight?:boolean}={}):GameState {
     invariant(roomId.trim().length>0,'INVALID_ARGUMENT','Missing roomId');
     invariant(people.length>=1 && people.length<=97,'INVALID_ARGUMENT','Only 1–97 unique character slots supported in this ruleset');
     const playerIds=new Set<string>();const chars=new Set<number>();
@@ -85,6 +94,25 @@ export class EngineService {
       participants,links:[],effects:[],randomCursor:0,completed:false,winnerIds:[]};
     if(options.groupDayNight&&!this.allowFixtures&&isApprovedRuleVersion(state.ruleVersion))state.groupChatTimePolicy='WV-GROUP-DAY-NIGHT-1';
     if(options.publicOrdinaryVote&&!this.allowFixtures&&supportsPublicOrdinaryVote(people.map(p=>p.characterId)))state.publicVotePolicy=PUBLIC_VOTE_POLICY;
+    invariant(!options.nativeReleaseVersion||options.nativeDevelopment===true,'RULE_UNRESOLVED','Native release requires its exact engine scope');
+    if(options.nativeDevelopment){
+      invariant(!this.allowFixtures&&isApprovedRuleVersion(state.ruleVersion)&&(options.nativeReleaseVersion?activeNativeRelease(people.map(p=>p.characterId))===options.nativeReleaseVersion:nativeDevelopmentEnabled())&&nativeDevelopmentComposition(people.map(p=>p.characterId))&&!options.qaProfile&&!options.qaCult&&!options.qaLife02&&!options.lifeDevelopment&&!options.life02Composition&&!options.mirrorDevelopment&&!options.defenseDevelopment,'RULE_UNRESOLVED','Unsupported native development composition');
+      state.nativeDevelopmentScope=NATIVE_DEV_SCOPE;
+      if(options.nativeReleaseVersion)state.nativeReleaseVersion=options.nativeReleaseVersion;
+    }
+    if(options.qaUpgradeInspection){
+      invariant(process.env.WV_UPGRADE_INSPECTION_QA==='1'&&process.env.NODE_ENV!=='production'&&options.nativeDevelopment===true&&!options.nativeReleaseVersion&&people.map(p=>p.characterId).sort((a,b)=>a-b).join(',')==='11,25,76','RULE_UNRESOLVED','Isolated x2 engine QA only');
+      state.qaUpgradeInspectionPolicy=UPGRADE_QA_POLICY;
+      this.registry.get(UPGRADE_PROOF_SKILL,state.ruleVersion);
+    }
+    if(options.defenseDevelopment){
+      invariant(!this.allowFixtures&&isApprovedRuleVersion(state.ruleVersion)&&defenseDevelopmentEnabled()&&defenseDevelopmentComposition(people.map(p=>p.characterId))&&!options.qaProfile&&!options.qaCult&&!options.qaLife02&&!options.lifeDevelopment&&!options.life02Composition&&!options.mirrorDevelopment,'RULE_UNRESOLVED','Unsupported defense development composition');
+      state.defenseDevelopmentScope=DEFENSE_DEV_SCOPE;
+    }
+    if(options.mirrorDevelopment){
+      invariant(!this.allowFixtures&&isApprovedRuleVersion(state.ruleVersion)&&mirrorDevelopmentEnabled()&&mirrorDevelopmentComposition(people.map(p=>p.characterId))&&!options.qaProfile&&!options.qaCult&&!options.qaLife02&&!options.lifeDevelopment&&!options.life02Composition,'RULE_UNRESOLVED','Unsupported mirror development composition');
+      state.mirrorDevelopmentScope=MIRROR_DEV_SCOPE;
+    }
     if(options.life02Composition||options.lifeDevelopment){
       const ids=people.map(p=>p.characterId),dev=options.lifeDevelopment===true;
       invariant(!this.allowFixtures&&isApprovedRuleVersion(state.ruleVersion)&&lifecycleComposition(ids)&&(dev?lifeDevelopmentEnabled()&&lifeDevelopmentComposition(ids)&&!options.qaLife02:options.qaLife02&&life02Enabled()&&full50CandidateEnabled()),'RULE_UNRESOLVED','Unsupported LIFE module composition');
@@ -99,7 +127,8 @@ export class EngineService {
     if(soulDeckIds(people.map(p=>p.characterId)))invariant(soulDeck(state)&&!this.allowFixtures,'RULE_UNRESOLVED','Soul lifecycle requires approved QA rules');
     // Only opt-in, existing bounded QA decks. No new policy on legacy/normal matches.
     if(ownerDcEnabled()&&!this.allowFixtures&&(soulDeck(state)||trapRevivalDomain(state)))state.qaOwnerDecisionPolicy=trapRevivalDomain(state)?OWNER_DC_SCOPE_S21:OWNER_DC_POLICY;
-    if(isMixedExileDeck(state)||soulDeck(state))state.votingPolicy='S11_OFFICIAL_V1';
+    if(isMixedExileDeck(state)&&process.env.WV_PACK_PRIVATE_RESELECT_QA==='1')state.qaPackPrivacyPolicy=PRIVATE_RESELECT_POLICY;
+    if(isMixedExileDeck(state)||soulDeck(state)||nativeFlagVoteDomain(state)||jailNormalDomain(state))state.votingPolicy='S11_OFFICIAL_V1';
     validateState(state);
     this.repo.transaction(()=>this.repo.create(state));
     return clone(state);
@@ -114,6 +143,7 @@ export class EngineService {
       const {state}=this.repo.get(gameId);ensureRevision(state,expectedRevision);
       invariant(!state.resolutionGate||!['BLOCKED_BY_RULE','PENDING_EFFECT'].includes(state.resolutionGate.status),'RULE_UNRESOLVED','Resolution gate requires a verified continuation');
       invariant(!(prolongDomain(state)&&state.participants.some(p=>p.life==='PROLONGED')&&next==='NIGHT_COLLECT'),'PENDING_ACTIONS','Close day vote to settle prolonged lives');
+      if(state.qaUpgradeInspectionPolicy&&state.phase==='NIGHT_RESOLVE'){new UpgradeInspectionWindowProof(this.repo,this.registry).assertClosed(gameId);invariant(this.repo.queued(gameId).length===0,'PENDING_ACTIONS','Resolve all QA night commands before leaving night');}
       const nextState=transition(clone(state),next);
       // Match completion cannot silently choose winners: this is an administrative shell transition.
       if(next==='GAME_COMPLETED')throw new KernelError('RULE_UNRESOLVED','Victory predicates not implemented in Sprint 01');
@@ -129,7 +159,7 @@ export class EngineService {
        // Resolve against a WITCH_WINDOW clone; then advance atomically.
        nextState.phase='WITCH_WINDOW';
        const deaths=finalizePreliminary(nextState);nextState.phase='NIGHT_FINALIZE';
-       for(const d of deaths){events.push({eventType:'PLAYER_ELIMINATED',payload:{playerId:d.victimId},visibility:'ROOM_PUBLIC',targetId:d.victimId,correlationId:`dawn-${state.round}-${d.victimId}`},{eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:d.victimId,ruleId:d.ruleId,pendingEffects:0,sourceRules:d.ruleId===PACK_BITE_RULE?[isApprovedLeaderDeck(nextState)?'character.json#48':'character.json#93','character.json#87','VH64','VH74','VH03']:['character.json#29','Q13-12','VH03']},visibility:'SERVER_INTERNAL',correlationId:`dawn-${state.round}-${d.victimId}`});}
+       for(const d of deaths){events.push({eventType:'PLAYER_ELIMINATED',payload:{playerId:d.victimId},visibility:'ROOM_PUBLIC',targetId:d.victimId,correlationId:`dawn-${state.round}-${d.victimId}`},{eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:d.victimId,ruleId:d.ruleId,pendingEffects:0,sourceRules:d.ruleId===PACK_BITE_RULE?[isApprovedLeaderDeck(nextState)?'character.json#48':nextState.defenseDevelopmentScope?'character.json#1':'character.json#93','character.json#87','VH64','VH74','VH03']:['character.json#29','Q13-12','VH03']},visibility:'SERVER_INTERNAL',correlationId:`dawn-${state.round}-${d.victimId}`});}
       }
       if(next==='NIGHT_FINALIZE'&&groupedNight(nextState)){invariant(this.repo.queued(gameId).length===0,'PENDING_ACTIONS','Resolve all accepted night actions before finalizing');closeNightGroups(nextState,events);}
       if(next==='NIGHT_FINALIZE'&&revivalDeck(nextState)){
@@ -166,8 +196,19 @@ export class EngineService {
       if(!this.allowFixtures && adapter.ruleId.startsWith('TEST_FIXTURE_'))throw new KernelError('RULE_UNRESOLVED','Test fixtures are disabled in production');
       const reserved=adapter.cost?this.repo.reserved(a.gameId,a.playerId,adapter.cost.name):0;
       const usage=this.repo.skillUsage(a.gameId,a.playerId,a.skillId,a.round,a.phase);
+      const alternative=alternateFrenzySkill(a.skillId);
+      if(alternative)invariant(this.repo.skillUsage(a.gameId,a.playerId,alternative,a.round,a.phase)===0,'RESOURCE_INSUFFICIENT','Choose only one bite per night');
+      if(state.qaUpgradeInspectionPolicy&&[UPGRADE_PROOF_SKILL,S13_SKILLS.maintenance].includes(a.skillId)){
+        invariant(upgradeInspectionQA(state),'RULE_UNRESOLVED','Invalid x2 engine QA scope');
+        const other=a.skillId===UPGRADE_PROOF_SKILL?S13_SKILLS.maintenance:UPGRADE_PROOF_SKILL;
+        invariant(this.repo.skillUsage(a.gameId,a.playerId,other,a.round,a.phase)===0,'RESOURCE_INSUFFICIENT','Choose only upgrade or maintenance');
+        if(a.skillId===UPGRADE_PROOF_SKILL)invariant(new UpgradeInspectionWindowProof(this.repo,this.registry).remainingUpgrades(a.gameId,a.playerId)>0,'RESOURCE_INSUFFICIENT','Two upgrades per match');
+      }
       const accepted=validateAction(state,a,adapter,reserved,usage);
       adapter.validateSubmission?.(state,a);
+      if(a.skillId===S13_SKILLS.jailShot){
+        invariant(this.repo.queued(a.gameId).some(x=>x.action.playerId===a.playerId&&x.action.skillId===S13_SKILLS.jail&&x.action.round===a.round&&x.action.targetIds[0]===a.targetIds[0]),'TARGET_INVALID','Choose the current prisoner before submitting the jail shot');
+      }
       this.repo.storeAction(a,fingerprint,accepted.costName,accepted.costAmount);
       const events:PendingEvent[]=[{eventType:'ACTION_ACCEPTED',payload:{actionId:a.actionId},visibility:'SERVER_INTERNAL',actorId:a.playerId,correlationId:a.actionId}];
       if(a.skillId===REVENGE_SKILL||a.skillId===REVENGE_SKIP){
@@ -200,8 +241,9 @@ export class EngineService {
         events.push({eventType:'ACTION_RESOLVED',payload:{actionId:a.actionId},visibility:'SERVER_INTERNAL',actorId:a.playerId,correlationId:a.actionId});
         const seq=this.commit(state,next,events);this.repo.markAction(a.gameId,a.actionId,'RESOLVED',seq);return {status:'RESOLVED',actionId:a.actionId,duplicate:false,privateRefreshIds:[...new Set([a.playerId,...privateEvents.map(e=>e.recipientId)])]};
       }
+      const jailSession=jailSessionOpened(state,a);if(jailSession)events.push(jailSession);
       this.commit(state,clone(state),events);
-      return {status:'ACCEPTED',actionId:a.actionId,duplicate:false};
+      return {status:'ACCEPTED',actionId:a.actionId,duplicate:false,...(jailSession?{privateRefreshIds:[a.playerId,a.targetIds[0]!]}:{})};
     });}catch(e){
       if(e instanceof KernelError) this.safeAudit(a.gameId,a.actionId,e.code,e.message);
       throw e;
@@ -211,12 +253,29 @@ export class EngineService {
     return this.repo.transaction(()=>{const {state}=this.repo.get(gameId);invariant(liveEnabled()&&state.qaProfile===LIVE_PACK&&state.phase==='NIGHT_COLLECT','RULE_UNRESOLVED','B/B pack QA only');const c=packContext(state);invariant(c.entitlement.wolfIds.includes(actorId),'UNAUTHORIZED','Not an eligible pack member');const p=currentPack(state);const prior=p.entries.find(x=>x.actorId===actorId&&x.key===cmd.key);if(!prior)invariant(cmd.expectedRevision===p.revision,'REVISION_CONFLICT','Stale pack revision');let r;try{r=submitPack(p,c,actorId,cmd);}catch(e){throw new KernelError(prior?'IDEMPOTENCY_CONFLICT':'TARGET_INVALID',String((e as Error).message));}if(!r.duplicate){const next=clone(state);next.qaPack=r.state;this.commit(state,next,[{eventType:'BB_QA_PACK_SELECTION',payload:{targets:cmd.targets},visibility:'PLAYER_PRIVATE',recipientId:actorId,correlationId:cmd.key}]);}return {duplicate:r.duplicate,packRevision:r.state.revision,refresh:c.entitlement.wolfIds};});
   }
   lockLivePack(gameId:string){return this.repo.transaction(()=>{const {state}=this.repo.get(gameId);invariant(liveEnabled()&&state.qaProfile===LIVE_PACK&&state.phase==='NIGHT_COLLECT','RULE_UNRESOLVED','B/B pack QA only');const p=currentPack(state),next=clone(state);const locked=lockPack(p,packContext(state),p.revision);next.qaPack=locked;this.commit(state,next,[{eventType:'BB_QA_PACK_LOCK_ATTEMPT',payload:{kind:locked.result?.kind},visibility:'SERVER_INTERNAL',correlationId:`bb-pack-lock-${state.round}-${state.revision}`}]);return locked.result?.kind;});}
-  resolve(gameId:string,openPoisonWindow=false):{resolved:number;cancelled:number;randomDraws:number;revision:number}{
+  /** Internal engine QA entry: interference first, then the recipient's own choice.
+   * No HTTP/WS handler or Normal capability calls these methods. */
+  prepareUpgradeInspectionQA(gameId:string):void {
+    const state=this.repo.get(gameId).state;invariant(upgradeInspectionQA(state)&&state.phase==='NIGHT_RESOLVE'&&!state.completed,'RULE_UNRESOLVED','Isolated x2 engine QA only');
+    this.resolveActions(gameId,false,true);
+    const s=this.repo.get(gameId).state,queued=this.repo.queued(gameId),u=queued.find(i=>i.action.skillId===UPGRADE_PROOF_SKILL);if(!u)return;
+    const b=queued.find(i=>i.action.skillId==='official.25.inspect-role'&&i.action.playerId===u.action.targetIds[0]);
+    const proof=new UpgradeInspectionWindowProof(this.repo,this.registry);
+    if(canResolveAccepted(s,u.action,this.registry.get(u.action.skillId,s.ruleVersion))==='LOCKED'||!b||canResolveAccepted(s,b.action,this.registry.get(b.action.skillId,s.ruleVersion))==='LOCKED')proof.settleWithoutWindow(gameId,u.action.actionId);
+    else proof.open(gameId,u.action.actionId,b.action.actionId);
+  }
+  upgradeInspectionQAPending(gameId:string){const s=this.repo.get(gameId).state;invariant(upgradeInspectionQA(s)&&s.phase==='NIGHT_RESOLVE','RULE_UNRESOLVED','Isolated x2 engine QA only');return new UpgradeInspectionWindowProof(this.repo,this.registry).pending(gameId);}
+  upgradeInspectionQAView(gameId:string,viewerId:string){const s=this.repo.get(gameId).state;invariant(upgradeInspectionQA(s),'RULE_UNRESOLVED','Isolated x2 engine QA only');return new UpgradeInspectionWindowProof(this.repo,this.registry).view(gameId,viewerId);}
+  finishUpgradeInspectionQA(gameId:string,actorId:string,choice:{key:string;targetId?:string}){const s=this.repo.get(gameId).state;invariant(upgradeInspectionQA(s),'RULE_UNRESOLVED','Isolated x2 engine QA only');return new UpgradeInspectionWindowProof(this.repo,this.registry).finish(gameId,actorId,choice);}
+  resolve(gameId:string,openPoisonWindow=false):{resolved:number;cancelled:number;randomDraws:number;revision:number}{return this.resolveActions(gameId,openPoisonWindow);}
+  private resolveActions(gameId:string,openPoisonWindow=false,qaInterference=false):{resolved:number;cancelled:number;randomDraws:number;revision:number}{
     try{return this.repo.transaction(()=>{
       const {state}=this.repo.get(gameId);
       invariant(state.phase==='NIGHT_RESOLVE'||state.phase==='DAY_RESOLVE'||state.phase==='DAY_VOTE_COLLECT'||state.phase==='WITCH_WINDOW'||(state.phase==='DAY_DISCUSS'&&s15GuardShotReady(state)),'OUT_OF_PHASE','Phase is not resolving');
       invariant(!openPoisonWindow||groupedNight(state)&&liveWitchDomain(state)&&state.phase==='WITCH_WINDOW'&&!state.qaNightWindow,'RULE_UNRESOLVED','Separate rescue window unavailable');
-      const queued=this.repo.queued(gameId).filter(i=>!openPoisonWindow||i.action.skillId===WITCH_RESCUE);
+      if(qaInterference)invariant(upgradeInspectionQA(state)&&state.phase==='NIGHT_RESOLVE','RULE_UNRESOLVED','Interference-only resolver is QA only');
+      if(state.qaUpgradeInspectionPolicy&&!qaInterference){invariant(upgradeInspectionQA(state),'RULE_UNRESOLVED','Invalid x2 engine QA scope');new UpgradeInspectionWindowProof(this.repo,this.registry).assertClosed(gameId);invariant(!this.repo.queued(gameId).some(i=>i.action.skillId===UPGRADE_PROOF_SKILL),'PENDING_ACTIONS','Prepare the staged upgrade before resolving night');}
+      const queued=this.repo.queued(gameId).filter(i=>(!openPoisonWindow||i.action.skillId===WITCH_RESCUE)&&(!qaInterference||[NIGHTMARE_SKILL,S13_SKILLS.maintenance].includes(i.action.skillId)));
       if(state.phase==='DAY_DISCUSS')invariant(queued.length===1&&queued[0]?.action.skillId===S13_SKILLS.guardShot,'RULE_UNRESOLVED','Only a pending Guard shot may resolve before vote');
       if(life02Domain(state)&&state.participants.some(p=>p.initialCharacterId===27)&&state.round===1&&state.phase==='NIGHT_RESOLVE')invariant(state.participants.some(p=>p.effects.some(e=>e.kind===CUPID_USED))||queued.some(i=>i.action.skillId===CUPID_SKILL),'RULE_UNRESOLVED','RC01 requires first-night Cupid action; AFK fallback not implemented');
       if(queued.length===0&&!packTurnRequired(state)&&!openPoisonWindow){
@@ -278,6 +337,32 @@ export class EngineService {
             else pending.push(...applyLife02Skill(next,e,a));
             next.effects.push({id:`fx-${a.actionId}-${next.effects.length}`,type:e.type,targetId:e.targetId,sourceActionId:a.actionId});continue;
           }
+          // CORE-01I: VH51/VH54 and SK-06, one wolf and one trap source.
+          // Consume the trap once, close every death before evaluating victory.
+          if(beastTrapScope(next)&&[FRENZY_BITE,FRENZY_NORMAL_BITE].includes(a.skillId)){
+            invariant(effects.length===1&&e.type==='DEATH_TRANSITION'&&e.key===a.skillId&&e.targetId===a.targetIds[0]&&e.causeId===a.playerId,'RULE_UNRESOLVED','Invalid trap attack provenance');
+            const target=participant(next,e.targetId),trap=activeBeastTrap(next,target),frenzy=a.skillId===FRENZY_BITE;
+            if(trap){
+              const victims=new Set<string>(frenzy?prepareNativeFrenzy(next,a.playerId,target.playerId,a.actionId).victimIds:[]);
+              // The trap is a protection source (Q13-10). Frenzy kills its provider
+              // as well as the protected target; SK-06 preserves its counterattack.
+              if(frenzy)victims.add(trap.sourceId!);
+              victims.add(a.playerId);
+              target.effects=target.effects.filter(x=>x.id!==trap.id);
+              const sources=frenzy?['VH42','Q13-10','SK-06','VH51','VH54','VH03']:['VH51','VH54','VH03'];
+              pending.push({eventType:'CORE01I_BEAST_TRAP_RESOLVED',payload:{trapId:trap.id,sourceRules:sources,frenzy},visibility:'SERVER_INTERNAL',correlationId:a.actionId});
+              for(const id of victims){const victim=participant(next,id);invariant(victim.life==='ALIVE','RULE_UNRESOLVED','Trap victim not alive');victim.life='DEAD_FINAL';victim.publicReportedDead=true;
+                pending.push({eventType:'PLAYER_ELIMINATED',payload:{playerId:id},visibility:'ROOM_PUBLIC',targetId:id,correlationId:a.actionId},{eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:id,ruleId:rule.ruleId,pendingEffects:0,sourceRules:sources},visibility:'SERVER_INTERNAL',correlationId:a.actionId});}
+              next.effects.push({id:`fx-${a.actionId}-${next.effects.length}`,type:e.type,targetId:e.targetId,sourceActionId:a.actionId});continue;
+            }
+          }
+          if(a.skillId===FRENZY_BITE){
+            invariant(effects.length===1&&e.type==='DEATH_TRANSITION'&&e.key===a.skillId&&e.targetId===a.targetIds[0]&&e.causeId===a.playerId,'RULE_UNRESOLVED','Invalid frenzy provenance');
+            const result=prepareNativeFrenzy(next,a.playerId,e.targetId,a.actionId);
+            for(const id of result.victimIds){const victim=participant(next,id);invariant(victim.life==='ALIVE','RULE_UNRESOLVED','Frenzy victim not alive');victim.life='DEAD_FINAL';victim.publicReportedDead=true;
+              pending.push({eventType:'PLAYER_ELIMINATED',payload:{playerId:id},visibility:'ROOM_PUBLIC',targetId:id,correlationId:a.actionId},{eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:id,ruleId:rule.ruleId,pendingEffects:0,sourceRules:['character.json#75','VH42','Q13-10','VH03']},visibility:'SERVER_INTERNAL',correlationId:a.actionId});}
+            next.effects.push({id:`fx-${a.actionId}-${next.effects.length}`,type:e.type,targetId:e.targetId,sourceActionId:a.actionId});continue;
+          }
           const route=resolveEffectRoute(rule,a),category=route.category;
           const official=category==='inspection',support=category==='support',peace=category==='peace',knight=category==='knight',judgment=category==='judgment',nightmare=category==='nightmare',s13=category==='s13';
           const mageLayers=(knight||S14_ATTACKS.includes(a.skillId))?participant(next,e.targetId).effects.filter(x=>x.kind===S13_STATUS.mageShield&&x.expiresAtRound===next.round):[];
@@ -290,7 +375,7 @@ export class EngineService {
            next.effects.push({id:`fx-${a.actionId}-${next.effects.length}`,type:e.type,targetId:e.targetId,sourceActionId:a.actionId});continue;
           }
           // L02/VH07: Public death name only. Never include actor, skill, role or cause.
-          const s14Death=s13&&(S14_ATTACKS.includes(a.skillId)||a.skillId===S13_SKILLS.stone||a.skillId===DOG_THIEF_SKILL||isPackBiteSkill(a.skillId))&&outcome.type==='PLAYER_ELIMINATED';
+          const s14Death=s13&&(S14_ATTACKS.includes(a.skillId)||a.skillId===S13_SKILLS.jailShot||a.skillId===S13_SKILLS.stone||a.skillId===DOG_THIEF_SKILL||isPackBiteSkill(a.skillId))&&outcome.type==='PLAYER_ELIMINATED';
           const blockedAttack=knight&&outcome.type==='OFFICIAL_ATTACK_BLOCKED';
           const preliminary=outcome.type==='S15_DEEP_PRELIMINARY_QUEUED';
           const publicReveal=outcome.type==='S15_PUBLIC_ROLE_REVEALED';
@@ -303,7 +388,7 @@ export class EngineService {
            const shieldActionId=String(layer.payload?.shieldActionId);
            pending.push({eventType:'S15_MAGE_SHIELD_REVEAL',payload:{characterId:participant(next,e.targetId).currentCharacterId,skillId:S13_SKILLS.mageShield,actionId:shieldActionId},visibility:'PLAYER_PRIVATE',recipientId:layer.sourceId,actorId:layer.sourceId,targetId:e.targetId,correlationId:shieldActionId});
           }
-          if(a.skillId===S13_SKILLS.numb||a.skillId===S13_SKILLS.exile)pending.push({eventType:'SKILL_LOCK_NOTICE',payload:{message:'Đêm nay bạn không thể sử dụng kỹ năng.'},visibility:'PLAYER_PRIVATE',recipientId:e.targetId,correlationId:a.actionId});
+          if((a.skillId===S13_SKILLS.numb&&outcome.type!=='CORE01X_NUMB_RESISTED')||a.skillId===S13_SKILLS.exile)pending.push({eventType:'SKILL_LOCK_NOTICE',payload:{message:'Đêm nay bạn không thể sử dụng kỹ năng.'},visibility:'PLAYER_PRIVATE',recipientId:e.targetId,correlationId:a.actionId});
           if(a.skillId===S13_SKILLS.judgment&&isS14PublicMuted(next,a.playerId))pending.push({eventType:'PUBLIC_CHAT_MUTED',payload:{playerId:a.playerId},visibility:'ROOM_PUBLIC',correlationId:a.actionId});
           if(e.type==='BLOCK'&&outcome.type!=='OFFICIAL_NIGHTMARE_RESISTED'&&(nightmare||(support&&a.skillId===SUPPORT_SKILLS[34]))) {
            pending.push({eventType:'SKILL_LOCK_NOTICE',payload:{message:'Đêm nay bạn không thể sử dụng kỹ năng.'},
@@ -327,7 +412,7 @@ export class EngineService {
           if(outcome.type==='SOUL_FINAL_DEATH'){pending.push({eventType:'SOUL_FINAL_DEATH_CLOSED',payload:{victimId:e.targetId,ruleId:rule.ruleId,sourceRules:['LIFE-01','VH82','VH03']},visibility:'SERVER_INTERNAL',correlationId:a.actionId});}
           if(s14Death){
            if(a.skillId===S13_SKILLS.stone)pending.push({eventType:'S14_STONE_ROLE_REVEALED',payload:{playerId:a.playerId,roleName:'Ná Thủ'},visibility:'ROOM_PUBLIC',correlationId:a.actionId});
-           pending.push({eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:e.targetId,pendingEffects:0,ruleId:rule.ruleId,sourceRules:isPackBiteSkill(a.skillId)?[`character.json#${rule.characterId}`,...(a.skillId===MIRROR_BITE?['VH11','WIN-03']:['VH74']),'VH03']:a.skillId===DOG_THIEF_SKILL?['character.json#39','VH17','VH18','VH03']:[`character.json#${rule.characterId}`,'character.json#25','VH03']},visibility:'SERVER_INTERNAL',correlationId:a.actionId});
+           pending.push({eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId:e.targetId,pendingEffects:0,ruleId:rule.ruleId,sourceRules:isPackBiteSkill(a.skillId)?[`character.json#${rule.characterId}`,...(a.skillId===MIRROR_BITE?['VH11','WIN-03']:['VH74']),'VH03']:a.skillId===S13_SKILLS.jailShot?['character.json#24','SK-07','VH03']:a.skillId===DOG_THIEF_SKILL?['character.json#39','VH17','VH18','VH03']:[`character.json#${rule.characterId}`,'character.json#25','VH03']},visibility:'SERVER_INTERNAL',correlationId:a.actionId});
           }
           if(knight&&!blockedAttack&&!preliminary&&outcome.type!=='SOUL_FINAL_DEATH'){
            const changed=transitionExileAfterDeath(next,e.targetId);if(changed)pending.push({eventType:'S15_BREAK_ALIGNMENT_CHANGED',payload:{faction:'soi'},visibility:'PLAYER_PRIVATE',recipientId:changed.playerId,correlationId:a.actionId});
@@ -405,6 +490,12 @@ export class EngineService {
       if(!prepared.duplicate){if(prolongDomain(state))new EventLedger(this.repo).append(gameId,state.ruleVersion,prepared.events);else this.commit(state,clone(state),prepared.events);}
       return {duplicate:prepared.duplicate,revision:state.revision+(prepared.duplicate||prolongDomain(state)?0:1),privateRefreshIds:prepared.refresh};});
   }
+  jailChatProjection(gameId:string,playerId:string){return jailChatView(this.repo.get(gameId).state,playerId,this.repo.events(gameId));}
+  sendJailChat(gameId:string,playerId:string,body:unknown){
+    return this.repo.transaction(()=>{const {state}=this.repo.get(gameId);participant(state,playerId);const prepared=prepareJailChat(state,this.repo.events(gameId),playerId,body);
+      if(!prepared.duplicate)new EventLedger(this.repo).append(gameId,state.ruleVersion,prepared.events);
+      return {duplicate:prepared.duplicate,revision:state.revision,privateRefreshIds:prepared.refresh};});
+  }
   systemGroupChatProjection(gameId:string,playerId:string){return systemGroupChatView(this.repo.get(gameId).state,playerId);}
   /** Group text changes no gameplay state or action revision. Ledger append is
    * transactional and replay-verified; private activity must not conflict with
@@ -463,6 +554,7 @@ export class EngineService {
   completeVerifiedKnightSolo(gameId:string,expectedRevision?:number):{completed:boolean;winnerIds:string[];revision:number;resolutionStatus?:NonNullable<GameState['resolutionGate']>['status']}{
     return this.repo.transaction(()=>{
       const {state}=this.repo.get(gameId);ensureRevision(state,expectedRevision);
+      if(state.qaUpgradeInspectionPolicy)new UpgradeInspectionWindowProof(this.repo,this.registry).assertClosed(gameId);
       const verdict=resolveCertifiedVictory(state,this.repo.events(gameId),this.repo.queued(gameId).length);
       const gate=cultDeck(state)?(verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED' as const,round:state.round}:cultWin(state)?.unresolvedDeadFollowers?{status:'BLOCKED_BY_RULE' as const,round:state.round,reason:'CULT_DEAD_WINNER_POLICY_UNRESOLVED'}:verdict.blocker==='NO_MATCHING_CERTIFIED_PREDICATE'?{status:'CONTINUE' as const,round:state.round}:{status:'PENDING_EFFECT' as const,round:state.round,reason:verdict.blocker}):isFinalHunterDeck(state)?(verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED' as const,round:state.round}:verdict.blocker!=='NO_MATCHING_CERTIFIED_PREDICATE'?{status:'PENDING_EFFECT' as const,round:state.round,reason:verdict.blocker}:canContinueFinalHunter(state)?{status:'CONTINUE' as const,round:state.round}:{status:'BLOCKED_BY_RULE' as const,round:state.round,reason:'E02: NO_MATCHING_CERTIFIED_PREDICATE'}):isS12ClosedDeck(state)?classifyS12Resolution(state,verdict):(isBreakStoneDeck(state)||isBreakExileDeck(state)||isApprovedSingleWolfPackDeck(state))?classifyBreakResolution(state,verdict):undefined;
       if(verdict.kind!=='WINNER_VERIFIED'){
@@ -588,6 +680,7 @@ export class EngineService {
           else if(isBreakStoneDeck(next)||isBreakExileDeck(next)||isContractDeck(next)||isSwapDeck(next)||isApprovedSingleWolfPackDeck(next))next.resolutionGate=classifyBreakResolution(next,verdict);
           else if(isFinalRevengeDeck(next))next.resolutionGate=verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED',round:next.round}:{status:'BLOCKED_BY_RULE',round:next.round,reason:'E02: unverified pack action or remaining victory'};
           else if(isFinalHunterDeck(next))next.resolutionGate=verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED',round:next.round}:canContinueFinalHunter(next)?{status:'CONTINUE',round:next.round}:{status:'BLOCKED_BY_RULE',round:next.round,reason:'E02: NO_MATCHING_CERTIFIED_PREDICATE'};
+          else if(nativeFlagVoteDomain(next)||jailNormalDomain(next))next.resolutionGate=verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED',round:next.round}:next.participants.filter(p=>p.life==='ALIVE').length>1&&next.participants.some(p=>p.life==='ALIVE'&&p.currentCharacterId===8)?{status:'CONTINUE',round:next.round}:{status:'BLOCKED_BY_RULE',round:next.round,reason:'E02: NO_MATCHING_CERTIFIED_PREDICATE'};
           else if(isDeepVoteDeck(next))next.resolutionGate=verdict.kind==='WINNER_VERIFIED'?{status:'GAME_COMPLETED',round:next.round}:next.participants.filter(p=>p.life==='ALIVE').length>1&&next.participants.some(p=>p.life==='ALIVE'&&[15,28,58].includes(p.currentCharacterId))?{status:'CONTINUE',round:next.round}:{status:'BLOCKED_BY_RULE',round:next.round,reason:'E02: NO_MATCHING_CERTIFIED_PREDICATE'};
           events.push({eventType:'VICTORY_EVALUATED',payload:verdict,visibility:'SERVER_INTERNAL',correlationId:`victory-${state.round}`});
           if(verdict.kind==='WINNER_VERIFIED'){next=transition(next,'GAME_COMPLETED');next.winnerIds=verdict.winnerIds;events.push({eventType:'MATCH_COMPLETED',payload:{winnerIds:next.winnerIds},visibility:'ROOM_PUBLIC',correlationId:`victory-${state.round}`});}

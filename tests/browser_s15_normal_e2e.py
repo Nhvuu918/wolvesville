@@ -39,7 +39,7 @@ def run(case):
    # the actual server commit. No synthetic game or winner data is injected.
    if case=='aura-knight':
     guest.evaluate("""()=>{WolvesLive.disconnect(); const original=WolvesLive.loadFeedback.bind(WolvesLive); window.wvReleaseFeedback=null; WolvesLive.loadFeedback=async()=>{if(WolvesLive.game?.completed)await new Promise(resolve=>window.wvReleaseFeedback=()=>{WolvesLive.loadFeedback=original;resolve();});return original();};}""")
-   host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+   be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
    if case=='aura-knight':
     host.wait_for_function('WolvesLive.game.completed===true',timeout=18000)
     guest.evaluate('()=>{void WolvesLive.resyncAfterReconnect()}')

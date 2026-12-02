@@ -1,3 +1,4 @@
+import {advanceConfirmedNight} from './normal-night-confirmation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -38,13 +39,13 @@ for(const [deck,ids] of configurations)test(`Deep normal ${deck}: both factions,
   if(ids.includes(9)){
    ok(await act(9,'official.9.snow-protection',[9]));ok(await act(enemy,enemy===8?'official.8.night-kill':'official.48.pack-bite',[9]));
   }
-  ok(await post('advance-night',{expectedRevision:(await view(host)).revision}));assert.equal((await view(host)).phase,'DAY_DISCUSS');assert((await view(host)).players.every(p=>!p.publicReportedDead));
+  await advanceConfirmedNight(users,view,post,host);assert.equal((await view(host)).phase,'DAY_DISCUSS');assert((await view(host)).players.every(p=>!p.publicReportedDead));
   for(const r of [25,74].filter(r=>ids.includes(r))){const type=r===25?'SEER_AURA_OBSERVED':'ROLE_OBSERVED';for(const q of ids){const es=(await events(byRole[q])).filter(e=>e.eventType===type);assert.equal(es.length,Number(q===r));if(q===r)assert.equal(r===25?es[0].payload.verdict:es[0].payload.characterId,r===25?(enemy===48?'Ác':'Không xác định'):enemy);}}
   ok(await post('chat',{text:'Deep normal chat',messageId:randomUUID()},byRole[villagers[0]]));assert((await events(byRole[enemy])).some(e=>e.eventType==='GAME_PUBLIC_CHAT'));
   ok(await post('voting-open'));if(side==='village'){ok(await post('votes',ballot(id(enemy)),byRole[villagers[0]]));ok(await post('voting-close'));}
   else{
    ok(await post('voting-close'));assert.equal((await view(host)).phase,'NIGHT_COLLECT');
-   while(!(await view(host)).completed){const v=await view(host);assert(v.round<=5);const live=villagers.filter(r=>!v.players.find(p=>p.playerId===id(r)).publicReportedDead);ok(await act(enemy,enemy===8?'official.8.night-kill':'official.48.pack-bite',live.slice(0,enemy===8?1:2)));ok(await post('advance-night',{expectedRevision:(await view(host)).revision}));if(!(await view(host)).completed){ok(await post('voting-open'));ok(await post('voting-close'));}}
+   while(!(await view(host)).completed){const v=await view(host);assert(v.round<=5);const live=villagers.filter(r=>!v.players.find(p=>p.playerId===id(r)).publicReportedDead);ok(await act(enemy,enemy===8?'official.8.night-kill':'official.48.pack-bite',live.slice(0,enemy===8?1:2)));await advanceConfirmedNight(users,view,post,host);if(!(await view(host)).completed){ok(await post('voting-open'));ok(await post('voting-close'));}}
   }
   const v=await view(host);assert.equal(v.completed,true);assert.deepEqual(new Set(v.winnerIds),new Set((side==='village'?villagers:[enemy]).map(id)));await h.restart();for(const u of users){const after=await view(u);assert.deepEqual(after.winnerIds,v.winnerIds);const replay=ok(await h.api('GET',path+'/replay',undefined,u)).replay;assert(replay.verified&&replay.roleAssignmentsVerified);}const back=await h.socket(users[0],room);await back.subscribe(game.gameId);back.ws.close();
   console.log('DEEP_NORMAL_EVIDENCE '+JSON.stringify({deck,ids,side,mode:'NORMAL_GAMEPLAY',privacy:true,replay:true,restart:true}));

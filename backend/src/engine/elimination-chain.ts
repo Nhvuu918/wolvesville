@@ -1,5 +1,9 @@
+import {jailNormalDomain} from '../official/jail-chat.js';
+import {numbNormalDomain,peaceNormalDomain,PEACE_USED,nightmareNormalDomain,NIGHTMARE_NORMAL_EFFECTS} from '../official/peace-normal.js';
+import {nativeFlagVoteDomain,REDIRECT_MARK,REDIRECT_USED} from '../official/deep-redirect.js';
 import {bellRevivalDomain,bellLinkDomain,bellLocalEffect} from '../official/bell-rules.js';
 import {cultDeck,cultFinalDeath} from '../official/cult-recruitment.js';
+import {defenseDevelopmentDomain,DEFENSE_EFFECTS} from '../official/defense-development.js';
 import {mirrorMixedDomain,mirrorDeck,MIRROR_MEMORY,MIRROR_SCAN} from '../official/mirror-investigation.js';
 import {jesterRevivalDomain} from '../official/revival-capability.js';
 import {soulDeck,soulDeath} from '../official/soul-shooter.js';
@@ -71,9 +75,19 @@ export function applyCertifiedHanging(s:GameState,victimId:string){
   return {victimId,ruleId:'S11-V03',pendingEffects:0,stage:'POST_ELIMINATION_CLOSED',sourceRules:['S11-V03',...follow.sourceRules],secondaryIds:follow.secondaryId?[follow.secondaryId]:[],secondaryRuleId:HUNTER_CHAIN_RULE,secondarySourceRules:follow.sourceRules};
  }
  if(isBreakStoneDeck(s)||isBreakExileDeck(s)||isContractDeck(s)||isSwapDeck(s)||isApprovedSingleWolfPackDeck(s)){
-  if(s.phase!=='DAY_RESOLVE'||s.voting?.status!=='RESOLVED'||s.voting.outcome?.kind!=='HANGING_AUTHORIZED'||s.voting.outcome.targetId!==victimId||!victim||victim.life!=='ALIVE'||!canHangHeadlessKnight(s,victimId)||s.participants.some(p=>!['ALIVE','DEAD_FINAL'].includes(p.life)||p.winLinks.length||p.effects.some(e=>![SWAP_MARK,CONTRACT_MARK,STONE_LAYER,STONE_SPENT,EXILE_DOLL,EXILE_TRANSITION,'S13_SKILL_USE','S14_50_NIGHT_LOCK','S14_PUBLIC_MUTE','S15_87_VOTE_BLOCK',...((mirrorDeck(s)||mirrorMixedDomain(s))?[MIRROR_MEMORY,MIRROR_SCAN]:[]),...(mirrorMixedDomain(s)?['OFFICIAL_31_GUARD','OFFICIAL_31_LAST_GUARD','S15_77_TRAP']:[]),...(isApprovedSingleWolfPackDeck(s)?['OFFICIAL_9_SNOW_PROTECTION','OFFICIAL_9_USED_TARGET','S15_SCALE_BELL_PAIR','S15_SCALE_BELL_RESOLVED',...(s.participants.some(p=>p.currentCharacterId===31)?['OFFICIAL_31_GUARD','OFFICIAL_31_LAST_GUARD']:[])]:[])].includes(e.kind))))throw new KernelError('RULE_UNRESOLVED','Unverified breakthrough hanging');
+  if(s.phase!=='DAY_RESOLVE'||s.voting?.status!=='RESOLVED'||s.voting.outcome?.kind!=='HANGING_AUTHORIZED'||s.voting.outcome.targetId!==victimId||!victim||victim.life!=='ALIVE'||!canHangHeadlessKnight(s,victimId)||s.participants.some(p=>!['ALIVE','DEAD_FINAL'].includes(p.life)||p.winLinks.length||p.effects.some(e=>![SWAP_MARK,CONTRACT_MARK,STONE_LAYER,STONE_SPENT,EXILE_DOLL,EXILE_TRANSITION,'S13_SKILL_USE','S14_50_NIGHT_LOCK','S14_PUBLIC_MUTE','S15_87_VOTE_BLOCK',...((mirrorDeck(s)||mirrorMixedDomain(s))?[MIRROR_MEMORY,MIRROR_SCAN]:[]),...(numbNormalDomain(s)?['S13_11_MAINTENANCE']:[]),...(nightmareNormalDomain(s)?NIGHTMARE_NORMAL_EFFECTS:[]),...(peaceNormalDomain(s)?[PEACE_USED]:[]),...(defenseDevelopmentDomain(s)?DEFENSE_EFFECTS:[]),...(mirrorMixedDomain(s)?['OFFICIAL_31_GUARD','OFFICIAL_31_LAST_GUARD','S15_77_TRAP']:[]),...(isApprovedSingleWolfPackDeck(s)?['OFFICIAL_9_SNOW_PROTECTION','OFFICIAL_9_USED_TARGET','S15_SCALE_BELL_PAIR','S15_SCALE_BELL_RESOLVED',...(s.participants.some(p=>p.currentCharacterId===31)?['OFFICIAL_31_GUARD','OFFICIAL_31_LAST_GUARD']:[])]:[])].includes(e.kind))))throw new KernelError('RULE_UNRESOLVED','Unverified breakthrough hanging');
   victim.life='DEAD_FINAL';victim.publicReportedDead=true;
   return {victimId,ruleId:'S11-V03',pendingEffects:0,stage:'POST_ELIMINATION_CLOSED',sourceRules:['S11-V03','VH03',`character.json#${victim.currentCharacterId}`]};
+ }
+ if(jailNormalDomain(s)){
+  if(s.phase!=='DAY_RESOLVE'||s.voting?.status!=='RESOLVED'||s.voting.outcome?.kind!=='HANGING_AUTHORIZED'||s.voting.outcome.targetId!==victimId||!victim||victim.life!=='ALIVE'||victim.publicReportedDead||!canHangHeadlessKnight(s,victimId)||s.participants.some(p=>p.skillLocks.length||p.effects.some(e=>!['S13_SKILL_USE','S13_24_JAIL'].includes(e.kind))))throw new KernelError('RULE_UNRESOLVED','Unverified jail domain hanging');
+  victim.life='DEAD_FINAL';victim.publicReportedDead=true;
+  return {victimId,ruleId:'S11-V03',pendingEffects:0,stage:'POST_ELIMINATION_CLOSED',sourceRules:['S11-V03','VH03',`character.json#${victim.currentCharacterId}`]};
+ }
+ if(nativeFlagVoteDomain(s)){
+  if(s.phase!=='DAY_RESOLVE'||s.voting?.status!=='RESOLVED'||s.voting.outcome?.kind!=='HANGING_AUTHORIZED'||s.voting.outcome.targetId!==victimId||!victim||victim.life!=='ALIVE'||victim.publicReportedDead||!canHangHeadlessKnight(s,victimId)||s.participants.some(p=>!['ALIVE','DEAD_FINAL'].includes(p.life)||p.skillLocks.length||p.effects.some(e=>!['S13_SKILL_USE',REDIRECT_MARK,REDIRECT_USED].includes(e.kind))))throw new KernelError('RULE_UNRESOLVED','Unverified flag domain hanging');
+  victim.life='DEAD_FINAL';victim.publicReportedDead=true;
+  return {victimId,ruleId:'S11-V03',pendingEffects:0,stage:'POST_ELIMINATION_CLOSED',sourceRules:['S11-V03','VH03','VH61',`character.json#${victim.currentCharacterId}`]};
  }
  if(isDeepVoteDeck(s)){
   if(s.phase!=='DAY_RESOLVE'||s.voting?.status!=='RESOLVED'||s.voting.outcome?.kind!=='HANGING_AUTHORIZED'||s.voting.outcome.targetId!==victimId||!victim||victim.life!=='ALIVE'||s.participants.some(p=>!['ALIVE','DEAD_FINAL'].includes(p.life)||p.winLinks.length||p.effects.some(e=>!(bellLinkDomain(s)&&bellLocalEffect(p,e.kind))&&!['S13_SKILL_USE','S15_DEEP_CUPID_TARGET','OFFICIAL_79_USED_ONCE'].includes(e.kind))))throw new KernelError('RULE_UNRESOLVED','Unverified deep hanging');

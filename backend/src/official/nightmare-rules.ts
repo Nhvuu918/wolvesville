@@ -9,6 +9,7 @@ import {RULESET_VERSION} from '../../../shared/contracts/index.js';
 import {KernelError} from '../common/errors.js';
 import {participant} from '../engine/state.js';
 import {RuleRegistry} from '../engine/rules.js';
+import {nightmareNormalDomain} from './peace-normal.js';
 import {isS13Deck,isS13Maintenance} from './s13-mechanics.js';
 export const NIGHTMARE_SKILL='official.76.nightmare';
 export const NIGHTMARE_RULE='OFFICIAL_CHAR_76_NIGHTMARE';
@@ -16,7 +17,7 @@ export const NIGHTMARE_STATUS='OFFICIAL_76_NIGHTMARE_LOCK';
 export const NIGHTMARE_USED='OFFICIAL_76_NIGHTMARE_USED';
 export function isNightmareDeck(s:GameState):boolean{
  const roles=s.participants.map(p=>p.initialCharacterId).sort((a,b)=>a-b).join(',');
- return (roles==='25,74,76'||roles==='5,25,76'||(isS13Deck(s)&&['11,25,76','16,25,76','17,25,76','25,39,76'].includes(roles)))&&
+ return nightmareNormalDomain(s)||(roles==='25,74,76'||roles==='5,25,76'||(isS13Deck(s)&&['11,25,76','16,25,76','17,25,76','25,39,76'].includes(roles)))&&
   s.participants.every(p=>p.currentCharacterId===p.initialCharacterId&&p.initialFaction===p.currentFaction);
 }
 export function hasActiveNightmareLock(s:GameState,id:string):boolean{

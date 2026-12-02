@@ -27,7 +27,7 @@ const night=(h)=>{h.svc.transition(h.state.gameId,'ROLE_ASSIGNED');h.svc.transit
 const action=(h,n,who='p1',skill='fixture.damage',targets=['p2'],payload={})=>({
   actionId:`action-${n}`,gameId:h.state.gameId,playerId:who,skillId:skill,targetIds:targets,
   phase:h.svc.getInternalState(h.state.gameId).phase,round:1,timestamp:1,payload,
-  idempotencyKey:`key-${n}`,ruleVersion:RULESET_VERSION,
+  idempotencyKey:`key-${n}`,ruleVersion:h.svc.getInternalState(h.state.gameId).ruleVersion,
 });
 const eqError=(code)=>(e)=>e instanceof KernelError&&e.code===code;
 
@@ -83,8 +83,11 @@ test('idempotency: same action retry is no-op, conflicting payload is rejected',
   }finally{h.close();}
 });
 
-test('permission: production registry refuses unregistered role skills and opt-in fixtures',()=>{
+test('permission: production registry refuses unregistered role skills and opt-in fixtures',t=>{
+  const prior=process.env.WV_ARCHIVED_RULE_REGRESSION;delete process.env.WV_ARCHIVED_RULE_REGRESSION;
+  t.after(()=>{if(prior===undefined)delete process.env.WV_ARCHIVED_RULE_REGRESSION;else process.env.WV_ARCHIVED_RULE_REGRESSION=prior;});
   const h=createHarness({registry:new RuleRegistry(),fixtures:false});try{night(h);
+    assert.throws(()=>h.svc.submit({...action(h,'old-version','p1','real.skill'),ruleVersion:RULESET_VERSION}),eqError('INVALID_ARGUMENT'));
     assert.throws(()=>h.svc.submit(action(h,'unknown','p1','real.skill')),eqError('RULE_UNRESOLVED'));
     assert.equal(h.repo.queued(h.state.gameId).length,0);
   }finally{h.close();}

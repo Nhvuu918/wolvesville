@@ -13,16 +13,23 @@ export function consumeDefense(target:Participant,layer:Layer,consumable:boolean
  return layer.id;
 }
 
-/** GD-DEFENSE-STACK-01: composed LIFE-02 only. A renewable night guard
+/** GD-DEFENSE-STACK-01: composed LIFE-02; CORE-01G reuses the same
+ * native guard/snow consumption policy for bounded DEV ordinary pack bites. A renewable night guard
  * prevents the hit before a finite snow layer is consumed. A snow layer
  * persists after its provider dies, expires after its second night, and
  * is spent exactly once. Both apply to eligible night death-follow as
  * well as direct lethal roots, never to day hanging. */
-import {activeGuardProtection,SNOW_LAYER} from './support-rules.js';
-export function resolveComposedNightDefense(s:GameState,target:Participant):'GUARD'|'SNOW'|undefined{
+import {GUARD_LAYER,SNOW_LAYER} from './support-rules.js';
+import {activeNativeDefenseLayers} from './defense-interactions.js';
+export function resolveNativeNightDefenseLayer(s:GameState,target:Participant):Layer|undefined{
  if(!['NIGHT_RESOLVE','WITCH_WINDOW'].includes(s.phase))return;
- if(activeGuardProtection(s,target.playerId))return 'GUARD';
- const layers=target.effects.filter(e=>e.kind===SNOW_LAYER&&Number(e.payload?.startedAtRound)<=s.round&&(e.expiresAtRound??-1)>=s.round);
- const layer=selectSingleDefense(layers,e=>Number.isSafeInteger(e.payload?.startedAtRound)&&e.expiresAtRound===Number(e.payload?.startedAtRound)+1&&s.participants.some(p=>p.playerId===e.sourceId&&p.currentCharacterId===9),'Invalid composed snow layer');
- if(layer){consumeDefense(target,layer,true);return 'SNOW';}
+ const active=activeNativeDefenseLayers(s,target);
+ const guard=selectSingleDefense(active.filter(e=>e.kind===GUARD_LAYER),()=>true,'Invalid composed guard layer');
+ const layer=selectSingleDefense(active.filter(e=>e.kind===SNOW_LAYER),()=>true,'Invalid composed snow layer');
+ if(guard)return guard;
+ return layer;
+}
+export function resolveComposedNightDefense(s:GameState,target:Participant):'GUARD'|'SNOW'|undefined{
+ const layer=resolveNativeNightDefenseLayer(s,target);
+ if(layer){consumeDefense(target,layer,layer.kind===SNOW_LAYER);return layer.kind===GUARD_LAYER?'GUARD':'SNOW';}
 }

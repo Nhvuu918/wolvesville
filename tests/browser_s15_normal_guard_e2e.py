@@ -30,7 +30,7 @@ def run(side):
     target=t.evaluate('WolvesLive.profile.id');p.wait_for_function('!WolvesLive.working');p.evaluate('(id)=>WolvesLive.chooseTarget(11000+WolvesLive.localSeatToId.indexOf(id))',target)
     if second:p.locator('#wv-second-target').select_option(second.evaluate('WolvesLive.profile.id'))
     before=p.evaluate('WolvesLive.feedback.size');p.locator('#wv-skill-submit').click();p.wait_for_function(f'!WolvesLive.working&&WolvesLive.feedback.size>{before}')
-   action(g,g);action(a,w);action(m,w);action(w,g,m);host.wait_for_function('!WolvesLive.working');host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+   action(g,g);action(a,w);action(m,w);action(w,g,m);host.wait_for_function('!WolvesLive.working');be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="DAY_DISCUSS"')
    assert not g.evaluate('(id)=>WolvesLive.game.players.find(p=>p.playerId===id).publicReportedDead',g.evaluate('WolvesLive.profile.id'))
    assert g.evaluate('(id)=>WolvesLive.game.players.find(p=>p.playerId===id).publicReportedDead',m.evaluate('WolvesLive.profile.id'))

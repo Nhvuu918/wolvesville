@@ -12,7 +12,8 @@ import {isDeepJesterDeck} from './deep-links.js';
 import {resolveCertifiedCancellation} from '../engine/vote-adjudicator.js';
 export const PEACE_WOLF_ID=79;
 export const PEACE_SKILL='official.79.cancel-vote-reveal';
-export const PEACE_USED='OFFICIAL_79_USED_ONCE';
+import {PEACE_USED} from './peace-normal.js';
+export {PEACE_USED} from './peace-normal.js';
 export const PEACE_RULE='OFFICIAL_CHAR_79_PEACE_WOLF';
 export function registerOfficialPeace(registry:RuleRegistry):RuleRegistry {
  registry.register({ruleId:PEACE_RULE,skillId:PEACE_SKILL,characterId:79,ruleVersion:RULESET_VERSION,

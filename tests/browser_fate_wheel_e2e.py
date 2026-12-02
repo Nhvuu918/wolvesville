@@ -55,7 +55,7 @@ def run():
     g.evaluate('(t)=>setWolvesTheme(t)',theme);assert g.evaluate('document.querySelector("#wv-fate").getBoundingClientRect().width<=innerWidth && document.querySelector("#wv-fate-spin").getBoundingClientRect().width>0')
    g.evaluate("setWolvesTheme('moon')");g.locator('#wv-fate-mute').check();count=g.evaluate('__fateAudio.length');g.locator('#wv-fate-spin').click();g.wait_for_timeout(450);g.locator('#wv-fate-close').click();g.wait_for_timeout(350);assert g.evaluate('__fateAudio.length')==count;assert g.locator('#wv-fate').count()==0
    g.locator('#wv-fate-open').click();assert g.locator('#wv-fate-count').inner_text()=='2/3 mục đang chọn';g.locator('#wv-fate-close').click();print('FATE all 16 themes layout, mute, cancellation PASS',flush=True)
-   host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
+   be.confirm_remaining_night(pages,host);host.get_by_role('button',name='Kết thúc lượt đêm',exact=True).click()
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="DAY_DISCUSS"',timeout=18000)
    g.locator('#wv-fate-open').click();assert g.locator('#wv-fate-count').inner_text()=='2/3 mục đang chọn';g.locator('#wv-fate-close').click();host.get_by_role('button',name='Mở lượt ghi nhận phiếu').click()
    for p in pages:p.wait_for_function('WolvesLive.game.phase==="DAY_VOTE_COLLECT"')

@@ -1,3 +1,4 @@
+import {advanceConfirmedNight,confirmRemainingNight} from './normal-night-confirmation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -42,7 +43,7 @@ async function startNormal(h,roles){
  for(const u of users){const v=await view(u);assert.equal(v.mode,'NORMAL_GAMEPLAY');assert.equal(v.developmentScope,'LIFE-MODULES-1-GUARD-OBSERVATION');assert.equal(v.canQaAdvanceDay,false);assert(v.players.every(p=>p.playerId===id(u)?!!p.self:!p.self));byRole[v.players.find(p=>p.self).self.currentCharacterId]=u;}
  await Promise.all(sockets.map(s=>s.subscribe(game.gameId)));
  const act=async(u,skill,ts)=>{const c=command(skill,ts.map(id));ok(await post('actions',c,u));assert.equal(ok(await post('actions',c,u)).action.duplicate,true);};
- const advance=async()=>ok(await post('advance-night',{expectedRevision:(await view(host)).revision}));
+ const advance=()=>advanceConfirmedNight(users,view,post,host);
  const day=async(target,voter)=>{ok(await post('voting-open'));if(target)ok(await post('votes',{...ballot(id(target)),expectedRevision:(await view(voter)).revision},voter));ok(await post('voting-close'));};
  const events=async u=>ok(await h.api('GET',path+'/events',undefined,u)).events;
  const replay=async()=>{for(const u of users){const r=ok(await h.api('GET',path+'/replay',undefined,u)).replay;assert.equal(r.verified,true);assert.equal(r.roleAssignmentsVerified,true);}};

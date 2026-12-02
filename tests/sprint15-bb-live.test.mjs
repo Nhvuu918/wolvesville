@@ -182,3 +182,22 @@ test('S28 mirror mixed pack: ordered final bite victims, first and second guard,
   await replay(c,m);c=await restart();await replay(c,m);
  });}finally{if(old===undefined)delete process.env.WV_OWNER_MIRROR_QA;else process.env.WV_OWNER_MIRROR_QA=old;}
 });
+
+// Internal QA, using real random roles and legal conversion between rounds.
+// The mid-round revocation itself is covered by reducer tests with a trusted changed snapshot.
+test('CORE01T 47-A live mixed pack: policy bound, conversion, private projection, restart, consensus and replay',async()=>{
+ const old=process.env.WV_PACK_PRIVATE_RESELECT_QA;process.env.WV_PACK_PRIVATE_RESELECT_QA='1';
+ try{await withDb(async(c,restart)=>{
+  const m=await match(c,[48,74,77,84,93,94],packProfile),initial=(await inspect(c,m)).state;
+  assert.equal(initial.qaPackPrivacyPolicy,'FULL50-CLARIFY-47-A');
+  assert.equal((await view(c,m,m.roles[93])).bbPack,undefined);
+  assert.equal((await selection(c,m,48,[])).http,200);assert.equal((await resolve(c,m)).phase,'DAY_DISCUSS');
+  assert.equal((await c.call('POST',m.path+'/voting-open',{},m.host)).http,200);const ballot=randomUUID();assert.equal((await c.call('POST',m.path+'/votes',{targetId:m.roles[94].profile.id,ballotId:ballot,idempotencyKey:ballot},m.roles[74])).http,200);assert.equal((await c.call('POST',m.path+'/voting-close',{},m.host)).http,200);
+  for(const r of [48,93]){const v=await view(c,m,m.roles[r]);assert.equal(v.bbPack.maxTargets,2);assert.equal(v.bbPack.replacementRequired,false);assert.equal(v.bbPack.pendingParticipantCount,undefined);assert.equal(v.qaPackPrivacyPolicy,undefined);}
+  for(const r of [74,77,84,94])assert.equal((await view(c,m,m.roles[r])).bbPack,undefined);
+  assert.equal((await selection(c,m,93,[74,84])).http,200);assert.equal((await resolve(c,m)).packStatus,'WAITING_FOR_RESPONSES');
+  delete process.env.WV_PACK_PRIVATE_RESELECT_QA;c=await restart();assert.equal((await inspect(c,m)).state.qaPackPrivacyPolicy,'FULL50-CLARIFY-47-A');assert.equal((await view(c,m,m.roles[93])).bbPack.pendingParticipantCount,undefined);
+  const key=randomUUID();assert.equal((await selection(c,m,48,[84,74],key)).http,200);assert.equal((await selection(c,m,48,[74,84],key,0)).pack.duplicate,true);
+  assert.equal((await resolve(c,m)).phase,'GAME_COMPLETED');const a=await inspect(c,m);assert.equal(a.state.qaPack.result.kind,'UNANIMOUS');assert.equal(a.state.qaPack.result.candidateAttacks.length,2);assert.equal(a.state.qaPack.privacyPolicy,'FULL50-CLARIFY-47-A');assert.deepEqual(a.state.winnerIds.sort(),[m.roles[48].profile.id,m.roles[93].profile.id].sort());await replay(c,m);
+ });}finally{if(old===undefined)delete process.env.WV_PACK_PRIVATE_RESELECT_QA;else process.env.WV_PACK_PRIVATE_RESELECT_QA=old;}
+});

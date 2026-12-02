@@ -1,3 +1,4 @@
+import {advanceConfirmedNight,confirmRemainingNight} from './normal-night-confirmation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -34,7 +35,7 @@ test('S26 normal mirror: private reflection, guard, second scan, both victory ro
  for(const u of users){const v=await view(u);assert.equal(v.mode,'NORMAL_GAMEPLAY');assert.equal(v.ruleVersion,'wolvesville-official-v1.3.3');assert.equal(v.players.filter(p=>p.self).length,1);byRole[v.players.find(p=>p.self).self.currentCharacterId]=u;}
  await Promise.all(sockets.map(s=>s.subscribe(game.gameId)));const [w,a,g,m]=[35,25,31,74].map(i=>byRole[i]);assert(w&&a&&g&&m);
  const act=async(u,skill,t)=>{const c=command(skill,[id(t)]);ok(await post('actions',c,u));assert.equal(ok(await post('actions',c,u)).action.duplicate,true);};
- const advance=async()=>ok(await post('advance-night',{expectedRevision:(await view(host)).revision}));const day=async(target,voter)=>{ok(await post('voting-open'));if(target)ok(await post('votes',ballot(id(target)),voter));ok(await post('voting-close'));};
+ const advance=()=>advanceConfirmedNight(users,view,post,host);const day=async(target,voter)=>{ok(await post('voting-open'));if(target)ok(await post('votes',ballot(id(target)),voter));ok(await post('voting-close'));};
  const events=async u=>ok(await h.api('GET',path+'/events',undefined,u)).events;const aura=async()=> (await events(a)).filter(e=>e.eventType==='SEER_AURA_OBSERVED').at(-1)?.payload.verdict;
  assert.notEqual((await post('actions',command('official.35.pack-bite',[id(g),id(m)]),w)).status,200);assert.notEqual((await post('actions',command('official.35.pack-bite',[id(g)]),a)).status,200);if(side==='wolf')await act(a,'official.25.inspect-role',w);await act(m,'official.74.inspect-role',w);await act(g,'official.31.guard',a);await act(w,'official.35.pack-bite',m);await advance();assert.equal((await view(host)).phase,'DAY_DISCUSS');assert((await events(m)).some(e=>e.eventType==='ROLE_OBSERVED'&&e.payload.characterId===35));assert(!(await events(w)).some(e=>e.eventType==='ROLE_OBSERVED'));if(side==='wolf')assert.equal(await aura(),'Ác');for(const u of users){assert(!JSON.stringify(await view(u)).includes('S26_MIRROR_'));assert(!JSON.stringify(await events(u)).includes('S26_MIRROR_'));}await day();
  if(side==='village'){

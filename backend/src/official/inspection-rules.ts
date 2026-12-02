@@ -1,7 +1,9 @@
+import {nightmareNormalDomain,numbNormalDomain} from './peace-normal.js';
+import {defenseDevelopmentDomain} from './defense-development.js';
 import {groupedNight} from '../experimental/owner-bb-v2/night-action-group.js';
 import {life02Domain,isCupidVillager,composedLife02} from './life02.js';
 import {cultDeck} from './cult-recruitment.js';
-import {reflectedAura} from './mirror-investigation.js';
+import {reflectedAura,mirrorDeck} from './mirror-investigation.js';
 import {isMixedExileDeck} from './final-pack.js';
 import {engineerDeckIds,engineerDeck,engineerDistorts,engineerFalseRole,invertEngineerAura} from './engineer-trap.js';
 import {isModernRuleVersion} from '../../../shared/contracts/index.js';
@@ -80,7 +82,7 @@ export function registerOfficialInspection(registry:RuleRegistry):RuleRegistry {
     if(!target)throw new KernelError('TARGET_INVALID','Target missing during inspection');
     // This guard checks real domain data. Not supplied by client.
     if(target.life!=='ALIVE'&&target.life!=='PROLONGED')throw new KernelError('RULE_UNRESOLVED','Inspection requires live target in the approved restricted pack');
-    if(!life02Domain(state)&&!cultDeck(state)&&!isApprovedInspectionDeck(state.participants.map(p=>p.initialCharacterId))&&!(state.qaProfile==='owner-bb-live-trap-qa-v1'&&engineerDeck(state))&&!isMixedExileDeck(state))
+    if(!numbNormalDomain(state)&&!nightmareNormalDomain(state)&&!defenseDevelopmentDomain(state)&&!life02Domain(state)&&!cultDeck(state)&&!mirrorDeck(state)&&!isApprovedInspectionDeck(state.participants.map(p=>p.initialCharacterId))&&!(state.qaProfile==='owner-bb-live-trap-qa-v1'&&engineerDeck(state))&&!isMixedExileDeck(state))
      throw new KernelError('RULE_UNRESOLVED','Inspection adapter is restricted to the 25/74 pair or 20/25/74 closed deck');
     // Inspection is read-only. Same-level ordering cannot change final information.
     const distorted=engineerDistorts(state,action.playerId);
