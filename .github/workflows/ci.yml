@@ -49,16 +49,16 @@ jobs:
         run: |
           python -m pip install -r tests/requirements-browser.txt
           python -m playwright install --with-deps chromium
-      - name: All eight candidate browser journeys with 24 Normal decks enabled
+      - name: All thirteen release browser journeys with 29 Normal decks enabled
         run: |
-          for case in peace poison observers nightmare jail jail-observers guard-nightmare snow-nightmare; do
+          for case in peace poison observers nightmare jail jail-observers guard-nightmare snow-nightmare maintenance numb numb-maintenance guard-numb snow-numb; do
             python scripts/run-core01r-browser.py "$case" --release-batch || exit 1
           done
-      - name: CORE-01AH Normal release batch (PostgreSQL and SQLite mandatory)
+      - name: CORE-01AL Normal release batch (PostgreSQL and SQLite mandatory)
         run: node scripts/normal-release-01ah.mjs
       - name: Publish gated Normal release configuration (no deployment)
         uses: actions/upload-artifact@v4
         with:
-          name: normal-release-01ah-${{ github.sha }}
+          name: normal-release-01al-${{ github.sha }}
           path: release-output/CORE-01AH/
           if-no-files-found: error

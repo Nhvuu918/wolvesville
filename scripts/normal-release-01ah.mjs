@@ -13,6 +13,11 @@ const approvedScope=Object.freeze({
  'WV-NORMAL-JAIL-OBSERVERS-01':[8,24,25,74],
  'WV-NORMAL-GUARD-NIGHTMARE-01':[25,31,74,76],
  'WV-NORMAL-SNOW-NIGHTMARE-01':[9,25,74,76],
+ 'WV-NORMAL-MAINTENANCE-NIGHTMARE-01':[11,25,76],
+ 'WV-NORMAL-NUMB-OBSERVERS-01':[25,50,74],
+ 'WV-NORMAL-NUMB-MAINTENANCE-01':[11,25,50,74],
+ 'WV-NORMAL-GUARD-NUMB-01':[25,31,50,74],
+ 'WV-NORMAL-SNOW-NUMB-01':[9,25,50,74],
 });
 const approvedVersions=Object.keys(approvedScope);
 const out=resolve('release-output/CORE-01AH');
@@ -27,13 +32,13 @@ const db=process.env.DATABASE_URL;
 if(!db)fail('PostgreSQL mandatory; DATABASE_URL absent. No activation config emitted.');
 let url;try{url=new URL(db);}catch{fail('Invalid disposable PostgreSQL URL.');}
 if(!['postgres:','postgresql:'].includes(url.protocol)||!['127.0.0.1','localhost'].includes(url.hostname)||url.username!=='wolvesville'||url.pathname!=='/wolvesville')fail('Expected the isolated CI PostgreSQL service; refusing other database targets.');
-if(!parseNativeReleaseConfig(approvedVersions.join(','))||approvedVersions.length!==8||Object.keys(NATIVE_RELEASE_CANDIDATES).length!==8||approvedVersions.some(v=>JSON.stringify(NATIVE_RELEASE_CANDIDATES[v])!==JSON.stringify(approvedScope[v])))fail('Approved exact release scope has drifted.');
+if(!parseNativeReleaseConfig(approvedVersions.join(','))||approvedVersions.length!==13||Object.keys(NATIVE_RELEASE_CANDIDATES).length!==13||approvedVersions.some(v=>JSON.stringify(NATIVE_RELEASE_CANDIDATES[v])!==JSON.stringify(approvedScope[v])))fail('Approved exact release scope has drifted.');
 const env={...process.env,WV_REQUIRE_POSTGRES:'1'};
 for(const key of ['NODE_ENV','WV_ARCHIVED_RULE_REGRESSION','WV_APPROVED_NORMAL_RELEASES','WV_NATIVE_DEV_NORMAL','WV_LIFE_MODULES_DEV_NORMAL','WV_MIRROR_DEV_NORMAL','WV_DEFENSE_DEV_NORMAL'])delete env[key];
-const result=spawnSync(process.execPath,['--test','--test-name-pattern=CORE01S PostgreSQL|CORE01U SQLite release matrix|CORE01S exact|CORE01U release acceptance registry','tests/wv-core01m-native.test.mjs'],{env,encoding:'utf8',timeout:240000,maxBuffer:16*1024*1024});
+const result=spawnSync(process.execPath,['--test','--test-name-pattern=CORE01S PostgreSQL|CORE01U SQLite release matrix|CORE01S exact|CORE01U release acceptance registry','tests/wv-core01m-native.test.mjs'],{env,encoding:'utf8',timeout:540000,maxBuffer:16*1024*1024});
 const log=(result.stdout??'')+(result.stderr??'');writeFileSync(resolve(out,'release-gate.log'),log);
 // Require exact executed test count; a skip, no match, crash or timeout cannot emit a config.
 if(result.error||result.status!==0||!/^# tests 4$/m.test(log)||!/^# pass 4$/m.test(log)||!/^# fail 0$/m.test(log)||!/^# skipped 0$/m.test(log))fail('Release gates not all PASS; inspect release-gate.log. No activation config emitted.');
-writeFileSync(envFile+'.tmp',`# CORE-01AH: exact eight version scope; do not enable DEV flags.\n# CI commit: ${process.env.GITHUB_SHA??'unknown'}\nWV_APPROVED_NORMAL_RELEASES=${approvedVersions.join(',')}\n`);
+writeFileSync(envFile+'.tmp',`# CORE-01AL: exact thirteen version scope; do not enable DEV flags.\n# CI commit: ${process.env.GITHUB_SHA??'unknown'}\nWV_APPROVED_NORMAL_RELEASES=${approvedVersions.join(',')}\n`);
 renameSync(envFile+'.tmp',envFile);
-console.log('Release configuration generated for 24 Normal decks; not deployed.');
+console.log('Release configuration generated for 29 Normal decks; not deployed.');

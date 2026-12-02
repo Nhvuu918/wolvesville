@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 import browser_e2e as be
 
 def run(case):
- expected={'peace':[25,28,79],'maintenance':[11,25,76],'observers':[25,74,79],'poison':[16,25,76],'nightmare':[25,74,76],'guard-nightmare':[25,31,74,76],'snow-nightmare':[9,25,74,76],'numb':[25,50,74],'numb-maintenance':[11,25,50,74],'jail':[8,24,25],'jail-skip':[8,24,25],'jail-observers':[8,24,25,74]}[case]
+ expected={'peace':[25,28,79],'maintenance':[11,25,76],'observers':[25,74,79],'poison':[16,25,76],'nightmare':[25,74,76],'guard-nightmare':[25,31,74,76],'snow-nightmare':[9,25,74,76],'numb':[25,50,74],'numb-maintenance':[11,25,50,74],'guard-numb':[25,31,50,74],'snow-numb':[9,25,50,74],'jail':[8,24,25],'jail-skip':[8,24,25],'jail-observers':[8,24,25,74]}[case]
  release=os.environ.get('WV_E2E_RELEASE_VERSION')
  deck='normal-release:'+release if release else 'dev-native:'+','.join(map(str,expected))
  h=requests.get(be.BASE+'/health',timeout=5).json()
@@ -12,10 +12,10 @@ def run(case):
  assert any(d['key']==deck and (d.get('releaseVersion')==release and not d.get('developmentScope') if release else d.get('developmentScope')) for d in h['normalDecks'])
  if release:
   batch=os.environ.get('WV_E2E_RELEASE_BATCH')=='1'
-  assert not h['demoAuthEnabled'] and len(h['normalDecks'])==(24 if batch else 17) and not any(d.get('developmentScope') for d in h['normalDecks'])
+  assert not h['demoAuthEnabled'] and len(h['normalDecks'])==(29 if batch else 17) and not any(d.get('developmentScope') for d in h['normalDecks'])
   assert len({tuple(sorted(d['characterIds'])) for d in h['normalDecks']})==len(h['normalDecks'])
   if batch:
-   expected_releases={'WV-NORMAL-PEACE-JESTER-01':(25,28,79),'WV-NORMAL-FORBIDDEN-NIGHTMARE-01':(16,25,76),'WV-NORMAL-PEACE-OBSERVERS-01':(25,74,79),'WV-NORMAL-NIGHTMARE-OBSERVERS-01':(25,74,76),'WV-NORMAL-JAIL-KNIGHT-01':(8,24,25),'WV-NORMAL-JAIL-OBSERVERS-01':(8,24,25,74),'WV-NORMAL-GUARD-NIGHTMARE-01':(25,31,74,76),'WV-NORMAL-SNOW-NIGHTMARE-01':(9,25,74,76)}
+   expected_releases={'WV-NORMAL-PEACE-JESTER-01':(25,28,79),'WV-NORMAL-FORBIDDEN-NIGHTMARE-01':(16,25,76),'WV-NORMAL-PEACE-OBSERVERS-01':(25,74,79),'WV-NORMAL-NIGHTMARE-OBSERVERS-01':(25,74,76),'WV-NORMAL-JAIL-KNIGHT-01':(8,24,25),'WV-NORMAL-JAIL-OBSERVERS-01':(8,24,25,74),'WV-NORMAL-GUARD-NIGHTMARE-01':(25,31,74,76),'WV-NORMAL-SNOW-NIGHTMARE-01':(9,25,74,76),'WV-NORMAL-MAINTENANCE-NIGHTMARE-01':(11,25,76),'WV-NORMAL-NUMB-OBSERVERS-01':(25,50,74),'WV-NORMAL-NUMB-MAINTENANCE-01':(11,25,50,74),'WV-NORMAL-GUARD-NUMB-01':(25,31,50,74),'WV-NORMAL-SNOW-NUMB-01':(9,25,50,74)}
    assert {d['releaseVersion']:tuple(sorted(d['characterIds'])) for d in h['normalDecks'] if d.get('releaseVersion')}==expected_releases
 
  with sync_playwright() as pw:
@@ -89,6 +89,18 @@ def run(case):
     roles[74].wait_for_function('WolvesLive.events.some(e=>e.eventType==="SKILL_LOCK_NOTICE")');assert not roles[74].evaluate('WolvesLive.events.some(e=>e.eventType==="ROLE_OBSERVED")');assert not roles[74].evaluate('WolvesLive.game.chat.canSend')
     open_vote();close_vote();phase('NIGHT_COLLECT');assert roles[50].evaluate('!WolvesLive.game.capabilities.find(x=>x.skillId==="official.50.numb").available && WolvesLive.game.capabilities.find(x=>x.skillId==="official.50.pack-bite").available')
     advance();open_vote();ballot(74,50);close_vote();winners=[25,74]
+   elif case in ('guard-numb','snow-numb'):
+    provider=31 if case=='guard-numb' else 9
+    protection='official.31.guard' if provider==31 else 'official.9.snow-protection'
+    action(provider,25,protection);action(50,provider,'official.50.numb');action(50,25,'official.50.pack-bite');advance()
+    assert roles[25].evaluate('WolvesLive.game.players.find(x=>x.self).self.life==="DEAD_FINAL"')
+    roles[provider].wait_for_function('WolvesLive.events.some(e=>e.eventType==="SKILL_LOCK_NOTICE")')
+    assert not roles[provider].evaluate('WolvesLive.game.chat.canSend')
+    open_vote();close_vote();phase('NIGHT_COLLECT')
+    assert roles[50].evaluate('!WolvesLive.game.capabilities.find(x=>x.skillId==="official.50.numb").available && WolvesLive.game.capabilities.find(x=>x.skillId==="official.50.pack-bite").available')
+    action(provider,74,protection);action(50,74,'official.50.pack-bite');advance()
+    assert roles[74].evaluate('WolvesLive.game.players.find(x=>x.self).self.life==="ALIVE"')
+    open_vote();ballot(74,50);close_vote();winners=[25,provider,74]
    elif case=='numb-maintenance':
     action(25,50,'official.25.inspect-role');action(50,25,'official.50.numb');action(11,25,'official.11.maintenance');advance()
     roles[25].wait_for_function('WolvesLive.events.some(e=>e.eventType==="SEER_AURA_OBSERVED")');assert not roles[25].evaluate('WolvesLive.events.some(e=>e.eventType==="SKILL_LOCK_NOTICE")');assert roles[25].evaluate('WolvesLive.game.chat.canSend')
