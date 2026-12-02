@@ -1,0 +1,33 @@
+name: CORE-01AM isolated DEV browser evidence
+on:
+  pull_request:
+    paths:
+      - 'tests/browser_core01am_dev_e2e.py'
+      - 'scripts/run-core01am-dev-browser.py'
+      - '.github/workflows/core01am-dev.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci --include=dev --include=optional; else npm install --include=dev --include=optional; fi
+      - run: npm run verify:source
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r tests/requirements-browser.txt
+          python -m playwright install --with-deps chromium
+      - name: Eighteen DEV journeys including alternate Jester outcomes (fresh local SQLite each)
+        run: |
+          for case in jester-role jester-snow jester-snow-role jester-dual jester-snow-dual jester-aura jester-snow-aura flag-aura flag-dual stone-jester swap-jester jester-role-night-death jester-snow-night-death jester-snow-role-night-death jester-dual-night-death jester-snow-dual-night-death jester-aura-night-death jester-snow-aura-night-death; do
+            python scripts/run-core01am-dev-browser.py "$case" || exit 1
+          done
