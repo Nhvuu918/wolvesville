@@ -3,6 +3,7 @@ import os,subprocess,tempfile,time,socket,requests,sys
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parents[1])
 CASES=["jester-role","jester-snow","jester-snow-role","jester-dual","jester-snow-dual","jester-aura","jester-snow-aura","flag-aura","flag-dual","stone-jester","swap-jester"]
+CASES += ["jester-role-night-death","jester-snow-night-death","jester-snow-role-night-death","jester-dual-night-death","jester-snow-dual-night-death","jester-aura-night-death","jester-snow-aura-night-death"]
 if len(sys.argv)!=2 or sys.argv[1] not in CASES:raise SystemExit("Choose an exact CORE-01AM DEV case")
 with tempfile.TemporaryDirectory() as d:
  with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
