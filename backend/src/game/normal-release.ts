@@ -10,6 +10,12 @@ export const NATIVE_RELEASE_CANDIDATES={
  'WV-NORMAL-JAIL-OBSERVERS-01':[8,24,25,74],
  'WV-NORMAL-GUARD-NIGHTMARE-01':[25,31,74,76],
  'WV-NORMAL-SNOW-NIGHTMARE-01':[9,25,74,76],
+ // CORE-01AL exact candidates; still disabled until separate release approval.
+ 'WV-NORMAL-MAINTENANCE-NIGHTMARE-01':[11,25,76],
+ 'WV-NORMAL-NUMB-OBSERVERS-01':[25,50,74],
+ 'WV-NORMAL-NUMB-MAINTENANCE-01':[11,25,50,74],
+ 'WV-NORMAL-GUARD-NUMB-01':[25,31,50,74],
+ 'WV-NORMAL-SNOW-NUMB-01':[9,25,50,74],
 } as const;
 export type NativeReleaseVersion=keyof typeof NATIVE_RELEASE_CANDIDATES;
 const canonical=(ids:readonly number[])=>[...ids].sort((a,b)=>a-b).join(',');
