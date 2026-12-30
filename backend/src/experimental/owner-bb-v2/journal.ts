@@ -8,7 +8,7 @@ import {canonical,clone,hash} from '../../common/canonical.js';
 import type {GameState,GameAction} from '../../../../shared/contracts/index.js';
 import {openPack,submitPack,lockPack,ownPack,PROFILE,type PackContext,type PackCommand,type PackState} from './pack.js';
 import {openTraps,placeTrap,type TrapState,type Resolution} from './trap.js';
-import {commitCandidatePack,commitCandidateTrapGroup,type CandidateCommit} from './runtime.js';
+import {commitAstronomerNight,commitCandidatePack,commitCandidateTrapGroup,type CandidateCommit} from './runtime.js';
 import {resolveCandidateTrapNight} from './trap-night.js';
 import type {StoredAction} from '../../persistence/sqlite.js';
 import type {DeathProofEvent} from '../../official/stable-death-proof.js';
@@ -19,6 +19,7 @@ export type Command=
  |{kind:'TRAP_OPEN';state:GameState}
  |{kind:'TRAP_PLACE';state:GameState;action:GameAction;acceptedWhileAlive?:boolean}
  |{kind:'TRAP_GROUP_COMMIT';state:GameState;groupId:string;items:Resolution[];history:DeathProofEvent[]}
+ |{kind:'PACK_ASTRONOMER_COMMIT';state:GameState;queued:StoredAction[];history:DeathProofEvent[]}
  |{kind:'PACK_COMMIT';state:GameState;history:DeathProofEvent[]}
  |{kind:'TRAP_NIGHT_COMMIT';state:GameState;queued:StoredAction[];history:DeathProofEvent[]};
 type Aggregate={kind:'PACK';state:PackState;commit?:CandidateCommit}|{kind:'TRAP';state:TrapState;commit?:CandidateCommit};
@@ -30,7 +31,12 @@ function reduce(current:Aggregate|undefined,c:Command):Reduced{
  if(c.kind==='PACK_SUBMIT'){check(current?.kind==='PACK','WRONG_STREAM');const r=submitPack(current.state,c.context,c.actorId,c.command);return {aggregate:{kind:'PACK',state:r.state},outcome:{duplicate:r.duplicate,revision:r.state.revision}};}
  if(c.kind==='PACK_LOCK'){check(current?.kind==='PACK','WRONG_STREAM');const state=lockPack(current.state,c.context,c.expectedRevision);return {aggregate:{kind:'PACK',state},outcome:state.result};}
  if(c.kind==='TRAP_PLACE'){check(current?.kind==='TRAP','WRONG_STREAM');const state=placeTrap(current.state,c.state,c.action,c.acceptedWhileAlive);return {aggregate:{kind:'TRAP',state},outcome:null};}
- if(c.kind==='PACK_COMMIT'){check(current?.kind==='PACK','WRONG_STREAM');check(!current.commit,'PACK_ALREADY_COMMITTED');const commit=commitCandidatePack(current.state,c.state,c.history);return {aggregate:{...current,commit},outcome:commit};}
+ if(c.kind==='PACK_COMMIT'||c.kind==='PACK_ASTRONOMER_COMMIT'){
+  check(current?.kind==='PACK','WRONG_STREAM');check(!current.commit,'PACK_ALREADY_COMMITTED');
+  const commit=c.kind==='PACK_COMMIT'?commitCandidatePack(current.state,c.state,c.history):
+    commitAstronomerNight(current.state,c.state,c.queued,c.history);
+  return {aggregate:{...current,commit},outcome:commit};
+ }
  if(c.kind==='TRAP_NIGHT_COMMIT'){check(!current,'TRAP_NIGHT_ALREADY_OPEN');const r=resolveCandidateTrapNight(c.state,c.queued,c.history);return {aggregate:{kind:'TRAP',state:r.trap,commit:r.commit},outcome:r.commit};}
  if(c.kind==='TRAP_GROUP_COMMIT'){check(current?.kind==='TRAP','WRONG_STREAM');check(c.items.length>0&&canonical(c.items[0]!.state)===canonical(c.state),'GROUP_STATE_MISMATCH');const r=commitCandidateTrapGroup(current.state,c.groupId,c.items,c.history);return {aggregate:r.pending||r.duplicate?current:{kind:'TRAP',state:r.trap,commit:r.commit??undefined},outcome:{outcomes:r.outcomes,commit:r.commit,pending:r.pending,duplicate:r.duplicate}};}
  throw Error('UNKNOWN_COMMAND');
