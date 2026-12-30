@@ -1,7 +1,7 @@
 import {upgradeInspectionQA,UPGRADE_PROOF_SKILL} from '../official/upgrade-inspection-window.js';
 import type {EngineService} from '../engine/service.js';
 import type {SqliteRepository} from '../persistence/sqlite.js';
-import {jailPrivacyScope,jailNormalDomain} from '../official/jail-chat.js';
+import {jailNormalDomain} from '../official/jail-chat.js';
 import {activeNativeRelease,nativeReleaseKey} from './normal-release.js';
 import {peaceNormalDomain} from '../official/peace-normal.js';
 import {PEACE_SKILL} from '../official/peace-rules.js';
@@ -13,11 +13,9 @@ import {publicVoting,phaseTiming,ownVoteJournal,moderatorProgress,journalSummari
 import {lifecycleComposition,lifeDevelopmentEnabled,lifeDevelopmentComposition,lifeDevelopmentKey} from '../official/lifecycle-composition.js';
 import {full50CandidateEnabled} from '../official/life02.js';
 import {life02Ids,life02Enabled,life02Domain,life02NameOverride} from '../official/life02.js';
-import {cultDeckIds,cultEnabled,cultDeck} from '../official/cult-recruitment.js';
-import {ownerDc} from '../experimental/owner-dc-policy.js';
-import {soulDeck} from '../official/soul-shooter.js';
+import {cultDeckIds,cultEnabled} from '../official/cult-recruitment.js';
 import {publicChatView,requestedChatChannel} from '../official/public-chat-access.js';
-import {mixedPackPrivacyScope,projectEvents,canReadEvent} from '../engine/visibility.js';
+import {usesViewerLedger,projectEvents,canReadEvent} from '../engine/visibility.js';
 import {isMixedExileDeck} from '../official/final-pack.js';
 import {groupedNight} from '../experimental/owner-bb-v2/night-action-group.js';
 import {liveWitchDomain} from '../experimental/owner-bb-v2/live-witch-domain.js';
@@ -278,7 +276,7 @@ export class GameCoordinator {
    },current.rulePack===OFFICIAL_TEST_PACK);
    // Normal and mixed QA coordinators are players, not privileged auditors.
    // Do not disclose other players' private action/RNG counts in a receipt.
-   const outcome=(normalAdvance||!!k.state.qaUpgradeInspectionPolicy||jailPrivacyScope(k.state)||mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?('packStatus' in k.value?{packStatus:k.value.packStatus}:{}):k.value;
+   const outcome=(normalAdvance||usesViewerLedger(k.state))?('packStatus' in k.value?{packStatus:k.value.packStatus}:{}):k.value;
    return {...k,result:{...outcome,revision:k.state.revision,phase:k.state.phase,verified:k.replay.verified}};
   });
   return {gameId,...applied.result};
@@ -395,6 +393,13 @@ export class GameCoordinator {
   });
   const seedValid=createHash('sha256').update(k.state.seed).digest('hex')===game.seedCommitment;
   if(!assignmentValid||!seedValid)throw new KernelError('REPLAY_CORRUPTED','Role assignment RNG audit failed');
-  return {gameId,...(k.state.qaProfile?{qaProfile:k.state.qaProfile,ruleVersion:k.state.ruleVersion}:{}),verified:k.value.verified&&assignmentValid&&seedValid,roleAssignmentsVerified:assignmentValid,...((!!k.state.qaUpgradeInspectionPolicy||jailPrivacyScope(k.state)||mixedPackPrivacyScope(k.state)||soulDeck(k.state)||ownerDc(k.state)||cultDeck(k.state)||life02Domain(k.state))?{events:projectEvents(k.state,k.events,{viewerId:playerId}).length,eventCountScope:'AUTHORIZED_VIEW'}:{events:k.value.events-k.events.filter(e=>e.eventType==='GAME_GROUP_CHAT'&&!e.audience?.includes(playerId)).length,draws:k.value.draws,revision:k.value.state.revision}),assignmentDraws:assignments.length,...(game.mode==='NORMAL_GAMEPLAY'?{coordinationHistory:await this.store.coordinationHistory?.(gameId)??[]}: {})};
+  const counts=usesViewerLedger(k.state)
+   ? {events:projectEvents(k.state,k.events,{viewerId:playerId}).length,eventCountScope:'AUTHORIZED_VIEW'}
+   : {events:k.value.events-k.events.filter(e=>e.eventType==='GAME_GROUP_CHAT'&&!e.audience?.includes(playerId)).length,
+      draws:k.value.draws,revision:k.value.state.revision};
+  return {gameId,...(k.state.qaProfile?{qaProfile:k.state.qaProfile,ruleVersion:k.state.ruleVersion}:{}),
+   verified:k.value.verified&&assignmentValid&&seedValid,roleAssignmentsVerified:assignmentValid,
+   ...counts,assignmentDraws:assignments.length,
+   ...(game.mode==='NORMAL_GAMEPLAY'?{coordinationHistory:await this.store.coordinationHistory?.(gameId)??[]}: {})};
  }
 }

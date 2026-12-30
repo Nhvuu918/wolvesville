@@ -1,3 +1,4 @@
+import {NATIVE_DEV_SCOPE} from '../official/native-development.js';
 import {jailPrivacyScope} from '../official/jail-chat.js';
 import {developmentMatchScope} from '../game/normal-release.js';
 import {life02Domain,life02NameOverride} from '../official/life02.js';
@@ -12,6 +13,15 @@ import {participant} from './state.js';
 /** Scope by immutable initial roster, not a secret current faction. */
 export function mixedPackPrivacyScope(state:GameState):boolean {
  return state.qaProfile==='owner-bb-live-pack-qa-v1'&&mixedExileIds(state.participants.map(p=>p.initialCharacterId));
+}
+/** Keep event ordinals, replay totals and coordinator receipts on one ACL.
+ * Both gated releases and DEV games persist the native scope in the archive.
+ * Looking up a live admission flag here could change ordinals after restart. */
+export function usesViewerLedger(state:GameState):boolean {
+  return state.nativeDevelopmentScope===NATIVE_DEV_SCOPE ||
+    !!state.qaUpgradeInspectionPolicy || !!state.defenseDevelopmentScope ||
+    jailPrivacyScope(state) || mixedPackPrivacyScope(state) || soulDeck(state) ||
+    ownerDc(state) || cultDeck(state) || life02Domain(state);
 }
 export type ViewContext={viewerId:string;admin?:boolean;postgame?:boolean};
 export function canReadEvent(state:GameState,e:EngineEvent,ctx:ViewContext):boolean {
@@ -46,7 +56,7 @@ export function projectState(state:GameState,viewerId:string):Record<string,unkn
 // Even events marked public must carry a minimal, author-approved projection payload.
 export function projectEvents(state:GameState,events:EngineEvent[],ctx:ViewContext):Array<Record<string,unknown>>{
   participant(state,ctx.viewerId);
-  const redactLedgerPosition=(!!state.qaUpgradeInspectionPolicy||!!state.defenseDevelopmentScope||jailPrivacyScope(state)||mixedPackPrivacyScope(state)||soulDeck(state)||ownerDc(state)||cultDeck(state)||life02Domain(state))&&!ctx.admin;
+  const redactLedgerPosition=!ctx.admin && usesViewerLedger(state);
   // The append-only ledger retains real positions. A player gets a stable
   // viewer-local ordinal over the authorized stream (frozen event audiences).
   // A group chat event does not advance gameplay revision. Remove unauthorized

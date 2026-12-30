@@ -168,6 +168,7 @@ for(const roles of [[8,25,27,64,74],[8,9,25,27,64],[8,25,27,31,64,74]])test('COR
  await c.advance();
  if(n||g){assert.equal((await self(c,a)).life,'ALIVE');await c.replay();await h.restart();await c.day();if(n){await c.act(k,'official.8.night-kill',[b]);await c.advance();assert.equal((await self(c,b)).life,'DEAD_FINAL');assert.equal((await self(c,a)).life,'ALIVE');await c.day();}await c.act(k,'official.8.night-kill',[a]);await c.advance();}
  assert.equal((await self(c,a)).life,'DEAD_FINAL');assert.equal((await self(c,b)).life,'DEAD_FINAL');assert.equal((await self(c,p)).roleNameOverride,'Dân thường');
+ assert.equal((await c.events(p)).filter(e=>e.eventType==='RC01_CUPID_VILLAGER').length,1);
  assert(!(await c.events(k)).some(e=>e.eventType==='RC01_CUPID_VILLAGER'||e.eventType==='RC01_CUPID_PARTNER'));
  await c.replay();await h.restart();assert.equal((await self(c,p)).roleNameOverride,'Dân thường');
 }));
@@ -218,4 +219,40 @@ for(const roles of [[8,25,29,74,97],[8,25,27,29,31,64,97]])test('CORE01L seed re
 for(const roles of [[8,25,29,51,64],[8,25,29,31,51,74]])test('CORE01L ferry rescue Normal '+roles.join(','),async()=>harness(async h=>{
  const c=await startNormal(h,roles),[k,a,w,f]=[8,25,29,51].map(r=>c.byRole[r]),b=c.byRole[64],g=c.byRole[31];const cap=async()=> (await c.view(f)).capabilities.find(x=>x.skillId==='official.51.ferry');
  if(b)await c.act(b,'official.64.pair',[a,f]);if(g)await c.act(g,'official.31.guard',[w]);await c.act(f,'official.51.ferry',[a]);await c.act(k,'official.8.night-kill',[a]);await c.advance();assert((await c.events(w)).some(e=>e.eventType==='S15_DEEP_WITCH_PRELIMINARY'&&e.payload.playerIds.includes(c.id(a))));await c.act(w,'official.29.rescue',[a]);await c.advance();assert.equal((await self(c,a)).life,'ALIVE');assert.equal((await cap()).remainingUses,2);await c.day();await c.act(f,'official.51.ferry',[a]);await c.act(k,'official.8.night-kill',[a]);await c.advance();await c.advance();assert.equal((await self(c,a)).life,'PROLONGED');assert.equal((await cap()).remainingUses,1);await h.restart();await c.day();assert.equal((await self(c,a)).life,'DEAD_FINAL');if(b)assert((await c.events(b)).some(e=>e.eventType==='S15_SCALE_BELL_OBSERVED'));await c.replay();
+}));
+
+test('CORE97 sleeping Cupid changes faction once after both partners die and wins after waking', () => harness(async h => {
+  const c = await startNormal(h, [8,25,27,64,97]);
+  const [knight, seer, cupid, bell, planter] = [8,25,27,64,97].map(id => c.byRole[id]);
+  const changes = async user => (await c.events(user)).filter(e => e.eventType === 'RC01_CUPID_VILLAGER');
+
+  // Reverse dependency order over HTTP. c.act also retries each command.
+  await c.act(knight, 'official.8.night-kill', [cupid]);
+  await c.act(planter, 'official.97.plant', [cupid]);
+  await c.act(cupid, 'official.27.pair', [seer, bell]);
+  await c.advance();
+  assert.equal((await self(c, cupid)).life, 'HIBERNATING');
+  assert.equal((await changes(cupid)).length, 0);
+  await c.day(seer, planter);
+
+  for (const partner of [seer, bell]) assert.equal((await self(c, partner)).life, 'DEAD_FINAL');
+  const sleeping = await self(c, cupid);
+  assert.equal(sleeping.life, 'HIBERNATING');
+  assert.equal(sleeping.currentFaction, 'dan');
+  assert.equal(sleeping.roleNameOverride, 'Dân thường');
+  assert.equal((await c.view(cupid)).chat.canSend, false);
+  assert.equal((await c.view(cupid)).nightConfirmation.canConfirm, false);
+  assert.equal((await changes(cupid)).length, 1);
+  for (const other of [knight, seer, bell, planter]) assert.equal((await changes(other)).length, 0);
+  await h.restart();
+  await c.replay();
+  await c.advance();
+  assert.equal((await self(c, cupid)).life, 'ALIVE');
+  assert.equal((await c.events(planter)).filter(e => e.eventType === 'PLAYER_REVIVED' && e.payload.playerId === c.id(cupid)).length, 1);
+  await c.day(knight, planter);
+  const result = await c.view(cupid);
+  assert.equal(result.completed, true);
+  assert.deepEqual(new Set(result.winnerIds), new Set([c.id(cupid), c.id(planter)]));
+  assert.equal((await changes(cupid)).length, 1);
+  await c.replay();
 }));
