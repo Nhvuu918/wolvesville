@@ -674,21 +674,23 @@ function renderPreviewStrip(state) {
 
 function renderEndgame(state, sc) {
   const out = sc.officialOutcome;
-  return `
-    <div class="view-endgame">
+  const renderEndgameTopbar = () => `
       <header class="wv-topbar">
         <div class="topbar-left">
-          <button type="button" class="btn btn-subtle" data-action="go-lobby" aria-label="Quay về sảnh">
-            ${icons.arrowLeft()} <span class="hide-sm">Sảnh chờ</span>
+          <button type="button" class="btn-icon" data-action="go-lobby" aria-label="Quay về sảnh chờ" title="Về sảnh chờ">
+            ${icons.arrowLeft()}
           </button>
-          <span class="pill pill-brass">Kết thúc · ${escapeHtml(out.outcome)}</span>
+          <span class="pill pill-brass" style="min-width:0;overflow:hidden;text-overflow:ellipsis"><span class="hide-sm">Kết thúc · </span>${escapeHtml(out.outcome)}</span>
         </div>
         <div class="topbar-right">
           <button type="button" class="btn btn-ghost" data-action="set-scenario" data-scenario="night-select">
-            Xem lại sân khấu
+            <span class="hide-sm">Xem lại </span>Sân khấu
           </button>
         </div>
-      </header>
+      </header>`;
+  return `
+    <div class="view-endgame">
+      ${renderEndgameTopbar()}
       ${renderPreviewStrip(state)}
       <main id="mainContent" class="endgame-stage" tabindex="-1">
         <article class="endgame-card">

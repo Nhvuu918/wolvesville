@@ -166,8 +166,8 @@ def main():
                   if (st.display === 'none' || st.visibility === 'hidden') continue;
                   const r = el.getBoundingClientRect();
                   if (r.width === 0 || r.height === 0) continue;
-                  if (r.height < 43.5) {
-                    smallBtns.push({ text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 32), h: Math.round(r.height) });
+                  if (r.height < 43.5 || r.width < 32) {
+                    smallBtns.push({ text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 32), w: Math.round(r.width), h: Math.round(r.height) });
                   }
                 }
               }

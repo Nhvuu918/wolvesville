@@ -45,7 +45,10 @@
 - **NOT RUN**: Kiểm tra thủ công `Ctrl + Plus` native 200% zoom trên trình duyệt thật (đã thay thế tự động bằng reflow `720×450`).
 - **NOT RUN**: Kiểm thử tích hợp live backend, PostgreSQL, WebSocket, đa phiên tài khoản thật và rollback V1 (thuộc phạm vi `WV-UI-002` / Issue #10).
 
-- **GitHub CI tại `0137b87`**: `Wolvesville quality gates` (`backend`) → **PASS** (14m32s, run [52648556752](https://github.com/Nhvuu918/wolvesville/actions/runs/52648556752/job/162927844612)).
+- **GitHub CI tại `3c15687`**: `Wolvesville quality gates` (`backend`) → **PASS** (12m05s, run [52701364131](https://github.com/Nhvuu918/wolvesville/actions/runs/52701364131/job/163101310473)). *(CI trước đó tại `0137b87` cũng **PASS**, run [52648556752](https://github.com/Nhvuu918/wolvesville/actions/runs/52648556752/job/162927844612).)*
+- **Bản sửa lỗi khách quan cuối vòng polish**:
+  - `match-endgame-390.png`: nút quay lại góc trái bị flex nén nhỏ do dùng `.btn-subtle` thiếu `flex-shrink: 0` → đã đổi sang `.btn-icon` (`flex-shrink: 0`, `>= 44×44px`), rút gọn nhãn phải trên mobile (`Sân khấu`) và thêm kiểm tra `width >= 32px` trong `tests/qa_verify.py` (**PASS**).
+- **WCAG Contrast**: `12/12` cặp màu token chính đạt **AA (`>= 4.5:1`)** và `9/12` đạt **AAA (`>= 7.0:1`)** (chi tiết trong `docs/VISUAL_REVIEW_AND_ART_BRIEF.md`).
 
 ## Hạn chế nhỏ còn lại (ghi nhận cho `WV-UI-002`)
 - Đang dùng system font tiếng Việt fallback để bảo đảm zero network request; khi tích hợp có thể tái dùng font tự host của app.

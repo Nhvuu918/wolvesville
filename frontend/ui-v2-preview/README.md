@@ -61,6 +61,7 @@ Mở `http://127.0.0.1:4173/`.
 
 ## Tài liệu kèm theo
 - [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) — Nguồn gốc và SHA-256 của 7 tranh minh họa nguyên bản.
+- [docs/VISUAL_REVIEW_AND_ART_BRIEF.md](docs/VISUAL_REVIEW_AND_ART_BRIEF.md) — Gói duyệt thẩm mỹ 8 màn hình đại diện, WCAG contrast, kế hoạch self-host font & pipeline art 94 vai còn lại.
 - [docs/QA_REPORT.md](docs/QA_REPORT.md) — Báo cáo kiểm thử hồi quy, kết quả tự động, CI run và mục `NOT RUN`.
 - [docs/WV_UI_002_INTEGRATION_PLAN.md](docs/WV_UI_002_INTEGRATION_PLAN.md) — Kiểm kê API/WS/projection, ma trận đa phiên, kịch bản reconnect/race condition và kế hoạch rollback cho `WV-UI-002` (Issue #10).
 - [tests/README.md](tests/README.md) — Hướng dẫn chạy lại `tests/qa_verify.py`.

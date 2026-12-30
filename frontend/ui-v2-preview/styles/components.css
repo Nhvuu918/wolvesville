@@ -70,6 +70,7 @@
 
 .btn-icon {
   position: relative;
+  flex-shrink: 0;
   min-width: var(--wv-tap-min);
   min-height: var(--wv-tap-min);
   padding: 0;
