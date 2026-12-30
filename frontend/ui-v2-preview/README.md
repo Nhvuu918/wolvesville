@@ -1,19 +1,28 @@
 # Wolvesville — Game UI V2 Prototype (`frontend/ui-v2-preview/`)
 
-Bản prototype độc lập thuộc nhiệm vụ **WV-UI-001** (Issue #7), đề xuất hướng thẩm mỹ **Dark Fantasy Việt Nam nguyên bản** cho Wolvesville theo `AGENTS.md` và `docs/coordination/DESIGN_SYSTEM.md`.
+Bản prototype độc lập thuộc nhiệm vụ **WV-UI-001 / WV-UI-001R** (Issue #7, Draft PR #9), đề xuất hướng thẩm mỹ **Dark Fantasy Việt Nam nguyên bản** theo `AGENTS.md` và `docs/coordination/DESIGN_SYSTEM.md`.
 
-> **Phạm vi cô lập tuyệt đối**: Toàn bộ tệp chỉ nằm trong `frontend/ui-v2-preview/`. Không sửa backend, game engine, hợp đồng API/WS, luật chơi, bộ 97 vai trò hay giao diện production hiện tại (`frontend/index.html`, `app.js`, `integration.js`, `style.css`, `immersive.css`, ...).
+> **Phạm vi cô lập tuyệt đối**: Toàn bộ tệp chỉ nằm trong `frontend/ui-v2-preview/`. Không sửa backend, game engine, hợp đồng API/WS, luật chơi, bộ 97 vai trò hay giao diện production hiện tại. Các thẻ phòng/deck trong sảnh đều là **fixture minh họa** — không hàm ý mở khóa hay thay đổi admission thật.
 
-## Điểm cải tiến nổi bật so với giao diện V1
-1. **Scene-first thay cho dashboard phẳng**: Bầu không khí làng sương mù chuyển cảnh động giữa `council-night.jpg` (đêm trăng), `council-day.jpg` (bình minh xám-vàng), `victory-dawn.jpg` (thả đèn trời chiến thắng).
-2. **Sân hội đồng vòng tròn chiêm tinh (Desktop/Tablet)**: 8 ghế người chơi xếp quanh vòng tròn đồng cổ (`council-astrolabe`), ở giữa là huy hiệu pha/đồng hồ/hướng dẫn ngắn gọn; tự chuyển thành lưới 2 cột sắc nét trên mobile `390px`.
-3. **Loại bỏ hoàn toàn chồng lấp thông báo (Toast Avalanche)**: Chỉ hiển thị tối đa **1 thông báo dạng pill gọn nhẹ** ở vùng an toàn phía trên sân khấu, tự động gom nhóm thông báo trùng (`×3`) kèm hộp lịch sử thông báo (`🔔`), không bao giờ che nút hành động hay thanh điều hướng.
-4. **Thẻ vai trò dạng Tarot gọn gàng**: Trình bày tranh minh họa nguyên bản (*Người Rung Chuông*, *Tiên Tri*, *Sói Đạo Tặc*), trạng thái công khai và phần mô tả kỹ năng đóng/mở bằng `<details>`.
-5. **Tối ưu di động (`390px`) & khả năng tiếp cận**:
-   - Header 1 hàng duy nhất (không rớt 4 dòng như V1).
-   - Các vùng phụ (`Vai tôi`, `Trò chuyện`, `Nhật ký`, `Kịch bản`) thu gọn vào bottom sheet (`Escape` để đóng, khôi phục focus).
-   - Mục tiêu chạm `>= 44px`, vòng focus rõ nét bằng sắc đồng sáng, hỗ trợ phím mũi tên chuyển ghế, `prefers-reduced-motion` và nút tắt chuyển động thủ công.
-6. **Không phụ thuộc thư viện ngoài & Zero Network**: HTML/CSS/ES Modules thuần, kèm Content-Security-Policy nghiêm ngặt `connect-src 'none'` bảo đảm không thể gọi API hay WebSocket.
+## Đã hoàn tất các sửa đổi theo Master Review (`6553497908` / `WV-UI-001R`)
+1. **Cách ly tuyệt đối `PLAYER_PRIVATE` và `ROOM_PUBLIC`**:
+   - Tách riêng `state.publicJournal` (`ROOM_PUBLIC` chỉ gồm pha, tử vong, hồi sinh, kết quả biểu quyết) khỏi `state.privateReceiptsByViewerGame` (phạm vi `viewerId:gameId`).
+   - Mục tiêu kỹ năng khi xác nhận **chỉ** ghi vào tab **Riêng (`PLAYER_PRIVATE`)** của đúng viewer, không bao giờ ghi vào **Nhật ký công khai** hay toast/alert chung.
+   - Đổi người xem (`Minh Anh (A)` / `Lan Anh (B)` / `Quản trò`) hoặc đổi kịch bản sẽ tự động cách ly, dọn toast tạm thời và ẩn hoàn toàn biên nhận/cảnh báo riêng của viewer trước.
+2. **Quyền Quản trò chỉ hiển thị boolean `allReceived` + `command`**:
+   - Đã loại bỏ hoàn toàn các con số giả lập (`7/7`, `totalEligible`, `submitted`, `pending`).
+   - Hiển thị đúng hợp đồng `moderatorProgress()` (`phaseId`, `allReceived`, `command`: `advance-night` / `voting-open` / `voting-close`) từ `backend/src/game/experience.ts` và `backend/src/game/night-readiness.ts`.
+   - Quyền hành động cá nhân của Quản trò (nếu có ghế hợp lệ) được giữ tách biệt rõ ràng (`coordinatorOwnSlot.own`).
+3. **Bám sát hợp đồng projection cho Chat, Thời gian, Biểu quyết & Kết thúc**:
+   - **Public Chat ACL** (`backend/src/official/public-chat-access.ts`): điều khiển hoàn toàn bởi `{ enabled, canSend, muted }` — hỗ trợ chat công khai mở cả pha Đêm (`night-select`), bị cấm ngôn (`muted: true`), và chỉ đọc sau khi kết thúc (`canSend: false`).
+   - **Manual Phase Timing** (`backend/src/game/experience.ts`): mặc định `MANUAL_PHASE_NO_DEADLINE` (`deadlineAt: null`, `remainingTime: null`) với vòng tròn tĩnh & nhãn trạng thái `Chờ điều phối`; chỉ hiện đồng hồ khi bật fixture deadline tùy chọn.
+   - **Public Voting**: chỉ hiển thị số phiếu đã khai báo và `blankCount` khi có `publicVoting` (`DECLARED_ORDINARY_V1`).
+   - **Endgame Outcome**: ánh xạ trực tiếp từ `officialOutcome.outcome` (`FACTION_WIN`) và `winnerIds` (kể cả thành viên đã bị loại nhưng vẫn thắng theo phe — không suy diễn từ ghế đang sống).
+4. **Co giãn số ghế & Khả năng tiếp cận**:
+   - Hỗ trợ **4, 6, 8 ghế** trên vòng tròn chiêm tinh và tự chuyển sang lưới đáp ứng (**grid fallback**) cho **12 ghế** cũng như trên mobile `390px`.
+   - Bảo toàn **bản nháp & focus khung chat** khi có toast cập nhật/tự đóng; giữ **focus trap** (`Tab`/`Shift+Tab`) và trả focus khi đóng dialog bằng `Escape`.
+   - Đã kiểm chứng ghế cuối (`Ghế 8`) cuộn được và nằm phía trên thanh hành động cố định ở `390×844`.
+5. **QA tái lập được trong repo**: Commit trực tiếp `tests/qa_verify.py`, `tests/README.md`, và kết quả `tests/last-results.json`.
 
 ## Cách chạy xem thử cục bộ
 ```bash
@@ -22,29 +31,35 @@ python3 -m http.server 4173
 ```
 Mở `http://127.0.0.1:4173/`.
 
-### Đường dẫn nhanh theo kịch bản (URL Hash)
+### URL Hash nhanh theo kịch bản
 - `#view=landing` — Màn hình chào
-- `#view=lobby` — Sảnh chờ hội đồng
-- `#view=match&scenario=night-select&role=bell` — Đêm · Chọn mục tiêu (2/2)
-- `#view=match&scenario=night-waiting&role=wolf` — Đêm · Đang chờ kết quả
-- `#view=match&scenario=day-discuss` — Ngày · Thảo luận (mở chat)
-- `#view=match&scenario=day-vote&role=oracle` — Ngày · Mở biểu quyết công khai
-- `#view=match&scenario=moderator` — Quản trò · Tổng hợp sẵn sàng (chỉ số lượng, không lộ danh tính hành động)
-- `#view=match&scenario=eliminated` — Trạng thái đã công bố bị loại
-- `#view=match&scenario=endgame` — Kết thúc trận đấu
-- Tham số bổ sung: `&long=1` (stress-test nhãn tiếng Việt dài), `&toast=1` (xem thông báo gom nhóm), `&sheet=role` (mở sẵn bottom sheet), `&bar=0` (ẩn thanh chuyển kịch bản).
+- `#view=lobby` — Sảnh chờ (fixture minh họa)
+- `#view=match&scenario=night-select&viewer=viewerA` — Đêm · Chọn mục tiêu + chat công khai mở theo ACL
+- `#view=match&scenario=night-waiting&tab=chat` — Đêm · Chờ + trạng thái `muted: true`
+- `#view=match&scenario=day-discuss` — Ngày · Thảo luận
+- `#view=match&scenario=day-vote&role=oracle` — Ngày · Biểu quyết (`DECLARED_ORDINARY_V1` + `blankCount`)
+- `#view=match&scenario=moderator&modReady=1` (hoặc `modReady=0`) — Quản trò boolean `allReceived`
+- `#view=match&scenario=eliminated` — Trạng thái công bố bị loại
+- `#view=match&scenario=endgame` — Kết quả chính thức (`FACTION_WIN`, `winnerIds`)
+- Tham số phụ: `&roster=4|6|8|12`, `&deadline=1`, `&long=1`, `&toast=1`, `&tab=chat|events|private`, `&sheet=role|chat|events|private|alerts|preview`.
 
-## Gợi ý ánh xạ tích hợp cho `WV-UI-002` (sau khi duyệt)
-| Thành phần V2 | Nguồn dữ liệu / Contract phía ứng dụng thật |
-| --- | --- |
-| `renderLobby` / room cards | Danh sách phòng công khai từ REST/WS hiện có (giữ nguyên trạng thái admission `16` / `24` / fail-closed) |
-| `renderSeat` / `seat-ring` | Projection công khai từng ghế (`seatNo`, `displayName`, `online`, `eliminated`, `voteCount`) — **không** truyền/suy luận vai bí mật của ghế khác |
-| `renderRoleCard` | Dữ liệu vai trò riêng được server ủy quyền cho chính viewer |
-| `renderActionDock` | Quyền hành động, `minTargets`/`maxTargets`, trạng thái `submitted`/`waiting` và kết quả receipt từ backend |
-| Moderator aggregate block | Chỉ nhận số đếm tổng hợp (`totalEligible`, `submitted`, `pending`, `allReady`) từ server |
-| `toast-slot` & Alert drawer | Hàng đợi thông báo gom trùng theo `eventKey`, đặt ở vùng an toàn không đè thanh thao tác |
-| `renderEndgame` | Kết quả chính thức từ server khi ván kết thúc |
+## Bảng ánh xạ hợp đồng chuẩn bị cho `WV-UI-002` (Issue #10)
+| Thành phần UI V2 | Nguồn dữ liệu thực ở Backend / Integration | Quy tắc an toàn bắt buộc |
+| --- | --- | --- |
+| Lobby Room Cards | Danh sách phòng công khai + trạng thái admission thực từ server | Không dùng fixture tĩnh; unknown/pending fail-closed |
+| Seat Ring / Grid (`4–12+`) | Projection công khai từng ghế (`playerId`, `seatNo`, `online`, `publicReportedDead`) | Không gắn vai bí mật hay trạng thái ẩn của ghế khác |
+| Role Card (`renderRoleCard`) | `own` role projection được ủy quyền riêng cho viewer | Chỉ đọc, không suy diễn từ UI |
+| `publicJournal` (`Nhật ký`) | `journalSummaries().summaries` (`ROOM_PUBLIC` only) | Tuyệt đối không ghi mục tiêu kỹ năng/phiếu riêng |
+| `privateReceipts` (`Riêng`) | `journalSummaries().privateResults` + `ownVoteJournal()` (`PLAYER_PRIVATE`) | Scoped theo `viewerId:gameId`; xóa/đổi khi đổi phiên |
+| Coordinator Block | `moderatorProgress()` (`{ phaseId, allReceived, command }`) + `nightReadiness().own` tách riêng | Cấm hiển thị số đếm tổng/ghế chờ/danh tính |
+| Public Chat | `publicChatView(s, playerId)` (`{ enabled, canSend, muted }`) | Không suy đoán mở/đóng theo ngày/đêm/còn sống |
+| Phase Timing | `phaseTiming()` (`timingPolicy`, `deadlineAt`, `remainingTime`, `phaseStatus`) | Không tự sinh đếm ngược khi `deadlineAt === null` |
+| Vote Counts | `publicVoting()` (`DECLARED_ORDINARY_V1`: `targets`, `blankCount`, `totalDeclared`) | Ẩn khi `undefined`; không suy diễn trọng số ẩn |
+| Endgame | Kết quả chính thức (`outcome`, `winnerIds`, `winnerFaction`) | Không suy từ danh sách ghế đang sống |
+
+> **Trạng thái `WV-UI-002` (Issue #10)**: **BLOCKED** cho tới khi Master review duyệt `WV-UI-001R`, chủ dự án duyệt thẩm mỹ, CI xanh và PR #9 được hợp nhất. Tích hợp thực tế phải nằm sau opt-in flag mặc định tắt kèm fallback về V1.
 
 ## Tài liệu kèm theo
-- [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) — Nguồn gốc, kích thước, SHA-256 của 7 tranh minh họa nguyên bản.
-- [docs/QA_REPORT.md](docs/QA_REPORT.md) — Báo cáo kiểm thử Playwright tự động và danh mục ảnh chụp ở `390px`, `768px`, `1440px`.
+- [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) — Nguồn gốc và SHA-256 của 7 tranh minh họa nguyên bản.
+- [docs/QA_REPORT.md](docs/QA_REPORT.md) — Báo cáo kiểm thử hồi quy, kết quả tự động và mục `NOT RUN`.
+- [tests/README.md](tests/README.md) — Hướng dẫn chạy lại `tests/qa_verify.py`.

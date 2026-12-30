@@ -475,10 +475,20 @@
 }
 
 .center-timer {
-  font-variant-numeric: tabular-nums;
-  font-size: 1rem;
+  font-size: 0.76rem;
   font-weight: 700;
+  color: #BDD7F6;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(142, 182, 232, 0.14);
+  border: 1px solid var(--wv-border-moon);
+}
+
+.center-timer.is-deadline {
+  font-variant-numeric: tabular-nums;
   color: var(--wv-brass-bright);
+  background: rgba(213, 174, 104, 0.14);
+  border-color: var(--wv-border-brass);
 }
 
 .center-prompt {
@@ -742,23 +752,71 @@
 
 .feed-tabs {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 6px;
   border-bottom: 1px solid var(--wv-border);
   background: rgba(7, 11, 21, 0.45);
 }
 
+.feed-scope-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--wv-radius-xs);
+  background: rgba(142, 182, 232, 0.09);
+  border: 1px solid rgba(142, 182, 232, 0.24);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--wv-text-soft);
+}
+
+.feed-scope-note .wv-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--wv-moon);
+}
+
+.feed-scope-note.private .wv-icon {
+  color: var(--wv-brass-bright);
+}
+
+.feed-scope-note > span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.feed-scope-note.private {
+  background: rgba(213, 174, 104, 0.10);
+  border-color: var(--wv-border-brass);
+}
+
+.feed-scope-note code,
+.dock-sub code,
+.role-details code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--wv-brass-bright);
+}
+
 .feed-tab {
   min-height: 44px;
+  padding: 0 6px;
   border-radius: var(--wv-radius-xs);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--wv-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
   transition: all var(--wv-dur-fast) var(--wv-ease);
 }
 

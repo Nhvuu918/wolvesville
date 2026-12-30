@@ -1,56 +1,63 @@
-# QA Report — UI V2 Isolated Prototype (`WV-UI-001`)
+# QA Report — UI V2 Isolated Prototype (`WV-UI-001R`)
 
 - **Branch**: `feat/ui-v2-preview`
 - **Base SHA**: `4b3fc9a30882a9ce262f37ff8d2350afdf342ddb`
-- **Môi trường kiểm thử**: Chromium (Playwright Python 3.13, `device_scale_factor=1`), phục vụ tĩnh qua `127.0.0.1` (cô lập hoàn toàn, không backend/API/WS).
-- **Chính sách bảo mật**: `<meta http-equiv="Content-Security-Policy" content="... connect-src 'none' ...">`.
+- **Previous Review Target**: `f38e8aebeb6f4c07bb9f6ca21a2987fbada93613` (Master Review ID `6553497908`)
+- **Runner tái lập**: `frontend/ui-v2-preview/tests/qa_verify.py` (kết quả JSON lưu ở `tests/last-results.json`, hướng dẫn chạy ở `tests/README.md`)
+- **Môi trường**: Chromium (Playwright Python 3.13, `device_scale_factor=1`), HTTP tĩnh cục bộ `127.0.0.1`, CSP `connect-src 'none'`.
 
-## Kết quả kiểm thử tự động & trực quan
+## Kết quả tự động đo được (`qa_verify.py` — Exit code `0`)
 
-| Hạng mục | Tiêu chí | Kết quả thực tế | Trạng thái |
-| --- | --- | --- | --- |
-| Console / Page errors | 0 lỗi | `0` console error, `0` page error | **PASS** |
-| Network isolation | 0 yêu cầu ngoài / API / WS | `0` external request, `0` failed request | **PASS** |
-| Tài nguyên hình ảnh | Tất cả `<img>` load đầy đủ | `0` broken image (7/7 tranh nguyên bản) | **PASS** |
-| Horizontal overflow | `scrollWidth <= innerWidth + 1` ở 19 ảnh (`390`, `768`, `1440`) | `0` lỗi overflow | **PASS** |
-| Zoom 200% proxy | Viewport `720×600` (tương đương `1440` ở mức zoom 200%) | `0px` horizontal overflow | **PASS** |
-| Touch target mobile | Mọi nút/input hiển thị ở `390px` cao `>= 44px` | `0` control nhỏ hơn 44px | **PASS** |
-| Toast không che nút chính | Toast không chồng lên `.action-dock` hay `.btn-brass` | `0` overlap | **PASS** |
-| Toast deduplication | Gửi 3 lần cùng `key` chỉ hiển thị 1 pill có badge `×3` | `count=1`, `badge="×3"` | **PASS** |
-| Vòng hội đồng Desktop/Tablet | Không ghế nào chồng vào vòng tròn trung tâm (kiểm tra circle-vs-rect) | `0` overlap (kể cả khi có badge phiếu bầu) | **PASS** |
-| Luồng chọn mục tiêu & xác nhận | `Xác nhận` bị khóa khi `1/2`, mở khi `2/2`, hiện receipt sau xác nhận | `disabled→enabled→receipt` | **PASS** |
-| Luồng điều hướng chính | Landing → Lobby → Match | Cả 2 chuyển cảnh thành công | **PASS** |
-| Điều hướng bàn phím | Phím `ArrowRight` chuyển focus giữa ghế hợp lệ | `s1` → `s2` | **PASS** |
-| Mobile bottom sheet | Mở `Vai tôi`, đóng bằng `Escape` | Mở `role="dialog"`, đóng bằng `Esc` | **PASS** |
-| Reduced motion | `prefers-reduced-motion: reduce` triệt tiêu animation | `animationDuration = 1e-05s` | **PASS** |
-| Kiểm tra nhãn tiếng Việt dài | `&long=1` không vỡ layout, cắt gọn bằng ellipsis | Đã xác minh trực quan ở `match-long-labels-toast-1440.png` | **PASS** |
-| Toàn vẹn kho mã (`npm run verify:source`) | 97 vai, 118 luật, 207 test specs, manifest frontend cũ nguyên vẹn | Chưa sửa bất kỳ tệp nào ngoài `frontend/ui-v2-preview/` | **PASS** (xem PR check) |
-| Kiểm thử backend / PG / multiplayer thật | Thuộc phạm vi tích hợp `WV-UI-002`, không áp dụng cho prototype cô lập | Không thực thi trên prototype dữ liệu giả lập | **NOT RUN** |
+| Hạng mục | Kiểm chứng thực tế | Trạng thái |
+| --- | --- | --- |
+| Console / Page / Network errors | `0` console error, `0` page error, `0` external request, `0` failed request | **PASS** |
+| Tài nguyên hình ảnh | `0` broken image (7/7 tranh nguyên bản) | **PASS** |
+| Overflow (`390` / `768` / `1440` + 24 ảnh) | `0` lỗi overflow | **PASS** |
+| Touch target mobile (`390px`) | `0` control hiển thị cao `< 44px` | **PASS** |
+| Toast không đè nút hành động | `0` overlap giữa toast và `.action-dock`/`.btn-brass` | **PASS** |
+| Vòng hội đồng (4/6/8 ghế) | `0` circle-vs-rect collision với vòng tròn trung tâm | **PASS** |
+| **P0** Cách ly biên nhận riêng (`r1_*`) | Chọn `s1`,`s2` → xác nhận → hiện ở **Riêng** của Minh Anh (A); **không** có trong **Nhật ký công khai (`ROOM_PUBLIC`)**; đổi sang Lan Anh (B) và Quản trò → **không** thấy mục tiêu/biên nhận/thông báo riêng (`PLAYER_PRIVATE`) của A | **PASS** |
+| **P0** Quản trò boolean (`r2_*`) | Không còn `7 / 7`, `totalEligible`, `submitted`, `pending`; kiểm chứng cả `allReceived: true` (mở `advance-night`) và `allReceived: false` (khóa nút) | **PASS** |
+| **P1** Public Chat ACL (`r3_*`) | `night-select` chat mở theo ACL; `night-waiting&tab=chat` khóa gửi (`muted: true`); `endgame` hiển thị `FACTION_WIN` & thành viên đã loại vẫn thắng theo `winnerIds` | **PASS** |
+| **P1** Manual Phase Timing (`r4_*`) | Mặc định không hiển thị đồng hồ `MM:SS` (`Chờ điều phối`); bật fixture deadline mới hiện giờ mẫu | **PASS** |
+| **P1** Bảo toàn bản nháp chat & gộp toast (`r5_*`) | Bản nháp tiếng Việt giữ nguyên khi bắn toast; chỉ 1 pill `×3` | **PASS** |
+| **P1** Điều hướng bàn phím & dialog focus trap (`r6_*`) | `ArrowRight` chuyển `s1 → s2`; `Shift+Tab` giữ focus trong dialog; `Escape` đóng dialog và trả focus về nút `Vai tôi` | **PASS** |
+| **P1** Ghế cuối trên mobile (`r7_*`) | Cuộn xuống đáy ở `390×844`, `Ghế 8` nằm phía trên thanh `.action-dock` cố định | **PASS** |
+| **P1** Co giãn số ghế, allowlist sheet, shrink prune & 200% zoom reflow (`r8_*`) | Test `4 / 6 / 8 / 12` ghế; `#sheet=bogus` bị từ chối; thu gọn `8 → 4` xóa `s8` đã chọn; viewport `720×450` (reflow 200% zoom) `0px` overflow; `reduced-motion` = `1e-05s` | **PASS** |
+| `npm run verify:source` | 97 nhân vật, 118 quyết định, 207 spec, 105/107 tệp frontend cũ nguyên vẹn | **PASS** |
 
-## Các lỗi đã phát hiện & khắc phục trong vòng QA
-1. **`applyHashPreset()` không reset `activeSheet`/`activeToast`/`longLabels`** khi chuyển hash trong cùng phiên → Đã sửa để đồng bộ sạch theo URL hash và hủy timer toast cũ (`clearToastTimerOnly()`).
-2. **Focus bàn phím bị mất nếu toast tự đóng gây re-render** → Đã lưu/khôi phục focus theo `data-seat-id` trong `render()`.
-3. **Chồng nhẹ góc dưới badge phiếu bầu (Ghế 1) sát vòng tròn trung tâm ở `day-vote` 1440px** → Đã tăng bán kính dọc `ry` (`196px → 212px`), `council-arena min-height: 548px` và tinh chỉnh `council-center` (`244px`) → xác minh `0` collision.
-4. **Copy không nhất quán ở màn Quản trò** (`6 / 7` ở footer vs `7 / 7` ở thẻ thống kê) → Đã đồng bộ về `7 / 7`.
-5. **Toast ở desktop che một phần thanh chip kịch bản phía trên** → Đã chuyển vị trí toast desktop về `bottom: 16px` căn giữa (giữ `top` an toàn trên mobile để không chạm thanh hành động cố định dưới đáy).
-6. **Khung ảnh vai trò trong mobile bottom sheet quá cao** khiến nhãn `Mô tả kỹ năng` bị đẩy xuống dưới → Đã thêm tỷ lệ riêng `.sheet-panel .role-art-frame` (`aspect-ratio: 4 / 3.1; max-height: 290px`).
-7. **Thống nhất tên thương hiệu `WOLVESVILLE`** thay cho `WOLFVILLE` trên màn hình chào và sảnh chờ.
+## Kiểm tra trực quan & phát hiện thủ công đã sửa
+- **`.feed-scope-note` bị ngắt cột hẹp trên desktop** (khi các thẻ `<strong>`/`<code>` là con trực tiếp của `display: flex`): đã bọc văn bản trong `<span>` và thêm `flex-shrink: 0` cho icon — xác minh sắc nét trên `match-private-receipt-1440.png` và `match-moderator-1440.png`.
+- **Toast xanh đáy màn hình chạm nhẹ dòng `.public-disclaimer`** trên `1440px`: đã tăng `padding-bottom: 74px` cho `.match-layout`.
 
-## Danh mục ảnh chụp (`screenshots/`)
-| View | 1440px | 768px | 390px |
-| --- | --- | --- | --- |
-| Landing | `landing-1440.png` | `landing-768.png` | `landing-390.png` |
-| Lobby | `lobby-1440.png` | `lobby-768.png` | `lobby-390.png` |
-| Match · Đêm (Chọn mục tiêu) | `match-night-1440.png` | `match-night-768.png` | `match-night-390.png` |
-| Match · Ngày (Bỏ phiếu) | `match-day-vote-1440.png` | — | `match-day-vote-390.png` |
-| Match · Quản trò (Tổng hợp) | `match-moderator-1440.png` | — | `match-moderator-390.png` |
-| Match · Đang chờ | `match-waiting-1440.png` | — | — |
-| Match · Đã bị loại | — | — | `match-eliminated-390.png` |
-| Match · Kết thúc | `match-endgame-1440.png` | — | `match-endgame-390.png` |
-| Mobile Bottom Sheet (`Vai tôi`) | — | — | `match-mobile-sheet-390.png` |
-| Stress-test nhãn dài + Toast gộp | `match-long-labels-toast-1440.png` | — | — |
+## Mục từ Audit độc lập (`Contract Privacy Auditor`) đã khắc phục trước khi push
+1. Chuyển `state.alerts` sang lọc theo `scope` (`ROOM_PUBLIC` hoặc `viewerId`) để tránh lộ sự kiện có hành động riêng sang viewer khác / Quản trò.
+2. Chặn `#scenario=moderator&viewer=viewerA` ghi đè vai trò Quản trò và chặn Quản trò chọn ghế/xác nhận vai người chơi ở chế độ `night-select`/`day-vote`.
+3. Thêm guard phòng vệ trong `confirm-action` & `chat` submit (kiểm tra lại `canAct`, `minTargets/maxTargets`, `moderatorAllReceived`, `publicChat` ACL).
+4. Thu gọn `rosterSize` tự động loại bỏ ID ghế ngoài phạm vi khỏi `selectedSeatIdsByScope`.
+5. Validate allowlist cho tham số hash `#sheet=...` và tách `phaseId` của `night-waiting` khỏi `night-select`.
+6. Sửa focus/scroll khi gửi chat trong mobile bottom sheet (target đúng `sheetSlot` thay vì DOM ẩn desktop) và khóa focus trap khi focus rơi ra ngoài dialog.
+7. Lọc `officialOutcome.winnerLabels` theo `winnerIds` và tính động `winnerIds.length`.
+8. Giữ vòng tròn trung tâm tĩnh (đầy 100%) dưới `MANUAL_PHASE_NO_DEADLINE` để không gợi ý đếm ngược.
 
-## Hạn chế còn lại (cần giải quyết khi tích hợp `WV-UI-002`)
-- Chưa kết nối API/WS/tài khoản thật, chưa có font `Be Vietnam Pro` / `Cormorant Garamond` self-host (đang dùng system fallback tiếng Việt sắc nét để bảo đảm zero outbound request).
-- Chưa có minh họa chân dung riêng cho toàn bộ 97 nhân vật (prototype minh họa 3 vai tiêu biểu: *Người Rung Chuông*, *Tiên Tri*, *Sói Đạo Tặc*).
-- Chưa chạy kiểm thử trình đọc màn hình thực tế (VoiceOver / NVDA) và kiểm thử đa phiên staging (thuộc giai đoạn tích hợp `WV-UI-002`).
+## Hạng mục `NOT RUN` (chưa thực thi / ngoài phạm vi prototype)
+- **NOT RUN**: Kiểm tra trình đọc màn hình thực tế (VoiceOver / NVDA).
+- **NOT RUN**: Kiểm tra thủ công `Ctrl + Plus` native 200% zoom trên trình duyệt thật (đã thay thế tự động bằng reflow `720×450`).
+- **NOT RUN**: Kiểm thử tích hợp live backend, PostgreSQL, WebSocket, đa phiên tài khoản thật và rollback V1 (thuộc phạm vi `WV-UI-002` / Issue #10).
+
+## Hạn chế nhỏ còn lại (ghi nhận cho `WV-UI-002`)
+- `role="tablist"` chưa có roving `tabindex` / `ArrowLeft`-`ArrowRight` / `aria-controls` đầy đủ.
+- Đang dùng system font tiếng Việt fallback để bảo đảm zero network request; khi tích hợp có thể tái dùng font tự host của app.
+- Chỉ 3 vai trò có tranh minh họa đại diện (*Người Rung Chuông*, *Tiên Tri*, *Sói Đạo Tặc*); lộ trình minh họa 97 vai cần duyệt riêng.
+
+## Danh mục ảnh chụp (`screenshots/` — 24 tệp)
+- **Landing**: `landing-1440.png`, `landing-768.png`, `landing-390.png`
+- **Lobby (Fixture)**: `lobby-1440.png`, `lobby-768.png`, `lobby-390.png`
+- **Match Đêm (ACL chat mở + không đồng hồ giả)**: `match-night-1440.png`, `match-night-768.png`, `match-night-390.png`
+- **Match Biên nhận riêng (`PLAYER_PRIVATE`)**: `match-private-receipt-1440.png`
+- **Match Ngày · Bỏ phiếu (`DECLARED_ORDINARY_V1`)**: `match-day-vote-1440.png`, `match-day-vote-390.png`
+- **Match Quản trò (`allReceived: true / false`)**: `match-moderator-1440.png`, `match-moderator-waiting-1440.png`, `match-moderator-390.png`
+- **Match Chờ (`muted: true`) & Đã bị loại**: `match-waiting-1440.png`, `match-eliminated-390.png`
+- **Match Kết thúc (`FACTION_WIN`, `winnerIds`)**: `match-endgame-1440.png`, `match-endgame-390.png`
+- **Mobile Bottom Sheet & Nhãn dài + Toast gộp**: `match-mobile-sheet-390.png`, `match-long-labels-toast-1440.png`
+- **Co giãn số ghế (4 / 12 grid fallback)**: `match-roster-4-1440.png`, `match-roster-12-1440.png`, `match-roster-12-390.png`

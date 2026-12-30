@@ -354,7 +354,7 @@
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
-  padding: var(--wv-space-4) clamp(12px, 2vw, 24px) var(--wv-space-6);
+  padding: var(--wv-space-4) clamp(12px, 2vw, 24px) 74px;
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr) 316px;
   gap: var(--wv-space-4);
@@ -450,6 +450,44 @@
   gap: var(--wv-space-4);
 }
 
+/* Scalable responsive grid fallback for large rosters (e.g. 12 seats) */
+.council-arena.is-grid-mode {
+  min-height: auto;
+  padding: 0;
+  display: block;
+}
+
+.council-arena.is-grid-mode .council-astrolabe,
+.council-arena.is-grid-mode .council-center {
+  display: none;
+}
+
+.council-arena.is-grid-mode .seat-ring {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.council-arena.is-grid-mode .seat-slot {
+  position: static;
+  transform: none !important;
+  width: auto;
+  min-width: 0;
+}
+
+.mobile-phase-strip.always-visible {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--wv-radius-md);
+  background: var(--wv-surface-glass-strong);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(12px);
+}
+
 /* Mobile compact bar & phase header (hidden on desktop) */
 .mobile-phase-strip {
   display: none;
@@ -543,12 +581,16 @@
     bottom: 0;
     z-index: var(--wv-z-topbar);
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
     background: rgba(9, 14, 27, 0.96);
     border-top: 1px solid var(--wv-border);
     backdrop-filter: blur(18px);
+  }
+
+  .council-arena.is-grid-mode .seat-ring {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -571,8 +613,12 @@
   }
 
   .match-layout {
-    padding: 10px 12px 176px;
+    padding: 10px 12px 248px;
     gap: 10px;
+  }
+
+  .council-arena.is-grid-mode .seat-ring {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mobile-phase-strip {

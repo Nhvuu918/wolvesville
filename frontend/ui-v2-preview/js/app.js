@@ -1,18 +1,31 @@
 /* ==========================================================================
-   Wolvesville UI V2 Preview — Application Controller
-   Standalone client-side controller: zero API/WS calls, full keyboard support.
+   Wolvesville UI V2 Preview — Application Controller (WV-UI-001R)
+   Preserves:
+     - Private receipt isolation across viewer/scenario switches
+     - Keyboard arrow nav between valid seats
+     - Chat draft text & focus/caret restoration across re-renders
+     - Accessible dialog focus trap & return on Escape/backdrop close
+   Zero API/WS calls (CSP connect-src 'none').
    ========================================================================== */
 
-import { MOCK_ROLES, SCENARIOS, buildSeats } from './mock-data.js';
+import { MOCK_VIEWERS, MOCK_ROLES, SCENARIOS, VALID_ROSTER_SIZES, buildSeats } from './mock-data.js';
 import {
   createInitialState,
+  getSelectedSeatIds,
+  setSelectedSeatIds,
+  isScopeConfirmed,
+  addViewerPrivateReceipt,
   pushDedupToast,
   clearToast,
   clearToastTimerOnly,
+  switchViewer,
   setScenario,
+  setRosterSize,
   toggleSeat,
   currentShortTime,
 } from './state.js';
+
+const ALLOWED_SHEETS = new Set(['role', 'chat', 'events', 'private', 'alerts', 'preview']);
 import {
   getBackdropSrc,
   renderMotes,
@@ -43,21 +56,17 @@ function applyThemeAttributes() {
   if (backdropImg.getAttribute('src') !== nextSrc) {
     backdropImg.setAttribute('src', nextSrc);
   }
-  if (state.route === 'lobby') {
-    backdropImg.style.filter = 'blur(3px) brightness(0.62)';
-  } else {
-    backdropImg.style.filter = 'none';
-  }
+  backdropImg.style.filter = state.route === 'lobby' ? 'blur(3px) brightness(0.62)' : 'none';
 }
 
-/* Position 8 seats around an ellipse without overlapping the center medallion */
+/* Position 4–8 seats around ellipse; switch to responsive grid for 12 seats or mobile */
 function updateSeatGeometry() {
   const arena = document.getElementById('councilArena');
   if (!arena) return;
   const slots = arena.querySelectorAll('.seat-slot');
   if (!slots.length) return;
 
-  if (window.innerWidth <= 760) {
+  if (window.innerWidth <= 760 || arena.classList.contains('is-grid-mode')) {
     slots.forEach((slot) => {
       slot.style.removeProperty('--seat-x');
       slot.style.removeProperty('--seat-y');
@@ -81,8 +90,43 @@ function updateSeatGeometry() {
   });
 }
 
+function captureFocusSnapshot() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  if (el.getAttribute('data-chat-input') === 'true') {
+    return {
+      kind: 'chat-input',
+      id: el.id,
+      selStart: el.selectionStart ?? el.value.length,
+      selEnd: el.selectionEnd ?? el.value.length,
+    };
+  }
+  const seatId = el.getAttribute('data-seat-id');
+  if (seatId) return { kind: 'seat', seatId };
+  return null;
+}
+
+function restoreFocusSnapshot(snap) {
+  if (!snap || state.activeSheet) return;
+  if (snap.kind === 'chat-input' && snap.id) {
+    const next = document.getElementById(snap.id);
+    if (next) {
+      next.focus();
+      try { next.setSelectionRange(snap.selStart, snap.selEnd); } catch {}
+    }
+  } else if (snap.kind === 'seat' && snap.seatId) {
+    const next = document.querySelector(`[data-seat-id="${snap.seatId}"]`);
+    if (next && !next.disabled) next.focus();
+  }
+}
+
+/* Preserve open sheet cleanly when only toast changes (avoids flicker / losing focus) */
+function renderToastOnly() {
+  toastSlot.innerHTML = renderToast(state);
+}
+
 function render() {
-  const prevSeatId = document.activeElement?.getAttribute?.('data-seat-id') || null;
+  const focusSnap = captureFocusSnapshot();
   applyThemeAttributes();
 
   if (state.route === 'landing') {
@@ -96,10 +140,26 @@ function render() {
 
   toastSlot.innerHTML = renderToast(state);
   sheetSlot.innerHTML = renderSheet(state);
+  restoreFocusSnapshot(focusSnap);
+}
 
-  if (prevSeatId && !state.activeSheet) {
-    const restored = document.querySelector(`[data-seat-id="${prevSeatId}"]`);
-    restored?.focus();
+function renderAfterToastUpdate() {
+  // Update toast pill and alert badge count without blowing away active chat draft/focus or open sheets
+  renderToastOnly();
+  const badgeBtn = document.querySelector('[data-action="open-sheet"][data-sheet="alerts"]');
+  if (badgeBtn) {
+    let badge = badgeBtn.querySelector('.icon-badge');
+    if (state.unreadAlerts > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'icon-badge';
+        badgeBtn.appendChild(badge);
+      }
+      badge.textContent = String(Math.min(state.unreadAlerts, 99));
+    } else if (badge) {
+      badge.remove();
+    }
+    badgeBtn.setAttribute('aria-label', `Mở hộp thông báo (${state.unreadAlerts} mới)`);
   }
 }
 
@@ -116,15 +176,19 @@ function openSheet(sheetName, triggerEl) {
 
 function closeSheet() {
   if (!state.activeSheet) return;
+  const restoreSel = state.lastFocusSelector;
   state.activeSheet = null;
+  state.lastFocusSelector = null;
   render();
-  if (state.lastFocusSelector) {
-    document.querySelector(state.lastFocusSelector)?.focus();
-    state.lastFocusSelector = null;
+  if (restoreSel) {
+    // Prefer visible trigger (e.g. mobile bottom bar vs topbar)
+    const candidates = Array.from(document.querySelectorAll(restoreSel));
+    const visible = candidates.find((el) => el.offsetParent !== null) || candidates[0];
+    visible?.focus();
   }
 }
 
-/* URL hash param helper for deterministic QA screenshots */
+/* URL hash param helper for deterministic QA testing & screenshots */
 function applyHashPreset() {
   const hash = window.location.hash.replace(/^#/, '');
   if (!hash) return;
@@ -133,22 +197,32 @@ function applyHashPreset() {
   const scenario = params.get('scenario');
   const sheet = params.get('sheet');
   const role = params.get('role');
+  const viewer = params.get('viewer');
+  const roster = params.get('roster');
+  const deadline = params.get('deadline');
+  const modReady = params.get('modReady');
   const long = params.get('long');
   const bar = params.get('bar');
+  const tab = params.get('tab');
 
   clearToastTimerOnly();
-  state.roleKey = role && MOCK_ROLES[role] ? role : 'bell';
   state.longLabels = long === '1';
   state.previewBarOpen = bar !== '0';
-  state.activeSheet = sheet || null;
+  state.showOptionalDeadline = deadline === '1';
+  state.moderatorAllReceived = modReady !== '0';
+  state.activeSheet = sheet && ALLOWED_SHEETS.has(sheet) ? sheet : null;
   state.activeToast = params.get('toast') === '1'
     ? {
         key: 'sync-demo',
         tone: 'brass',
-        text: 'Máy chủ đã đồng bộ trạng thái vòng chơi (đã gộp).',
+        text: 'Thông báo đồng bộ vòng chơi (đã gom nhóm).',
         count: 3,
       }
     : null;
+
+  if (roster) setRosterSize(state, roster);
+  if (viewer && MOCK_VIEWERS[viewer]) switchViewer(state, viewer);
+  if (role && MOCK_ROLES[role]) state.roleKey = role;
 
   if (view === 'lobby') state.route = 'lobby';
   if (view === 'landing') state.route = 'landing';
@@ -156,9 +230,23 @@ function applyHashPreset() {
     state.route = 'match';
     if (scenario && SCENARIOS[scenario]) {
       setScenario(state, scenario);
+      // Only apply viewer override when scenario is NOT strictly coordinator mode
+      if (!SCENARIOS[scenario].isModerator && viewer && MOCK_VIEWERS[viewer]) {
+        switchViewer(state, viewer);
+      }
     }
   }
+  if (tab && ['chat', 'events', 'private'].includes(tab)) {
+    state.activeFeedTab = tab;
+  }
 }
+
+/* Preserve chat draft live without full re-render */
+document.addEventListener('input', (event) => {
+  if (event.target.getAttribute('data-chat-input') === 'true') {
+    state.chatDraft = event.target.value;
+  }
+});
 
 /* Global click delegation */
 document.addEventListener('click', (event) => {
@@ -166,7 +254,6 @@ document.addEventListener('click', (event) => {
   if (!target) return;
 
   const action = target.getAttribute('data-action');
-
   if (action === 'close-sheet-backdrop' && event.target !== target) return;
 
   switch (action) {
@@ -188,11 +275,13 @@ document.addEventListener('click', (event) => {
       break;
     case 'open-room':
       setScenario(state, 'night-select');
-      pushDedupToast(state, { key: 'room-enter', tone: 'moon', text: 'Đã vào phòng mô phỏng (dữ liệu giả lập).' }, render);
+      pushDedupToast(state, { key: 'room-enter', tone: 'moon', text: 'Đã mở phòng fixture minh họa (chưa gọi API).' }, renderAfterToastUpdate);
+      render();
       break;
     case 'create-room-mock':
       setScenario(state, 'night-select');
-      pushDedupToast(state, { key: 'room-create', tone: 'brass', text: 'Đã mở phòng xem thử UI V2 (chưa tạo trên server).' }, render);
+      pushDedupToast(state, { key: 'room-create', tone: 'brass', text: 'Đang xem thử sân khấu V2 (fixture).' }, renderAfterToastUpdate);
+      render();
       break;
     case 'set-scenario': {
       const scId = target.getAttribute('data-scenario');
@@ -201,27 +290,51 @@ document.addEventListener('click', (event) => {
       render();
       break;
     }
-    case 'cycle-role': {
-      const keys = Object.keys(MOCK_ROLES);
-      const next = keys[(keys.indexOf(state.roleKey) + 1) % keys.length];
-      state.roleKey = next;
-      pushDedupToast(state, { key: 'role-swap', tone: 'moon', text: `Đang xem thử thẻ vai: ${MOCK_ROLES[next].name}` }, render);
+    case 'cycle-viewer': {
+      const keys = Object.keys(MOCK_VIEWERS);
+      const next = keys[(keys.indexOf(state.viewerKey) + 1) % keys.length];
+      switchViewer(state, next);
+      render();
+      pushDedupToast(
+        state,
+        { key: 'viewer-swap', tone: 'moon', text: `Chuyển ngữ cảnh xem: ${MOCK_VIEWERS[next].shortName}` },
+        renderAfterToastUpdate,
+      );
       break;
     }
+    case 'cycle-roster': {
+      const next = VALID_ROSTER_SIZES[(VALID_ROSTER_SIZES.indexOf(state.rosterSize) + 1) % VALID_ROSTER_SIZES.length];
+      setRosterSize(state, next);
+      render();
+      break;
+    }
+    case 'set-roster-size':
+      setRosterSize(state, target.getAttribute('data-size'));
+      render();
+      break;
+    case 'toggle-deadline-fixture':
+      state.showOptionalDeadline = !state.showOptionalDeadline;
+      render();
+      break;
+    case 'toggle-moderator-ready':
+      state.moderatorAllReceived = !state.moderatorAllReceived;
+      render();
+      break;
     case 'toggle-long-labels':
       state.longLabels = !state.longLabels;
       render();
       break;
     case 'toggle-motion':
       state.reducedMotion = !state.reducedMotion;
+      render();
       pushDedupToast(
         state,
         {
           key: 'motion-pref',
           tone: 'moon',
-          text: state.reducedMotion ? 'Đã bật chế độ giảm chuyển động.' : 'Đã bật lại chuyển động dịu.',
+          text: state.reducedMotion ? 'Đã bật giảm chuyển động.' : 'Đã bật lại chuyển động dịu.',
         },
-        render,
+        renderAfterToastUpdate,
       );
       break;
     case 'toggle-preview-bar':
@@ -236,51 +349,80 @@ document.addEventListener('click', (event) => {
       const seatId = target.getAttribute('data-seat-id');
       toggleSeat(state, seatId);
       render();
-      // Preserve keyboard focus on the clicked seat button
-      const btn = document.querySelector(`[data-seat-id="${seatId}"]`);
-      btn?.focus();
+      document.querySelector(`[data-seat-id="${seatId}"]`)?.focus();
       break;
     }
     case 'clear-selection':
-      state.selectedSeatIds = [];
+      setSelectedSeatIds(state, []);
       render();
       break;
     case 'confirm-action': {
       const sc = SCENARIOS[state.scenarioId];
-      if (!sc) break;
-      state.confirmedByScenario[sc.id] = true;
-      const chosenNames = buildSeats(false)
-        .filter((s) => state.selectedSeatIds.includes(s.id))
-        .map((s) => `Ghế ${s.seatNo}`)
-        .join(', ');
-      state.events.unshift({
-        id: `e-${Date.now()}`,
-        phase: sc.roundLabel,
-        time: currentShortTime(),
-        tone: 'brass',
-        title: sc.isModerator ? 'Đã xác nhận chuyển pha (mô phỏng)' : 'Máy chủ đã tiếp nhận yêu cầu',
-        detail: sc.isModerator
-          ? 'Chỉ ghi nhận lệnh điều phối tổng hợp.'
-          : chosenNames
-            ? `Đã ghi nhận lựa chọn giả lập (${chosenNames}). Chờ kết quả lượt.`
-            : 'Đã ghi nhận trạng thái chờ.',
+      if (!sc || !sc.canAct || isScopeConfirmed(state)) break;
+      const scopeKey = `${state.viewerId}:${sc.gameId}:${sc.phaseTiming?.phaseId || sc.id}`;
+
+      if (sc.isModerator) {
+        if (!state.moderatorAllReceived) break;
+        state.confirmedByScope[scopeKey] = true;
+        // Coordinator only logs public phase transition notice — NEVER private action targets!
+        state.publicJournal.unshift({
+          id: `pub-${Date.now()}`,
+          type: 'PHASE',
+          phase: sc.roundLabel,
+          time: currentShortTime(),
+          tone: 'brass',
+          title: 'Lệnh điều phối đã gửi (mô phỏng)',
+          detail: `Lệnh ${sc.moderatorProgress?.command || 'advance-night'} (ROOM_PUBLIC). Không kèm dữ liệu hành động riêng.`,
+        });
+        render();
+        pushDedupToast(state, { key: 'mod-confirm', tone: 'success', text: 'Đã gửi lệnh chuyển pha mô phỏng.' }, renderAfterToastUpdate);
+        break;
+      }
+
+      const viewer = MOCK_VIEWERS[state.viewerKey];
+      if (viewer?.isCoordinator) break;
+      const selectedIds = getSelectedSeatIds(state);
+      if (selectedIds.length < sc.minTargets || selectedIds.length > sc.maxTargets) break;
+      state.confirmedByScope[scopeKey] = true;
+
+      // CRITICAL PRIVACY BOUNDARY: selected targets go ONLY to PLAYER_PRIVATE receipt for this viewer!
+      const chosenSeats = buildSeats({
+        longLabels: false,
+        rosterSize: state.rosterSize,
+        viewerId: state.viewerId,
+      }).filter((s) => selectedIds.includes(s.id));
+
+      const chosenLabel = chosenSeats.map((s) => `Ghế ${s.seatNo} (${s.name})`).join(', ');
+      addViewerPrivateReceipt(state, {
+        id: `priv-${Date.now()}`,
+        round: sc.round,
+        phaseLabel: sc.roundLabel,
+        status: 'RECORDED',
+        title: sc.id === 'day-vote' ? 'Biên nhận phiếu biểu quyết (riêng)' : 'Biên nhận hành động riêng',
+        detail: chosenLabel
+          ? `Chỉ bạn thấy: đã ghi nhận lựa chọn ${chosenLabel}.`
+          : 'Đã ghi nhận xác nhận riêng của bạn.',
       });
+
+      // Switch viewer feed to Private Receipts so user sees their receipt without touching Public Journal
+      state.activeFeedTab = 'private';
+      render();
       pushDedupToast(
         state,
-        { key: `confirm-${sc.id}`, tone: 'success', text: 'Đã tiếp nhận yêu cầu (giả lập).' },
-        render,
+        { key: `confirm-${sc.id}`, scope: state.viewerId, tone: 'success', text: 'Đã lưu biên nhận riêng của bạn (PLAYER_PRIVATE).' },
+        renderAfterToastUpdate,
       );
       break;
     }
     case 'fire-dup-toast':
       pushDedupToast(
         state,
-        { key: 'sync-demo', tone: 'brass', text: 'Thông báo đồng bộ lặp lại đã được gom nhóm' },
-        render,
+        { key: 'sync-demo', tone: 'brass', text: 'Thông báo lặp lại đã được gom nhóm' },
+        renderAfterToastUpdate,
       );
       break;
     case 'dismiss-toast':
-      clearToast(state, render);
+      clearToast(state, renderAfterToastUpdate);
       break;
     case 'open-sheet':
       openSheet(target.getAttribute('data-sheet'), target);
@@ -305,39 +447,68 @@ document.addEventListener('submit', (event) => {
     const val = (form.querySelector('input[name="roomCode"]')?.value || '').trim().toUpperCase();
     state.roomCodeInput = val;
     if (!val) {
-      pushDedupToast(state, { key: 'code-empty', tone: 'danger', text: 'Vui lòng nhập mã phòng mẫu (vd: TRANG-04).' }, render);
+      pushDedupToast(state, { key: 'code-empty', tone: 'danger', text: 'Vui lòng nhập mã phòng mẫu (vd: DEMO-01).' }, renderAfterToastUpdate);
       return;
     }
     setScenario(state, 'night-select');
-    pushDedupToast(state, { key: 'code-join', tone: 'moon', text: `Đã mở xem thử mã phòng ${val}.` }, render);
+    render();
+    pushDedupToast(state, { key: 'code-join', tone: 'moon', text: `Đã mở fixture mã ${val}.` }, renderAfterToastUpdate);
   }
 
   if (kind === 'chat') {
-    const input = form.querySelector('input[name="message"]');
-    const text = (input?.value || '').trim();
+    const sc = SCENARIOS[state.scenarioId];
+    if (!sc?.publicChat?.enabled || !sc.publicChat.canSend || sc.publicChat.muted) return;
+    const text = (state.chatDraft || '').trim();
     if (!text) return;
+    const inSheet = !!form.closest('[data-sheet-panel]');
+    const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
     state.messages.push({
       id: `m-${Date.now()}`,
-      author: 'Minh Anh (Bạn)',
-      seatNo: 3,
+      author: `${viewer.name} (Bạn)`,
+      seatNo: viewer.isCoordinator ? 0 : (viewer.seatId ? Number(viewer.seatId.slice(1)) : 0),
       time: currentShortTime(),
       text,
       isSystem: false,
     });
+    state.chatDraft = '';
     render();
-    const body = document.querySelector('.feed-body');
+    const root = inSheet ? sheetSlot : appEl;
+    root.querySelector('[data-chat-input="true"]')?.focus();
+    const body = root.querySelector('.feed-body');
     if (body) body.scrollTop = body.scrollHeight;
   }
 });
 
-/* Keyboard support: Escape closes sheets/toast, Arrow keys cycle valid seats */
+/* Keyboard support: Escape closes dialog/toast, Tab traps focus in dialog, Arrows cycle seats */
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     if (state.activeSheet) {
       event.preventDefault();
       closeSheet();
     } else if (state.activeToast) {
-      clearToast(state, render);
+      clearToast(state, renderAfterToastUpdate);
+    }
+    return;
+  }
+
+  if (event.key === 'Tab' && state.activeSheet) {
+    const panel = sheetSlot.querySelector('[data-sheet-panel]');
+    if (!panel) return;
+    const focusable = Array.from(
+      panel.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!panel.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
     return;
   }
@@ -350,8 +521,7 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     const idx = enabled.indexOf(active);
     const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
-    const next = enabled[(idx + delta + enabled.length) % enabled.length];
-    next?.focus();
+    enabled[(idx + delta + enabled.length) % enabled.length]?.focus();
   }
 });
 

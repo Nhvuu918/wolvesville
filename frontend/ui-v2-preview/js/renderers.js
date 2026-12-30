@@ -1,10 +1,30 @@
 /* ==========================================================================
-   Wolvesville UI V2 Preview — Declarative Scene-First Renderers
-   Escapes all dynamic strings to keep rendering safe and predictable.
+   Wolvesville UI V2 Preview — Contract-Aligned Scene-First Renderers
+   Projection-only:
+     - Public journal renders ROOM_PUBLIC events ONLY (never action targets).
+     - Private receipts render PLAYER_PRIVATE scoped strictly to current viewer.
+     - Moderator readiness renders boolean allReceived + command ONLY (no counts).
+     - Public chat renders from publicChat { enabled, canSend, muted }.
+     - Phase timing respects MANUAL_PHASE_NO_DEADLINE (no fake default countdown).
+     - Endgame winners come strictly from officialOutcome.winnerIds.
    ========================================================================== */
 
 import { icons } from './icons.js';
-import { MOCK_ROLES, MOCK_USER, MOCK_ROOMS, SCENARIOS, buildSeats } from './mock-data.js';
+import {
+  MOCK_VIEWERS,
+  MOCK_ROLES,
+  MOCK_USER,
+  MOCK_ROOMS,
+  SCENARIOS,
+  VALID_ROSTER_SIZES,
+  buildSeats,
+} from './mock-data.js';
+import {
+  getSelectedSeatIds,
+  isScopeConfirmed,
+  getViewerPrivateReceipts,
+  getVisibleAlerts,
+} from './state.js';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -42,6 +62,36 @@ export function getBackdropSrc(state) {
   return 'assets/council-night.jpg';
 }
 
+function getTimingDisplay(sc, state) {
+  const timing = sc.phaseTiming || {};
+  if (state.showOptionalDeadline) {
+    return {
+      isDeadline: true,
+      badge: '00:45 · Mẫu',
+      sub: 'Mô phỏng khi server cấp deadlineAt',
+      progress: 0.62,
+    };
+  }
+  const statusMap = {
+    WAITING: 'Chờ điều phối',
+    RESOLUTION_CHECKPOINT: 'Chờ chốt kết quả',
+    COMPLETED: 'Đã hoàn tất',
+  };
+  return {
+    isDeadline: false,
+    badge: statusMap[timing.phaseStatus] || 'Thủ công',
+    sub: 'Không có đồng hồ đếm ngược',
+    // Static full calm ring under MANUAL_PHASE_NO_DEADLINE (never implies ticking countdown)
+    progress: 1,
+  };
+}
+
+function getVoteCountForPlayer(sc, playerId) {
+  if (!sc.publicVoting || !Array.isArray(sc.publicVoting.targets)) return 0;
+  const hit = sc.publicVoting.targets.find((t) => t.playerId === playerId);
+  return hit ? hit.count : 0;
+}
+
 export function renderLanding(state) {
   return `
     <section class="view-landing" aria-label="Màn hình chào Wolvesville V2">
@@ -72,7 +122,7 @@ export function renderLanding(state) {
           </button>
         </div>
         <p class="landing-footnote">
-          Prototype độc lập sử dụng dữ liệu giả lập · Không gọi API, không dữ liệu tài khoản thật
+          Prototype độc lập sử dụng fixture giả lập · Không gọi API/WS, không thay đổi luật chơi hay admission
         </p>
       </div>
     </section>
@@ -95,7 +145,7 @@ export function renderLobby(state) {
             <span class="brand-crest">${icons.moon()}</span>
             <span>WOLVESVILLE</span>
           </button>
-          <span class="pill pill-brass hide-sm">UI V2 · Dữ liệu mẫu</span>
+          <span class="pill pill-brass hide-sm">UI V2 · Fixture minh họa</span>
         </div>
         <div class="topbar-right">
           <button
@@ -131,43 +181,43 @@ export function renderLobby(state) {
               <span class="pill pill-moon" style="margin-bottom:10px">${icons.sparkle()} Sảnh Hội Đồng Ánh Trăng</span>
               <h1 id="lobbyHeading" class="font-display">Chọn bàn chơi hoặc mở hội đồng mới</h1>
               <p>
-                Chỉ hiển thị thông tin công khai của phòng (trạng thái pha, số ghế, phạm vi bộ vai đã công bố). Không lộ vai trò bí mật.
+                Các thẻ phòng dưới đây là <strong>dữ liệu minh họa (fixture)</strong> chỉ nhằm kiểm chứng bố cục. Không hàm ý mở khóa hay thay đổi danh mục admission thực tế của backend.
               </p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
-              <span class="pill pill-success">${icons.shield()} 16 bộ cổ điển</span>
-              <span class="pill pill-moon">${icons.users()} 23 người trực tuyến (mẫu)</span>
-              <span class="pill">Quy tắc hiển thị: Projection-only</span>
+              <span class="pill pill-success">${icons.shield()} Dữ liệu minh họa</span>
+              <span class="pill">Projection-only · Không gọi API</span>
+              <span class="pill pill-warning">Trạng thái admission thật do server quyết định</span>
             </div>
           </div>
 
           <div class="lobby-actions-card">
             <button type="button" class="btn btn-brass btn-lg" data-action="create-room-mock">
-              ${icons.plus()} Tạo phòng hội đồng mới
+              ${icons.plus()} Mở phòng xem thử (Mẫu)
             </button>
             <form class="join-code-row" data-form="join-code">
-              <label for="roomCodeInput" class="sr-only">Mã phòng</label>
+              <label for="roomCodeInput" class="sr-only">Mã phòng mẫu</label>
               <input
                 id="roomCodeInput"
                 name="roomCode"
                 class="wv-input"
-                placeholder="Nhập mã phòng (vd: TRANG-04)"
+                placeholder="Nhập mã phòng mẫu (vd: DEMO-01)"
                 value="${escapeHtml(state.roomCodeInput)}"
                 maxlength="16"
               >
               <button type="submit" class="btn btn-ghost">
-                ${icons.key()} Vào
+                ${icons.key()} Xem
               </button>
             </form>
             <p class="public-disclaimer" style="text-align:left">
-              Chế độ xem thử UI V2: mọi thao tác đều mô phỏng tại trình duyệt.
+              Chế độ xem thử UI V2: không tạo phòng thật trên máy chủ.
             </p>
           </div>
         </section>
 
         <section aria-labelledby="roomListTitle">
           <div class="lobby-section-head">
-            <h2 id="roomListTitle">Các phòng đang mở</h2>
+            <h2 id="roomListTitle">Danh sách phòng minh họa (Fixture)</h2>
             <button type="button" class="btn btn-subtle" data-action="enter-match-demo">
               Xem sân khấu trận đấu ${icons.arrowRight()}
             </button>
@@ -184,9 +234,9 @@ export function renderLobby(state) {
                     <div style="min-width:0">
                       <h3 class="room-title">${escapeHtml(title)}</h3>
                       <div class="room-meta" style="margin-top:4px">
-                        <span>Mã: <strong>${escapeHtml(room.code)}</strong></span>
+                        <span>Mã mẫu: <strong>${escapeHtml(room.code)}</strong></span>
                         <span>Chủ phòng: ${escapeHtml(room.host)}</span>
-                        <span>${room.hasModerator ? 'Có Quản trò' : 'Chưa có Quản trò'}</span>
+                        <span>${room.hasModerator ? 'Có điều phối' : 'Chưa có điều phối'}</span>
                       </div>
                     </div>
                     <span class="pill ${scopeClass(room.deckTone)}">${escapeHtml(room.deckScope)}</span>
@@ -225,36 +275,40 @@ export function renderLobby(state) {
 
 function renderRoleCard(state) {
   const sc = SCENARIOS[state.scenarioId];
-  const role = MOCK_ROLES[state.roleKey] || MOCK_ROLES.bell;
-  const roleName = state.longLabels ? role.longName : role.name;
-  const lifeText = sc.isEliminated ? 'Đã công bố loại' : role.lifeStatus;
-  const lifeClass = sc.isEliminated ? 'pill-danger' : role.factionTone === 'wolf' ? 'pill-danger' : 'pill-success';
+  const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
 
-  if (sc.isModerator) {
+  if (sc.isModerator || viewer.isCoordinator) {
+    const allReceived = state.moderatorAllReceived;
     return `
-      <aside class="role-card" aria-label="Vai trò điều phối">
+      <aside class="role-card" aria-label="Quyền điều phối hội đồng">
         <div class="role-art-frame">
-          <img src="assets/council-night.jpg" alt="Cảnh hội đồng ánh trăng ban đêm">
+          <img src="assets/council-night.jpg" alt="Sân hội đồng ánh trăng ban đêm">
           <span class="pill pill-brass role-card-badge">Quản trò</span>
         </div>
         <div class="role-card-body">
           <h2 class="role-card-name font-display">Điều Phối Hội Đồng</h2>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <span class="pill pill-brass">Chỉ xem tổng hợp</span>
-            <span class="pill">Trung lập</span>
+            <span class="pill pill-brass">Chỉ boolean allReceived</span>
+            <span class="pill">Không lộ danh tính</span>
           </div>
           <div class="role-resource">
-            <span>Trạng thái sẵn sàng</span>
-            <strong>${sc.aggregate.submitted} / ${sc.aggregate.totalEligible} ghế</strong>
+            <span>Trạng thái thu lệnh</span>
+            <strong>${allReceived ? 'allReceived: true' : 'allReceived: false'}</strong>
           </div>
           <details class="role-details" open>
-            <summary>Nguyên tắc bảo mật ${icons.lock()}</summary>
-            <p>Quản trò không thấy chi tiết ai chọn ai trong pha Đêm. Chỉ xác nhận chuyển pha khi hệ thống báo đủ điều kiện.</p>
+            <summary>Hợp đồng backend ${icons.lock()}</summary>
+            <p>Chỉ nhận <code>phaseId</code>, <code>allReceived</code> và <code>command</code> từ <code>moderatorProgress()</code>. Không có số đếm tổng, số ghế chờ hay hành động riêng của người chơi. Nếu Quản trò giữ một ghế hợp lệ, quyền ghế cá nhân luôn được hiển thị tách biệt.</p>
           </details>
         </div>
       </aside>
     `;
   }
+
+  const roleKey = viewer.roleKey || state.roleKey || 'bell';
+  const role = MOCK_ROLES[state.roleKey] || MOCK_ROLES[roleKey] || MOCK_ROLES.bell;
+  const roleName = state.longLabels ? role.longName : role.name;
+  const lifeText = sc.isEliminated ? 'Đã công bố loại' : role.lifeStatus;
+  const lifeClass = sc.isEliminated ? 'pill-danger' : role.factionTone === 'wolf' ? 'pill-danger' : 'pill-success';
 
   return `
     <aside class="role-card" aria-label="Thẻ vai trò của riêng bạn">
@@ -266,14 +320,14 @@ function renderRoleCard(state) {
         <h2 class="role-card-name font-display">${escapeHtml(roleName)}</h2>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           <span class="pill ${role.factionTone === 'wolf' ? 'pill-danger' : 'pill-moon'}">${escapeHtml(role.faction)}</span>
-          <span class="pill">Chỉ bạn thấy</span>
+          <span class="pill">Chỉ ${escapeHtml(viewer.name)} thấy</span>
         </div>
         <div class="role-resource">
           <span>${escapeHtml(role.resourceLabel)}</span>
           <strong>${escapeHtml(role.resourceValue)}</strong>
         </div>
         <details class="role-details">
-          <summary>Mô tả kỹ năng ${icons.scroll()}</summary>
+          <summary>Mô tả minh họa ${icons.scroll()}</summary>
           <p>${escapeHtml(role.summary)}</p>
         </details>
       </div>
@@ -282,34 +336,37 @@ function renderRoleCard(state) {
 }
 
 function renderSeat(seat, state, sc) {
-  const isConfirmed = !!state.confirmedByScenario[sc.id];
-  const isSelectable = sc.canAct && !isConfirmed && sc.selectableIds.includes(seat.id);
-  const isSelected = state.selectedSeatIds.includes(seat.id);
-  const votes = sc.voteCounts?.[seat.id] || 0;
+  const isConfirmed = isScopeConfirmed(state);
+  const selectedIds = getSelectedSeatIds(state);
+  const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
+  const blockedByMod = sc.isModerator || viewer.isCoordinator;
+  const isSelectable = sc.canAct && !blockedByMod && !isConfirmed && sc.selectableIds.includes(seat.id);
+  const isSelected = !blockedByMod && selectedIds.includes(seat.id);
+  const votes = getVoteCountForPlayer(sc, seat.playerId);
 
   let statusText = seat.online ? 'Trong ván' : 'Mất kết nối';
   let statusCls = '';
-  if (seat.eliminated) {
+  if (seat.publicReportedDead) {
     statusText = 'Đã loại';
     statusCls = 'eliminated';
   } else if (seat.isSelf) {
     statusText = 'Bạn';
     statusCls = 'self';
   } else if (isSelected) {
-    statusText = isConfirmed ? 'Đã gửi' : 'Đang chọn';
+    statusText = isConfirmed ? 'Đã gửi (riêng)' : 'Đang chọn';
     statusCls = 'selected';
   }
 
   const classes = [
     'seat-card',
     seat.isSelf ? 'is-self' : '',
-    seat.eliminated ? 'is-eliminated' : '',
+    seat.publicReportedDead ? 'is-eliminated' : '',
     isSelected ? 'selected' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const ariaLabel = `Ghế ${seat.seatNo}: ${seat.name}, ${statusText}${votes ? `, ${votes} phiếu công khai` : ''}`;
+  const ariaLabel = `Ghế ${seat.seatNo}: ${seat.name}, ${statusText}${votes ? `, ${votes} phiếu công khai đã khai báo` : ''}`;
 
   return `
     <div class="seat-slot" data-seat-index="${seat.seatNo - 1}">
@@ -340,7 +397,8 @@ function renderSeat(seat, state, sc) {
 }
 
 function renderActionDock(state, sc, seats) {
-  const isConfirmed = !!state.confirmedByScenario[sc.id];
+  const isConfirmed = isScopeConfirmed(state);
+  const selectedIds = getSelectedSeatIds(state);
 
   if (sc.isEliminated) {
     return `
@@ -348,7 +406,7 @@ function renderActionDock(state, sc, seats) {
         <div class="dock-info">
           <div class="eliminated-banner">
             ${icons.skull()}
-            <span>Bạn đã được công bố rời hội đồng. Đang ở chế độ theo dõi công khai.</span>
+            <span>Bạn đã được công bố rời hội đồng. Quyền thao tác lấy theo projection từ máy chủ.</span>
           </div>
         </div>
         <div class="dock-controls">
@@ -361,19 +419,29 @@ function renderActionDock(state, sc, seats) {
   }
 
   if (sc.isModerator) {
-    const agg = sc.aggregate;
+    const mp = sc.moderatorProgress;
+    const allReceived = state.moderatorAllReceived;
+    const commandLabel = mp?.command || 'advance-night';
     return `
       <div class="action-dock" role="region" aria-label="Điều phối hội đồng">
         <div class="dock-info">
-          <div class="dock-title" style="display:flex;align-items:center;gap:8px">
-            <span class="pill pill-success">${icons.check()} Tổng hợp sẵn sàng</span>
-            <span>Không tiết lộ hành động riêng</span>
+          <div class="dock-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="pill ${allReceived ? 'pill-success' : 'pill-warning'}" data-testid="moderator-readiness-pill">
+              ${allReceived ? icons.check() : icons.clock()}
+              ${allReceived ? 'Tất cả đã phản hồi (allReceived: true)' : 'Đang chờ phản hồi (allReceived: false)'}
+            </span>
           </div>
-          <p class="dock-sub">${escapeHtml(agg.note)}</p>
-          <div class="mod-stats">
-            <div class="mod-stat"><strong>${agg.totalEligible}</strong><span>Ghế cần phản hồi</span></div>
-            <div class="mod-stat"><strong>${agg.submitted}</strong><span>Đã xác nhận</span></div>
-            <div class="mod-stat"><strong>${agg.pending}</strong><span>Chưa phản hồi</span></div>
+          <p class="dock-sub">
+            ${allReceived
+              ? `Hợp đồng <code>moderatorProgress</code> cho phép lệnh <code>${escapeHtml(commandLabel)}</code>. Không hiển thị số lượng hay danh tính hành động riêng.`
+              : `Vẫn còn yêu cầu chưa hoàn tất theo trạng thái tổng hợp boolean. Không hiển thị ai chưa gửi hay số ghế chờ.`}
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+            <span class="pill">Lệnh cấp phép: <strong>${escapeHtml(commandLabel)}</strong></span>
+            ${sc.coordinatorOwnSlot?.own ? `<span class="pill pill-moon">Vai cá nhân: tách riêng quyền điều phối</span>` : ''}
+            <button type="button" class="chip chip-tool" data-action="toggle-moderator-ready" aria-pressed="${allReceived}">
+              Đổi trạng thái: ${allReceived ? 'Đủ' : 'Chưa đủ'}
+            </button>
           </div>
         </div>
         <div class="dock-controls">
@@ -381,29 +449,29 @@ function renderActionDock(state, sc, seats) {
             type="button"
             class="btn btn-brass"
             data-action="confirm-action"
-            ${isConfirmed ? 'disabled' : ''}
+            ${isConfirmed || !allReceived ? 'disabled' : ''}
           >
-            ${isConfirmed ? `${icons.check()} Đã chuyển pha` : `${icons.sparkle()} ${escapeHtml(sc.ctaLabel)}`}
+            ${isConfirmed ? `${icons.check()} Đã gửi lệnh` : `${icons.sparkle()} Chuyển pha`}
           </button>
         </div>
       </div>
     `;
   }
 
-  const chosenSeats = seats.filter((s) => state.selectedSeatIds.includes(s.id));
-  const enoughTargets = sc.canAct && state.selectedSeatIds.length >= sc.minTargets && state.selectedSeatIds.length <= sc.maxTargets;
+  const chosenSeats = seats.filter((s) => selectedIds.includes(s.id));
+  const enoughTargets = sc.canAct && selectedIds.length >= sc.minTargets && selectedIds.length <= sc.maxTargets;
   const dockTitle = isConfirmed
-    ? 'Đã tiếp nhận yêu cầu'
+    ? 'Đã ghi nhận phiếu riêng'
     : sc.isWaiting
-      ? 'Đang chờ xử lý'
+      ? 'Đang chờ khép pha'
       : sc.canAct
-        ? `Chọn mục tiêu (${state.selectedSeatIds.length} / ${sc.maxTargets})`
+        ? `Chọn mục tiêu (${selectedIds.length} / ${sc.maxTargets})`
         : sc.phaseTitle;
 
   const dockSub = isConfirmed
     ? sc.confirmedLabel
     : sc.canAct
-      ? `Chạm ghế hợp lệ trên sân khấu · Chỉ máy chủ xác nhận kết quả`
+      ? 'Lựa chọn chỉ hiển thị với bạn · Không bao giờ ghi vào nhật ký công khai'
       : sc.publicNote;
 
   return `
@@ -411,7 +479,8 @@ function renderActionDock(state, sc, seats) {
       <div class="dock-info">
         <div class="dock-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span>${escapeHtml(dockTitle)}</span>
-          ${isConfirmed ? `<span class="pill pill-success">${icons.check()} Đã xác nhận</span>` : ''}
+          ${isConfirmed ? `<span class="pill pill-success">${icons.check()} Đã lưu riêng</span>` : ''}
+          ${sc.publicVoting ? `<span class="pill pill-moon">Phiếu trắng công khai: ${sc.publicVoting.blankCount}</span>` : ''}
         </div>
         <p class="dock-sub">${escapeHtml(dockSub)}</p>
         ${chosenSeats.length > 0 ? `
@@ -426,7 +495,7 @@ function renderActionDock(state, sc, seats) {
         ` : ''}
       </div>
       <div class="dock-controls">
-        ${sc.canAct && !isConfirmed && state.selectedSeatIds.length > 0 ? `
+        ${sc.canAct && !isConfirmed && selectedIds.length > 0 ? `
           <button type="button" class="btn btn-subtle" data-action="clear-selection">Bỏ chọn</button>
         ` : ''}
         ${sc.canAct ? `
@@ -440,7 +509,7 @@ function renderActionDock(state, sc, seats) {
           </button>
         ` : `
           <button type="button" class="btn btn-ghost" data-action="open-sheet" data-sheet="events">
-            ${icons.scroll()} Diễn biến
+            ${icons.scroll()} Nhật ký
           </button>
         `}
       </div>
@@ -448,11 +517,14 @@ function renderActionDock(state, sc, seats) {
   `;
 }
 
-function renderFeedContent(state, sc, tab) {
+function renderFeedContent(state, sc, tab, contextPrefix = 'desk') {
+  const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
+
   if (tab === 'events') {
     return `
-      <div class="feed-body wv-scroll" aria-label="Nhật ký công khai hội đồng">
-        ${state.events
+      <div class="feed-body wv-scroll" aria-label="Nhật ký công khai hội đồng" data-testid="public-journal-feed">
+        <div class="feed-scope-note">${icons.eye()}<span>Chỉ sự kiện công khai (<code>ROOM_PUBLIC</code>). Không chứa mục tiêu kỹ năng hay phiếu riêng.</span></div>
+        ${state.publicJournal
           .map(
             (ev) => `
             <article class="event-item ${escapeHtml(ev.tone)}">
@@ -472,8 +544,40 @@ function renderFeedContent(state, sc, tab) {
     `;
   }
 
+  if (tab === 'private') {
+    const receipts = getViewerPrivateReceipts(state);
+    return `
+      <div class="feed-body wv-scroll" aria-label="Biên nhận riêng của bạn" data-testid="private-receipt-feed">
+        <div class="feed-scope-note private">${icons.lock()}<span>Phạm vi: <strong>${escapeHtml(viewer.shortName)}</strong> (<code>PLAYER_PRIVATE</code>). Tự tách/ẩn khi đổi người xem.</span></div>
+        ${viewer.isCoordinator ? `
+          <div class="chat-closed">${icons.shield()} <span>Chế độ Quản trò không xem biên nhận hành động riêng của bất kỳ người chơi nào.</span></div>
+        ` : receipts.length === 0 ? `
+          <p class="public-disclaimer" style="padding:18px 8px">Chưa có biên nhận riêng nào trong phiên của ${escapeHtml(viewer.name)}.</p>
+        ` : receipts
+          .map(
+            (r) => `
+            <article class="event-item brass">
+              <div style="min-width:0;flex:1">
+                <div class="msg-meta" style="margin-bottom:2px">
+                  <span class="pill pill-brass">${escapeHtml(r.phaseLabel)} · ${escapeHtml(r.status)}</span>
+                </div>
+                <h4>${escapeHtml(r.title)}</h4>
+                <p>${escapeHtml(r.detail)}</p>
+              </div>
+            </article>
+          `,
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  const chat = sc.publicChat || { enabled: false, canSend: false, muted: false, note: '' };
+  const inputId = `chatInput-${contextPrefix}`;
+
   return `
     <div class="feed-body wv-scroll" aria-label="Tin nhắn hội đồng">
+      ${chat.note ? `<div class="feed-scope-note">${icons.chat()}<span>${escapeHtml(chat.note)}</span></div>` : ''}
       ${state.messages
         .map(
           (m) => `
@@ -489,14 +593,26 @@ function renderFeedContent(state, sc, tab) {
         .join('')}
     </div>
     <div class="feed-footer">
-      ${sc.chatOpen ? `
+      ${!chat.enabled ? `
+        <div class="chat-closed">${icons.lock()} <span>Kênh công khai chưa được server kích hoạt.</span></div>
+      ` : chat.muted ? `
+        <div class="chat-closed">${icons.warning()} <span>Đang bị cấm ngôn công khai (<code>muted: true</code>). Chỉ đọc.</span></div>
+      ` : !chat.canSend ? `
+        <div class="chat-closed">${icons.lock()} <span>Kênh công khai đang ở chế độ chỉ đọc (<code>canSend: false</code>).</span></div>
+      ` : `
         <form class="chat-compose" data-form="chat">
-          <label for="chatInput-${escapeHtml(tab)}" class="sr-only">Nhập tin nhắn giả lập</label>
-          <input id="chatInput-${escapeHtml(tab)}" name="message" class="wv-input" placeholder="Gửi tin nhắn thử (giả lập)..." maxlength="180">
+          <label for="${escapeHtml(inputId)}" class="sr-only">Nhập tin nhắn giả lập</label>
+          <input
+            id="${escapeHtml(inputId)}"
+            name="message"
+            class="wv-input"
+            data-chat-input="true"
+            placeholder="Gửi tin nhắn thử (giả lập)..."
+            value="${escapeHtml(state.chatDraft)}"
+            maxlength="180"
+          >
           <button type="submit" class="btn btn-brass" aria-label="Gửi tin nhắn">${icons.send()}</button>
         </form>
-      ` : `
-        <div class="chat-closed">${icons.lock()} <span>${escapeHtml(sc.chatNotice || 'Khung trò chuyện đang đóng.')}</span></div>
       `}
     </div>
   `;
@@ -507,7 +623,7 @@ function renderPreviewStrip(state) {
   return `
     <div class="preview-strip" role="region" aria-label="Bộ chuyển kịch bản xem trước">
       <div class="preview-strip-inner">
-        <span class="preview-strip-label">Xem thử:</span>
+        <span class="preview-strip-label">Kịch bản:</span>
         ${Object.values(SCENARIOS)
           .map(
             (sc) => `
@@ -524,9 +640,22 @@ function renderPreviewStrip(state) {
         <button
           type="button"
           class="chip chip-tool"
-          data-action="cycle-role"
-          title="Đổi ảnh vai trò minh họa"
-        >Vai: ${escapeHtml(MOCK_ROLES[state.roleKey].name)}</button>
+          data-action="cycle-viewer"
+          title="Chuyển người xem để kiểm tra cách ly phiếu riêng"
+        >Xem: ${escapeHtml(MOCK_VIEWERS[state.viewerKey]?.shortName || 'A')}</button>
+        <button
+          type="button"
+          class="chip chip-tool"
+          data-action="cycle-roster"
+          title="Đổi số ghế (4, 6, 8, 12)"
+        >Số ghế: ${state.rosterSize}</button>
+        <button
+          type="button"
+          class="chip chip-tool"
+          data-action="toggle-deadline-fixture"
+          aria-pressed="${state.showOptionalDeadline}"
+          title="Chuyển giữa MANUAL_PHASE_NO_DEADLINE và fixture deadline"
+        >${state.showOptionalDeadline ? 'Deadline mẫu' : 'Thủ công'}</button>
         <button
           type="button"
           class="chip chip-tool"
@@ -537,13 +666,14 @@ function renderPreviewStrip(state) {
           type="button"
           class="chip chip-tool"
           data-action="fire-dup-toast"
-        >Thử gộp thông báo</button>
+        >Gộp thông báo</button>
       </div>
     </div>
   `;
 }
 
 function renderEndgame(state, sc) {
+  const out = sc.officialOutcome;
   return `
     <div class="view-endgame">
       <header class="wv-topbar">
@@ -551,7 +681,7 @@ function renderEndgame(state, sc) {
           <button type="button" class="btn btn-subtle" data-action="go-lobby" aria-label="Quay về sảnh">
             ${icons.arrowLeft()} <span class="hide-sm">Sảnh chờ</span>
           </button>
-          <span class="pill pill-brass">Kết thúc · Dữ liệu mẫu</span>
+          <span class="pill pill-brass">Kết thúc · ${escapeHtml(out.outcome)}</span>
         </div>
         <div class="topbar-right">
           <button type="button" class="btn btn-ghost" data-action="set-scenario" data-scenario="night-select">
@@ -563,16 +693,16 @@ function renderEndgame(state, sc) {
       <main id="mainContent" class="endgame-stage" tabindex="-1">
         <article class="endgame-card">
           <div class="endgame-crest">${icons.crown()}</div>
-          <span class="pill pill-success">${escapeHtml(sc.winnerFaction)}</span>
-          <h1 class="endgame-title font-display">${escapeHtml(sc.winnerHeadline)}</h1>
-          <p style="color:var(--wv-text-soft);max-width:46ch">${escapeHtml(sc.winnerSubtitle)}</p>
+          <span class="pill pill-success">${escapeHtml(out.outcome)} · ${escapeHtml(out.winnerFaction)}</span>
+          <h1 class="endgame-title font-display">${escapeHtml(out.winnerHeadline)}</h1>
+          <p style="color:var(--wv-text-soft);max-width:50ch">${escapeHtml(out.winnerSubtitle)}</p>
 
           <div class="endgame-stats">
-            ${sc.summaryStats
+            ${out.stats
               .map(
                 (st) => `
                 <div class="endgame-stat">
-                  <strong>${escapeHtml(st.value)}</strong>
+                  <strong>${escapeHtml(st.value ?? String(out.winnerIds.length))}</strong>
                   <span>${escapeHtml(st.label)}</span>
                 </div>
               `,
@@ -580,22 +710,28 @@ function renderEndgame(state, sc) {
               .join('')}
           </div>
 
-          <div>
-            <p style="font-size:0.78rem;color:var(--wv-text-muted);margin-bottom:8px">Cư dân còn sống công khai</p>
+          <div style="width:100%">
+            <p style="font-size:0.78rem;color:var(--wv-text-muted);margin-bottom:8px">Người chiến thắng chính thức (<code>winnerIds</code>)</p>
             <div class="survivor-list">
-              ${sc.survivors.map((name) => `<span class="pill pill-brass">${escapeHtml(name)}</span>`).join('')}
+              ${out.winnerLabels
+                .filter((w) => out.winnerIds.includes(w.playerId))
+                .map(
+                  (w) =>
+                    `<span class="pill ${w.note.includes('Đã loại') ? 'pill-moon' : 'pill-brass'}" title="${escapeHtml(w.playerId)}">${escapeHtml(w.name)} · <small>${escapeHtml(w.note)}</small></span>`,
+                )
+                .join('')}
             </div>
           </div>
 
           <div class="endgame-actions">
             <button type="button" class="btn btn-brass btn-lg" data-action="open-sheet" data-sheet="events">
-              ${icons.scroll()} Xem biên niên sử
+              ${icons.scroll()} Nhật ký công khai
             </button>
             <button type="button" class="btn btn-ghost btn-lg" data-action="go-lobby">
               Về sảnh chờ
             </button>
             <button type="button" class="btn btn-ghost btn-lg" data-action="set-scenario" data-scenario="night-select">
-              Chơi lại mô phỏng
+              Xem kịch bản đêm
             </button>
           </div>
         </article>
@@ -608,12 +744,18 @@ export function renderMatch(state) {
   const sc = SCENARIOS[state.scenarioId] || SCENARIOS['night-select'];
   if (sc.id === 'endgame') return renderEndgame(state, sc);
 
-  const seats = buildSeats(state.longLabels);
+  const seats = buildSeats({
+    longLabels: state.longLabels,
+    rosterSize: state.rosterSize,
+    viewerId: state.viewerId,
+  });
   const roomTitle = state.longLabels ? MOCK_ROOMS[0].longTitle : MOCK_ROOMS[0].title;
   const phaseIcon = sc.phaseTheme === 'day' ? icons.dawn() : icons.moon();
+  const timing = getTimingDisplay(sc, state);
+  const useGridMode = state.rosterSize > 8;
   const radius = 114;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - (sc.timerProgress || 0.6));
+  const offset = circumference * (1 - timing.progress);
 
   return `
     <div class="view-match">
@@ -630,8 +772,8 @@ export function renderMatch(state) {
           </div>
         </div>
         <div class="topbar-right">
-          <span class="pill hide-sm" title="Kết nối mô phỏng">
-            <span class="sync-dot" aria-hidden="true"></span> Đồng bộ (mẫu)
+          <span class="pill hide-sm" title="Fixture mô phỏng">
+            <span class="sync-dot" aria-hidden="true"></span> ${escapeHtml(MOCK_VIEWERS[state.viewerKey]?.shortName || 'Viewer')}
           </span>
           <button
             type="button"
@@ -666,26 +808,26 @@ export function renderMatch(state) {
       ${renderPreviewStrip(state)}
 
       <main id="mainContent" class="match-layout" tabindex="-1">
-        <!-- Left column: Own role card (desktop) -->
+        <!-- Left column: Own role / Coordinator card (desktop) -->
         <div class="match-col-role">
           ${renderRoleCard(state)}
         </div>
 
-        <!-- Center stage: Council Ring + Primary Action Dock -->
+        <!-- Center stage: Council Ring (4-8) or Responsive Grid Fallback (12 / mobile) -->
         <section class="match-col-stage" aria-label="Sân khấu hội đồng">
-          <!-- Compact phase header on mobile -->
-          <div class="mobile-phase-strip">
+          <div class="mobile-phase-strip ${useGridMode ? 'always-visible' : ''}">
             <div class="mobile-phase-top">
               <span class="mobile-phase-title">
                 ${phaseIcon} ${escapeHtml(sc.roundLabel)} · ${escapeHtml(sc.phaseTitle)}
               </span>
-              <span class="pill pill-brass" style="font-variant-numeric:tabular-nums">${icons.clock()} ${escapeHtml(sc.timerLabel)}</span>
+              <span class="pill ${timing.isDeadline ? 'pill-brass' : 'pill-moon'}" style="font-variant-numeric:tabular-nums" data-testid="phase-timing-badge">
+                ${icons.clock()} ${escapeHtml(timing.badge)}
+              </span>
             </div>
             <p class="mobile-phase-prompt">${escapeHtml(sc.phasePrompt)}</p>
           </div>
 
-          <div class="council-arena" id="councilArena">
-            <!-- Engraved antique-brass lunar astrolabe ring -->
+          <div class="council-arena ${useGridMode ? 'is-grid-mode' : ''}" id="councilArena">
             <svg class="council-astrolabe" viewBox="0 0 560 560" aria-hidden="true">
               <circle cx="280" cy="280" r="244" fill="none" stroke="rgba(213,174,104,0.22)" stroke-width="1.2" stroke-dasharray="4 7"/>
               <circle cx="280" cy="280" r="204" fill="none" stroke="rgba(213,174,104,0.28)" stroke-width="1.5"/>
@@ -693,7 +835,6 @@ export function renderMatch(state) {
               <path d="M280 28v32M280 500v32M28 280h32M500 280h32" stroke="rgba(213,174,104,0.34)" stroke-width="1.4"/>
             </svg>
 
-            <!-- Center Phase & Decision Medallion -->
             <div class="council-center">
               <svg class="center-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
                 <circle cx="120" cy="120" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
@@ -710,12 +851,11 @@ export function renderMatch(state) {
               <span class="center-round">${escapeHtml(sc.roundLabel)}</span>
               <span class="center-icon">${phaseIcon}</span>
               <h1 class="center-title font-display">${escapeHtml(sc.phaseTitle)}</h1>
-              <span class="center-timer">${escapeHtml(sc.timerLabel)}</span>
+              <span class="center-timer ${timing.isDeadline ? 'is-deadline' : ''}">${escapeHtml(timing.badge)}</span>
               <p class="center-prompt">${escapeHtml(sc.phasePrompt)}</p>
             </div>
 
-            <!-- 8 Seats orbiting around center (turns into 2-col grid on mobile) -->
-            <div class="seat-ring" id="seatRing" role="group" aria-label="Danh sách 8 ghế trong hội đồng">
+            <div class="seat-ring" id="seatRing" role="group" aria-label="Danh sách ${seats.length} ghế trong hội đồng">
               ${seats.map((s) => renderSeat(s, state, sc)).join('')}
             </div>
           </div>
@@ -724,10 +864,10 @@ export function renderMatch(state) {
           <p class="public-disclaimer">${escapeHtml(sc.publicNote)}</p>
         </section>
 
-        <!-- Right column: Tabbed Chat / Log panel (desktop) -->
-        <aside class="match-col-feed" aria-label="Trò chuyện và nhật ký">
+        <!-- Right column: 3-tab Feed (Public Chat / Public Journal / Private Receipts) -->
+        <aside class="match-col-feed" aria-label="Trò chuyện, nhật ký và phiếu riêng">
           <div class="feed-panel">
-            <div class="feed-tabs" role="tablist" aria-label="Kênh thông tin">
+            <div class="feed-tabs feed-tabs-3" role="tablist" aria-label="Kênh thông tin">
               <button
                 type="button"
                 role="tab"
@@ -735,7 +875,7 @@ export function renderMatch(state) {
                 aria-selected="${state.activeFeedTab === 'chat'}"
                 data-action="set-feed-tab"
                 data-tab="chat"
-              >${icons.chat()} Trò chuyện</button>
+              >${icons.chat()} <span>Chat</span></button>
               <button
                 type="button"
                 role="tab"
@@ -743,26 +883,37 @@ export function renderMatch(state) {
                 aria-selected="${state.activeFeedTab === 'events'}"
                 data-action="set-feed-tab"
                 data-tab="events"
-              >${icons.scroll()} Nhật ký</button>
+              >${icons.scroll()} <span>Nhật ký</span></button>
+              <button
+                type="button"
+                role="tab"
+                class="feed-tab"
+                aria-selected="${state.activeFeedTab === 'private'}"
+                data-action="set-feed-tab"
+                data-tab="private"
+              >${icons.lock()} <span>Riêng</span></button>
             </div>
-            ${renderFeedContent(state, sc, state.activeFeedTab)}
+            ${renderFeedContent(state, sc, state.activeFeedTab, 'desk')}
           </div>
         </aside>
       </main>
 
       <!-- Tablet / Mobile Bottom Sheet Triggers -->
-      <nav class="mobile-bottom-bar" aria-label="Bảng thông tin trận đấu">
+      <nav class="mobile-bottom-bar mobile-bottom-bar-5" aria-label="Bảng thông tin trận đấu">
         <button type="button" class="bottom-nav-btn ${state.activeSheet === 'role' ? 'active' : ''}" data-action="open-sheet" data-sheet="role">
           ${icons.card()}<span>Vai tôi</span>
         </button>
         <button type="button" class="bottom-nav-btn ${state.activeSheet === 'chat' ? 'active' : ''}" data-action="open-sheet" data-sheet="chat">
-          ${icons.chat()}<span>Trò chuyện</span>
+          ${icons.chat()}<span>Chat</span>
         </button>
         <button type="button" class="bottom-nav-btn ${state.activeSheet === 'events' ? 'active' : ''}" data-action="open-sheet" data-sheet="events">
           ${icons.scroll()}<span>Nhật ký</span>
         </button>
+        <button type="button" class="bottom-nav-btn ${state.activeSheet === 'private' ? 'active' : ''}" data-action="open-sheet" data-sheet="private">
+          ${icons.lock()}<span>Riêng</span>
+        </button>
         <button type="button" class="bottom-nav-btn ${state.activeSheet === 'preview' ? 'active' : ''}" data-action="open-sheet" data-sheet="preview">
-          ${icons.sliders()}<span>Kịch bản</span>
+          ${icons.sliders()}<span>Mẫu</span>
         </button>
       </nav>
     </div>
@@ -777,19 +928,23 @@ export function renderSheet(state) {
   let isDrawer = false;
 
   if (state.activeSheet === 'role') {
-    title = 'Vai trò của riêng bạn';
+    title = sc.isModerator ? 'Quyền điều phối' : 'Vai trò của riêng bạn';
     body = renderRoleCard(state);
   } else if (state.activeSheet === 'chat') {
-    title = 'Trò chuyện hội đồng';
-    body = renderFeedContent(state, sc, 'chat');
+    title = 'Trò chuyện công khai';
+    body = renderFeedContent(state, sc, 'chat', 'sheet');
   } else if (state.activeSheet === 'events') {
-    title = 'Nhật ký công khai';
-    body = renderFeedContent(state, sc, 'events');
+    title = 'Nhật ký công khai (ROOM_PUBLIC)';
+    body = renderFeedContent(state, sc, 'events', 'sheet');
+  } else if (state.activeSheet === 'private') {
+    title = 'Phiếu riêng (PLAYER_PRIVATE)';
+    body = renderFeedContent(state, sc, 'private', 'sheet');
   } else if (state.activeSheet === 'alerts') {
     title = 'Thông báo đã gom nhóm';
     isDrawer = true;
-    body = state.alerts.length
-      ? state.alerts
+    const visibleAlerts = getVisibleAlerts(state);
+    body = visibleAlerts.length
+      ? visibleAlerts
           .map(
             (a) => `
             <article class="alert-item ${escapeHtml(a.tone)}">
@@ -805,7 +960,7 @@ export function renderSheet(state) {
           .join('')
       : '<p class="public-disclaimer">Chưa có thông báo nào.</p>';
   } else if (state.activeSheet === 'preview') {
-    title = 'Chuyển kịch bản xem trước';
+    title = 'Chuyển kịch bản & người xem';
     body = `
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         ${Object.values(SCENARIOS)
@@ -821,15 +976,24 @@ export function renderSheet(state) {
           )
           .join('')}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--wv-border)">
-        <button type="button" class="btn btn-ghost" data-action="cycle-role">
-          Đổi vai: ${escapeHtml(MOCK_ROLES[state.roleKey].name)}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--wv-border)">
+        <button type="button" class="btn btn-ghost" data-action="cycle-viewer">
+          Người xem: ${escapeHtml(MOCK_VIEWERS[state.viewerKey]?.shortName || 'A')}
+        </button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${VALID_ROSTER_SIZES.map(
+            (sz) =>
+              `<button type="button" class="chip ${state.rosterSize === sz ? 'active' : ''}" data-action="set-roster-size" data-size="${sz}">${sz} ghế</button>`,
+          ).join('')}
+        </div>
+        <button type="button" class="btn btn-ghost" data-action="toggle-deadline-fixture" aria-pressed="${state.showOptionalDeadline}">
+          ${state.showOptionalDeadline ? '✓ ' : ''}Deadline mẫu
         </button>
         <button type="button" class="btn btn-ghost" data-action="toggle-long-labels" aria-pressed="${state.longLabels}">
           ${state.longLabels ? '✓ ' : ''}Nhãn tiếng Việt dài
         </button>
         <button type="button" class="btn btn-ghost" data-action="fire-dup-toast">
-          Thử gộp thông báo
+          Gộp thông báo
         </button>
       </div>
     `;
