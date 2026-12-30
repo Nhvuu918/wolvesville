@@ -1,6 +1,6 @@
 # WV-CORE-ROLE-001 · baseline review
 
-Scope is main 4b3fc9a30882a9ce262f37ff8d2350afdf342ddb. See [97 roles and 118-rule reverse index](MATRIX.md). No role gets a new FULL or CERTIFIED rating here. Existing certificates and saved games remain unchanged.
+Scope is main 4b3fc9a30882a9ce262f37ff8d2350afdf342ddb. See [97 roles and 118-rule reverse index](MATRIX.md) and [executed cases by role](EXECUTED.md). No role gets a new FULL or CERTIFIED rating here. Existing certificates and saved games remain unchanged.
 
 ## Reproduce
 
