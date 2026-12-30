@@ -95,6 +95,8 @@ export function resolveS14DeathFollow(s:GameState,victimId:string):{secondaryId?
  target.life='DEAD_FINAL';target.publicReportedDead=true;return {secondaryId:target.playerId,sourceRules};
 }
 export function isS14ChatDeck(s:GameState):boolean{
+ // #17 can judge either faction in this existing mixed roster. Keep archived scopes unchanged.
+ if(isApprovedRuleVersion(s.ruleVersion)&&deckKey(s.participants.map(p=>p.initialCharacterId))==='17,25,76')return isS13Deck(s);
  return numbNormalDomain(s)||cultDeck(s)||isFinalRevengeDeck(s)||isFinalPackDeck(s)||isApprovedLeaderDeck(s)||defenseDevelopmentDomain(s)&&s.participants.some(p=>p.currentCharacterId===87)||isS13Deck(s)&&['25,84','25,50','17,25,74','25,74,87','25,72,84','25,49,84','25,93,94','25,71,84'].includes(deckKey(s.participants.map(p=>p.initialCharacterId)));
 }
 /** S15: the sedative applies the explicit #87 vote restriction in addition to VH57 mute.
@@ -307,9 +309,12 @@ export function registerS13Mechanics(r:RuleRegistry):RuleRegistry{
  r.register({characterId:17,skillId:S13_SKILLS.judgment,ruleId:'S13_CHAR_17_DAY_JUDGMENT',ruleVersion:RULESET_VERSION,
   priority:10,phases:['DAY_DISCUSS'],target:{...single,allowSelf:false},maxUsesPerPhase:1,
   validateSubmission:(s,a)=>{validate(s,a,1);
-   // Only the wolf branch is certified in this pack. The villager outcome requires
-   // an authorized room-wide chat mute which this test mode does not yet provide.
-   if(participant(s,a.targetIds[0]!).currentFaction==='dan'&&!isS14ChatDeck(s))throw new KernelError('RULE_UNRESOLVED','Judging a villager requires a certified public-chat mute');
+   // VIS-02: both roles become public at resolution. Active games require
+   // both outcomes up front so a rejected submission cannot identify a villager.
+   if(!isS14ChatDeck(s)){
+    if(isApprovedRuleVersion(s.ruleVersion))throw new KernelError('RULE_UNRESOLVED','Judgment requires public-chat mute support');
+    if(participant(s,a.targetIds[0]!).currentFaction==='dan')throw new KernelError('RULE_UNRESOLVED','Judging a villager requires a certified public-chat mute');
+   }
   },evaluate:(s,a)=>{
    validate(s,a,1);return [{type:'BLOCK',key:S13_STATUS.judgment,targetId:a.targetIds[0]!,causeId:a.playerId}];
   }});
