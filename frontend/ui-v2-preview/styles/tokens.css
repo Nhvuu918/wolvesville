@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Wolvesville UI V2 Preview — Design Tokens
+   Palette aligned with docs/coordination/DESIGN_SYSTEM.md
+   Original Vietnamese Dark-Fantasy Aesthetic (Standalone Prototype)
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces (Deep Ink -> Slate -> Raised Glass) */
+  --wv-bg-ink: #0B1120;
+  --wv-bg-ink-deep: #070B15;
+  --wv-surface: #131E31;
+  --wv-surface-glass: rgba(16, 25, 42, 0.80);
+  --wv-surface-glass-strong: rgba(13, 21, 36, 0.92);
+  --wv-surface-raised: #1A2940;
+  --wv-surface-raised-soft: rgba(26, 41, 64, 0.78);
+  --wv-surface-hover: rgba(34, 52, 81, 0.88);
+
+  /* Text Hierarchy (WCAG AA+ contrast on deep ink/slate) */
+  --wv-text: #EDF1F7;
+  --wv-text-soft: #CDD6E5;
+  --wv-text-muted: #A8B5C8;
+  --wv-text-dim: #7F90AA;
+  --wv-text-on-accent: #0B1120;
+
+  /* Signature Accents */
+  --wv-brass: #D5AE68;
+  --wv-brass-bright: #E8CA8C;
+  --wv-brass-dim: rgba(213, 174, 104, 0.24);
+  --wv-brass-glow: rgba(213, 174, 104, 0.34);
+  --wv-moon: #8EB6E8;
+  --wv-moon-soft: rgba(142, 182, 232, 0.18);
+  --wv-moon-glow: rgba(142, 182, 232, 0.30);
+
+  /* Semantic Status */
+  --wv-success: #66C9A3;
+  --wv-success-bg: rgba(102, 201, 163, 0.14);
+  --wv-danger: #E88B89;
+  --wv-danger-bg: rgba(232, 139, 137, 0.14);
+  --wv-warning: #E9C46A;
+  --wv-warning-bg: rgba(233, 196, 106, 0.14);
+
+  /* Borders & Hairlines */
+  --wv-border: rgba(168, 181, 200, 0.16);
+  --wv-border-strong: rgba(168, 181, 200, 0.28);
+  --wv-border-brass: rgba(213, 174, 104, 0.38);
+  --wv-border-moon: rgba(142, 182, 232, 0.34);
+
+  /* Typography */
+  --wv-font-sans: "Be Vietnam Pro", "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --wv-font-display: "Cormorant Garamond", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+
+  /* Type Scale */
+  --wv-text-xs: 0.75rem;      /* 12px */
+  --wv-text-sm: 0.84rem;      /* 13.4px */
+  --wv-text-base: 0.9375rem;  /* 15px */
+  --wv-text-md: 1.05rem;      /* 16.8px */
+  --wv-text-lg: 1.25rem;      /* 20px */
+  --wv-text-xl: 1.65rem;      /* 26.4px */
+  --wv-text-2xl: clamp(1.9rem, 3.6vw, 3.1rem);
+  --wv-text-hero: clamp(2.15rem, 5vw, 4.1rem);
+
+  /* Spacing Rhythm: 4 / 8 / 12 / 16 / 24 / 32 */
+  --wv-space-1: 4px;
+  --wv-space-2: 8px;
+  --wv-space-3: 12px;
+  --wv-space-4: 16px;
+  --wv-space-6: 24px;
+  --wv-space-8: 32px;
+
+  /* Radii */
+  --wv-radius-xs: 8px;
+  --wv-radius-sm: 12px;
+  --wv-radius-md: 16px;
+  --wv-radius-lg: 22px;
+  --wv-radius-pill: 999px;
+
+  /* Elevation & Depth */
+  --wv-shadow-sm: 0 6px 18px rgba(4, 8, 18, 0.35);
+  --wv-shadow-md: 0 14px 36px rgba(4, 8, 18, 0.50);
+  --wv-shadow-lg: 0 24px 60px rgba(3, 6, 14, 0.68);
+  --wv-shadow-brass: 0 0 0 1px rgba(213, 174, 104, 0.32), 0 10px 30px rgba(213, 174, 104, 0.16);
+
+  /* Motion */
+  --wv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wv-dur-fast: 160ms;
+  --wv-dur: 260ms;
+  --wv-dur-slow: 480ms;
+
+  /* Layout Metrics */
+  --wv-topbar-h: 56px;
+  --wv-tap-min: 44px;
+  --wv-z-bg: 0;
+  --wv-z-content: 10;
+  --wv-z-dock: 25;
+  --wv-z-topbar: 40;
+  --wv-z-toast: 55;
+  --wv-z-sheet: 70;
+  --wv-z-modal: 80;
+}
+
+/* Phase atmosphere overrides */
+[data-phase-theme="day"] {
+  --wv-accent-phase: #E8CA8C;
+  --wv-phase-tint: rgba(232, 202, 140, 0.16);
+  --wv-phase-vignette: radial-gradient(circle at 50% 42%, rgba(28, 39, 58, 0.14) 0%, rgba(11, 17, 32, 0.72) 78%, rgba(7, 11, 21, 0.90) 100%);
+}
+
+[data-phase-theme="night"] {
+  --wv-accent-phase: #8EB6E8;
+  --wv-phase-tint: rgba(142, 182, 232, 0.16);
+  --wv-phase-vignette: radial-gradient(circle at 50% 42%, rgba(16, 27, 46, 0.16) 0%, rgba(9, 14, 27, 0.78) 76%, rgba(6, 9, 18, 0.94) 100%);
+}
+
+[data-phase-theme="endgame"] {
+  --wv-accent-phase: #E8CA8C;
+  --wv-phase-tint: rgba(213, 174, 104, 0.22);
+  --wv-phase-vignette: radial-gradient(circle at 50% 48%, rgba(18, 28, 46, 0.24) 0%, rgba(11, 17, 32, 0.62) 74%, rgba(7, 11, 21, 0.88) 100%);
+}
+
+/* Explicit reduced motion support (system preference + manual toggle) */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wv-dur-fast: 1ms;
+    --wv-dur: 1ms;
+    --wv-dur-slow: 1ms;
+  }
+}
+
+[data-reduced-motion="true"] {
+  --wv-dur-fast: 1ms;
+  --wv-dur: 1ms;
+  --wv-dur-slow: 1ms;
+}

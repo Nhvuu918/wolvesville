@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" data-phase-theme="night">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0B1120">
+  <title>Wolvesville UI V2 Preview — Sân Khấu Dark Fantasy (Dữ liệu giả lập)</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Bỏ qua đến nội dung chính</a>
+
+  <!-- Shared atmospheric scene backdrop (zero network calls) -->
+  <div class="wv-backdrop" aria-hidden="true">
+    <img id="wvBackdropImg" class="wv-backdrop-img" src="assets/village-hero.jpg" alt="">
+    <div class="wv-backdrop-scrim"></div>
+    <div id="wvMotesSlot"></div>
+  </div>
+
+  <!-- Main declarative application mount -->
+  <div id="wvApp" class="wv-app"></div>
+
+  <!-- Single non-occluding deduplicated live notification slot -->
+  <div id="wvToastSlot" class="toast-slot" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Accessible bottom sheet / drawer mount -->
+  <div id="wvSheetSlot"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
