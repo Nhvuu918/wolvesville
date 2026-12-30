@@ -1,3 +1,5 @@
+import {prepareAstronomerNight} from './astronomer.js';
+import type {StoredAction} from '../../persistence/sqlite.js';
 import {mirrorMixedDomain,recordMirrorPackVictim,MIRROR_MEMORY,MIRROR_SCAN} from '../../official/mirror-investigation.js';
 /** Unpublished BB candidate resolution adapter. It commits only to a cloned
  * state in the candidate journal, never to a published game archive. The
@@ -20,8 +22,8 @@ const noReactionRoles=new Set([3,5,9,10,25,31,48,74,76,77]);
 const knownStatus=new Set([GUARD_LAYER,SNOW_LAYER,'OFFICIAL_31_LAST_GUARD','OFFICIAL_9_USED_TARGET','S15_77_TRAP','S13_SKILL_USE','S15_DEEP_PRELIMINARY_DEATH']);
 function person(s:GameState,id:string):Participant{const p=s.participants.find(p=>p.playerId===id);if(!p)throw Error('UNKNOWN_PARTICIPANT');return p;}
 function safeDomain(s:GameState){check(!s.completed&&!s.links.some(x=>x.active)&&s.participants.every(p=>!p.winLinks.length&&['ALIVE','DEAD_FINAL','PENDING_DEATH'].includes(p.life)),'PENDING_DEATH_INTERACTION');}
-function eliminate(s:GameState,id:string,events:CandidateEvent[],reason:string,sourceId:string,additionalStatus:readonly string[]=[]){
- const p=person(s,id);if(p.life==='DEAD_FINAL')return;check(['ALIVE','PENDING_DEATH'].includes(p.life)&&!p.publicReportedDead&&(noReactionRoles.has(p.currentCharacterId)||mirrorMixedDomain(s)&&p.currentCharacterId===35||(liveConversionDomain(s)||isMixedExileDeck(s))&&p.currentCharacterId===84||isMixedExileDeck(s)&&p.currentCharacterId===93)&&p.effects.every(e=>knownStatus.has(e.kind)||mirrorMixedDomain(s)&&[MIRROR_MEMORY,MIRROR_SCAN].includes(e.kind)||additionalStatus.includes(e.kind)||(liveConversionDomain(s)||isMixedExileDeck(s))&&e.kind==='S14_PUBLIC_MUTE'||isMixedExileDeck(s)&&['S15_BREAK_EXILE_ALIGNMENT','S14_50_NIGHT_LOCK','S15_87_VOTE_BLOCK'].includes(e.kind)),'PENDING_DEATH_INTERACTION');
+function eliminate(s:GameState,id:string,events:CandidateEvent[],reason:string,sourceId:string,additionalStatus:readonly string[]=[],astronomerLab=false){
+ const p=person(s,id);if(p.life==='DEAD_FINAL')return;check(['ALIVE','PENDING_DEATH'].includes(p.life)&&!p.publicReportedDead&&(noReactionRoles.has(p.currentCharacterId)||astronomerLab&&p.currentCharacterId===78||mirrorMixedDomain(s)&&p.currentCharacterId===35||(liveConversionDomain(s)||isMixedExileDeck(s))&&p.currentCharacterId===84||isMixedExileDeck(s)&&p.currentCharacterId===93)&&p.effects.every(e=>knownStatus.has(e.kind)||mirrorMixedDomain(s)&&[MIRROR_MEMORY,MIRROR_SCAN].includes(e.kind)||additionalStatus.includes(e.kind)||(liveConversionDomain(s)||isMixedExileDeck(s))&&e.kind==='S14_PUBLIC_MUTE'||isMixedExileDeck(s)&&['S15_BREAK_EXILE_ALIGNMENT','S14_50_NIGHT_LOCK','S15_87_VOTE_BLOCK'].includes(e.kind)),'PENDING_DEATH_INTERACTION');
  p.life='DEAD_FINAL';p.publicReportedDead=true;p.effects=p.effects.filter(e=>e.kind!=='S15_DEEP_PRELIMINARY_DEATH');
  events.push({eventType:'CANDIDATE_DEATH_PROVENANCE',visibility:'SERVER_INTERNAL',payload:{playerId:id,sourceId,reason}}, {eventType:'PLAYER_ELIMINATED',visibility:'ROOM_PUBLIC',payload:{playerId:id}}, {eventType:'POST_ELIMINATION_CHAIN_CLOSED',visibility:'SERVER_INTERNAL',payload:{victimId:id,pendingEffects:0,ruleId:reason}});
 }
@@ -32,8 +34,30 @@ function finish(s:GameState,events:CandidateEvent[],history:readonly DeathProofE
  return {state:s,events,candidateOnly:true,winnerEvaluated:false};
 }
 export function commitCandidatePack(pack:PackState,original:GameState,history:readonly DeathProofEvent[]=[]):CandidateCommit{
+ return resolveSealedPack(pack,original,history);
+}
+
+export function commitAstronomerNight(pack:PackState,original:GameState,queued:readonly StoredAction[],
+ history:readonly DeathProofEvent[]):CandidateCommit{
+ const {state,suppress,shot,cancelled}=prepareAstronomerNight(original,queued);
+ const result=resolveSealedPack(pack,state,history,suppress?'NEW_MOON':'ORDINARY');
+ for(const actionId of cancelled)result.events.push({eventType:'ACTION_CANCELLED',visibility:'SERVER_INTERNAL',
+  payload:{actionId,reason:'SKILL_LOCKED'}});
+ if(shot){
+  const target=person(result.state,shot.targetIds[0]!);
+  // No speculative ordering for two lethal effects on the same person.
+  check(target.life==='ALIVE'&&target.effects.every(e=>e.kind==='S13_SKILL_USE'),'PENDING_METEOR_INTERACTION');
+  eliminate(result.state,target.playerId,result.events,'character.json#78/VH43',shot.playerId);
+ }
+ return finish(result.state,result.events,history);
+}
+
+function resolveSealedPack(pack:PackState,original:GameState,history:readonly DeathProofEvent[],
+ astronomer?:'NEW_MOON'|'ORDINARY'):CandidateCommit{
  check(pack.profile===PROFILE&&pack.locked&&pack.result&&['UNANIMOUS','NO_CONSENSUS'].includes(pack.result.kind)&&original.gameId===pack.gameId&&original.ruleVersion===pack.ruleVersion&&original.round===pack.round&&original.phase==='NIGHT_RESOLVE'&&original.revision>=pack.gameRevision&&candidateMatchBinding(original)===pack.matchBinding,'PACK_NOT_COMMITTABLE');
  safeDomain(original);const s=clone(original),events:CandidateEvent[]=[];const attacks=pack.result!.candidateAttacks;
+ if(astronomer==='NEW_MOON')events.push({eventType:'CANDIDATE_NEW_MOON',visibility:'SERVER_INTERNAL',
+  payload:{round:s.round,ruleId:'CORE-78-DEV-01'}});
  if(isMixedExileDeck(s)){
   const current=s.participants.filter(p=>p.life==='ALIVE'&&p.currentFaction==='soi'&&(p.currentCharacterId===48||mirrorMixedDomain(s)&&p.currentCharacterId===35||exileBiteEntitled(s,p))&&!candidateActionBlocked(s,p.playerId,p.currentCharacterId===48?'official.48.pack-bite':p.currentCharacterId===35?'candidate.pack-bite':'official.93.pack-bite')).map(p=>p.playerId).sort();
   check(canonical(current)===canonical(pack.final?.wolfIds),'PACK_MEMBERSHIP_CHANGED_AFTER_LOCK');
@@ -46,11 +70,13 @@ export function commitCandidatePack(pack:PackState,original:GameState,history:re
  // official adapter; never silently skip a rescue window in candidate mode.
  check(!s.participants.some(p=>['ALIVE','PENDING_DEATH'].includes(p.life)&&[29,87].includes(p.currentCharacterId)),'PENDING_RESCUE_WINDOW');
  for(const attack of attacks){const target=person(s,attack.targetId);check(target.life==='ALIVE'&&target.currentFaction!=='soi'&&(!isMixedExileDeck(s)||target.currentFaction==='dan')&&target.effects.every(e=>knownStatus.has(e.kind)||(liveConversionDomain(s)||isMixedExileDeck(s))&&e.kind==='S14_PUBLIC_MUTE'||isMixedExileDeck(s)&&['S15_BREAK_EXILE_ALIGNMENT','S14_50_NIGHT_LOCK','S15_87_VOTE_BLOCK'].includes(e.kind)),'PENDING_ATTACK_INTERACTION');
+  // VH43. A suppressed pack cannot consume protection or trigger a counter.
+  if(astronomer==='NEW_MOON')continue;
   const layers=[...protectionLayers(s,target.playerId),...target.effects.filter(e=>e.kind==='S15_77_TRAP'&&e.expiresAtRound===s.round)];
   const defense=selectSingleDefense(layers,l=>l.kind===SNOW_LAYER&&person(s,l.sourceId!).currentCharacterId===9||l.kind===GUARD_LAYER&&person(s,l.sourceId!).currentCharacterId===31||l.kind==='S15_77_TRAP'&&person(s,l.sourceId!).currentCharacterId===77,'Unverified protection ordering');
   if(defense){consumeDefense(target,defense,defense.kind!==GUARD_LAYER);events.push({eventType:'CANDIDATE_ATTACK_BLOCKED',visibility:'SERVER_INTERNAL',payload:{targetId:target.playerId,sourceId:rep.playerId,layerId:defense.id,index:attack.index}});
    if(defense.kind==='S15_77_TRAP'&&rep.life==='ALIVE'){check(!rep.effects.some(e=>[GUARD_LAYER,SNOW_LAYER,'S15_77_TRAP'].includes(e.kind)),'PENDING_COUNTER_PROTECTION');eliminate(s,rep.playerId,events,'VH51/VH54',target.playerId);}
-  }else {eliminate(s,target.playerId,events,'DEC-BT-01/VH74',rep.playerId);if(mirrorMixedDomain(s))recordMirrorPackVictim(s,target,attack.index);}
+  }else {eliminate(s,target.playerId,events,'DEC-BT-01/VH74',rep.playerId,[],astronomer==='ORDINARY');if(mirrorMixedDomain(s))recordMirrorPackVictim(s,target,attack.index);}
   // BB-03 RESOLVE: do not invalidate the sealed second bite when the first
   // retaliates. A second counter against the same dead rep is not a new death.
  }
