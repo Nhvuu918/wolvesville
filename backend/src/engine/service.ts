@@ -561,14 +561,7 @@ export class EngineService {
         if(gate){const next=clone(state);next.resolutionGate=gate;this.commit(state,next,[{eventType:'RESOLUTION_GATE',payload:gate,visibility:'SERVER_INTERNAL',correlationId:`gate-${state.revision+1}`}]);return {completed:false,winnerIds:[],revision:next.revision,resolutionStatus:gate.status};}
         return {completed:false,winnerIds:[],revision:state.revision};
       }
-      const next=transition(state,'GAME_COMPLETED');
-      next.winnerIds=[...verdict.winnerIds];
-      if(gate)next.resolutionGate=gate;
-      // A prior hanging can leave a CONTINUE gate in a domain with no
-      // nightly classifier. Close it atomically with the verified victory.
-      else if(isApprovedRuleVersion(state.ruleVersion)&&state.resolutionGate?.status==='CONTINUE'){
-        next.resolutionGate={status:'GAME_COMPLETED',round:state.round};
-      }
+      const next=transition(state,'GAME_COMPLETED');next.winnerIds=[...verdict.winnerIds];if(gate)next.resolutionGate=gate;
       this.commit(state,next,[{eventType:'MATCH_COMPLETED',payload:{winnerIds:[...verdict.winnerIds]},
         visibility:'ROOM_PUBLIC',correlationId:`verified-end-${state.revision+1}`},
        {eventType:'MATCH_COMPLETION_AUDIT',payload:{winnerIds:[...verdict.winnerIds],reason:verdict.predicateId==='WV_CHAR_39_CAPTURE_MAJORITY'?'CAPTURE_MAJORITY_VERIFIED':verdict.predicateId==='WV_CHAR_8_SOLE_SURVIVOR'?'SOLE_SURVIVOR_KNIGHT':'SOLE_SURVIVOR_VERIFIED',

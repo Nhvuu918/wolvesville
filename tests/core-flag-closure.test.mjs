@@ -3,7 +3,27 @@ import assert from 'node:assert/strict';
 import {withKernel} from '../dist/backend/src/game/archive.js';
 import {REDIRECT_SKILLS,redirectUses} from '../dist/backend/src/official/deep-redirect.js';
 import {KNIGHT_SKILL} from '../dist/backend/src/official/solo-rules.js';
-import {APPROVED_RULESET_VERSION} from '../dist/shared/contracts/index.js';
+import {transition} from '../dist/backend/src/engine/state.js';
+import {APPROVED_RULESET_VERSION,LEGACY_RULESET_VERSION,RULESET_VERSION} from '../dist/shared/contracts/index.js';
+
+test('CORE97 terminal transition only closes a carried CONTINUE on approved nights',()=>{
+  const carried=Object.freeze({status:'CONTINUE',round:1});
+  const night=Object.freeze({phase:'NIGHT_FINALIZE',round:2,completed:false,
+    ruleVersion:APPROVED_RULESET_VERSION,resolutionGate:carried,participants:[]});
+  const completed=transition(night,'GAME_COMPLETED');
+  assert.deepEqual(completed.resolutionGate,{status:'GAME_COMPLETED',round:2});
+  assert.equal(night.resolutionGate,carried);
+  assert.equal(night.completed,false);
+  assert.equal(transition(night,'DAY_DISCUSS').resolutionGate,carried);
+  assert.equal(transition({...night,phase:'DAY_RESOLVE'},'GAME_COMPLETED').resolutionGate,carried);
+  for(const ruleVersion of [LEGACY_RULESET_VERSION,RULESET_VERSION]){
+    assert.equal(transition({...night,ruleVersion},'GAME_COMPLETED').resolutionGate,carried);
+  }
+  for(const status of ['PENDING_EFFECT','BLOCKED_BY_RULE','GAME_COMPLETED']){
+    const gate=Object.freeze({status,round:2});
+    assert.equal(transition({...night,resolutionGate:gate},'GAME_COMPLETED').resolutionGate,gate);
+  }
+});
 
 const gameId='flag-closure';
 const seat=role=>'player-'+role;
