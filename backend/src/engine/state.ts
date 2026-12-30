@@ -18,6 +18,12 @@ export function transition(state:GameState,next:Phase): GameState {
     return effects.length===p.effects.length?p:{...p,effects};
   }):state.participants;
   const result={...state,participants,phase:next,round,completed:next==='GAME_COMPLETED'||state.completed};
+  // A prior hanging can leave CONTINUE in a domain without a night classifier.
+  // The service verifies victory before this transition and may supply its own gate.
+  if(state.phase==='NIGHT_FINALIZE'&&next==='GAME_COMPLETED'&&
+      isApprovedRuleVersion(state.ruleVersion)&&state.resolutionGate?.status==='CONTINUE'){
+    result.resolutionGate={status:'GAME_COMPLETED',round};
+  }
   if(next==='NIGHT_COLLECT'&&round>state.round&&soulDeck(result)){result.participants=structuredClone(result.participants);openSoulNight(result);}
   return result;
 }
