@@ -108,6 +108,9 @@ export function applyLife02Skill(s:GameState,e:Effect,a:GameAction):PendingEvent
  for(const pid of a.targetIds){const other=a.targetIds.find(x=>x!==pid)!;events.push({eventType:'RC01_CUPID_PARTNER',payload:{characterId:participant(s,other).currentCharacterId},visibility:'PLAYER_PRIVATE',recipientId:pid,targetId:other,correlationId:a.actionId});}
  return events;
 }
+// Q13-05 and VH26 count sleepers and prolonged participants for faction
+// membership. Changing faction grants no additional actions or life.
+const countsForFaction=(p:Participant)=>p.life==='ALIVE'||p.life==='HIBERNATING'||p.life==='PROLONGED';
 const publicDeath=(id:string,correlationId:string):PendingEvent=>({eventType:'PLAYER_ELIMINATED',payload:{playerId:id},visibility:'ROOM_PUBLIC',correlationId});
 /** Death transition AFTER permitted defense/rescue. Never call this for an
  * already prevented attack. This scope admits no defense/rescue/prolong roles. */
@@ -141,10 +144,20 @@ export function resolveLife02Lethal(s:GameState,id:string,correlationId:string,s
    // Already publicly reported dead; no duplicate announcement or leak.
    events.push({eventType:'FULL50_HIBERNATION_FATAL',payload:{playerId:victimId,round:s.round,ruleId:rule},visibility:'SERVER_INTERNAL',correlationId});
   }else events.push(publicDeath(victimId,correlationId));
-  for(const l of s.links.filter(l=>l.active&&l.type===CUPID_LINK&&l.memberIds.includes(victimId))){const other=l.memberIds.find(x=>x!==victimId)!;if(participant(s,other).life!=='DEAD_FINAL')lethal(other,'character.json#27');
-   if(l.memberIds.every(x=>participant(s,x).life==='DEAD_FINAL')){l.active=false;const cupid=s.participants.find(x=>x.currentCharacterId===27)!;
-    if(cupid.life==='ALIVE'){cupid.currentFaction='dan';delete cupid.currentWinGroup;cupid.winLinks=cupid.winLinks.filter(x=>x!==l.id);cupid.effects.push({id:`cupid-villager-${l.id}`,kind:CUPID_VILLAGER,payload:{round:s.round}});events.push({eventType:'RC01_CUPID_VILLAGER',payload:{roleName:'Dân thường'},visibility:'PLAYER_PRIVATE',recipientId:cupid.playerId,correlationId});}
-   }
+  for(const link of s.links.filter(l=>l.active&&l.type===CUPID_LINK&&l.memberIds.includes(victimId))){
+   const other=link.memberIds.find(x=>x!==victimId)!;
+   if(participant(s,other).life!=='DEAD_FINAL')lethal(other,'character.json#27');
+   // The partner's recursive death may already have closed this link.
+   // A blocked death or hibernation instead leaves the pair active.
+   if(!link.active||!link.memberIds.every(x=>participant(s,x).life==='DEAD_FINAL'))continue;
+   link.active=false;
+   const cupid=s.participants.find(x=>x.currentCharacterId===27)!;
+   if(!countsForFaction(cupid))continue;
+   cupid.currentFaction='dan';
+   delete cupid.currentWinGroup;
+   cupid.winLinks=cupid.winLinks.filter(x=>x!==link.id);
+   cupid.effects.push({id:`cupid-villager-${link.id}`,kind:CUPID_VILLAGER,payload:{round:s.round}});
+   events.push({eventType:CUPID_VILLAGER,payload:{roleName:'Dân thường'},visibility:'PLAYER_PRIVATE',recipientId:cupid.playerId,correlationId});
   }
   events.push({eventType:'POST_ELIMINATION_CHAIN_CLOSED',payload:{victimId,ruleId:rule,pendingEffects:0,sourceRules:[rule,'LIFE-02','VH03','VH65']},visibility:'SERVER_INTERNAL',correlationId});
  };
@@ -237,7 +250,7 @@ export function wakeLife02(s:GameState):PendingEvent[]{
  * dead-Cupid winner policy is not inferred. Hibernators count (Q13-05). */
 export function life02Winners(s:GameState):{ids:string[];predicate:'WV_CHAR_8_SOLE_SURVIVOR'|'WV_VILLAGE_ELIMINATION'|'WV_CUPID_PAIR';sources:string[]}|undefined{
  if(!life02Domain(s)||s.completed||!['NIGHT_FINALIZE','DAY_RESOLVE'].includes(s.phase))return;
- const live=s.participants.filter(p=>p.life==='ALIVE'||p.life==='HIBERNATING'||p.life==='PROLONGED');const link=s.links.find(l=>l.active&&l.type===CUPID_LINK);
+ const live=s.participants.filter(countsForFaction);const link=s.links.find(l=>l.active&&l.type===CUPID_LINK);
  if(link){const cupid=s.participants.find(p=>p.currentCharacterId===27)!;if((full50Life02(s)||live.includes(cupid))&&link.memberIds.every(id=>live.some(p=>p.playerId===id))&&live.every(p=>p.currentWinGroup===link.id))return {ids:live.map(p=>p.playerId),predicate:'WV_CUPID_PAIR',sources:['character.json#27','VH03','Q13-05',...(full50Life02(s)?['WV-CUPID-WIN-DEAD-01']:[])]};return;}
  if(live.length===1&&live[0]!.currentCharacterId===8&&live[0]!.currentFaction==='phe3'&&!live[0]!.winLinks.length)return {ids:[live[0]!.playerId],predicate:'WV_CHAR_8_SOLE_SURVIVOR',sources:['character.json#8','VH03','Q13-05']};
  if(live.length&&live.every(p=>p.currentFaction==='dan'&&!p.winLinks.length))return {ids:s.participants.filter(p=>p.currentFaction==='dan'&&!p.winLinks.length).map(p=>p.playerId),predicate:'WV_VILLAGE_ELIMINATION',sources:['QD-01','character.json#27','VH03','Q13-05']};
