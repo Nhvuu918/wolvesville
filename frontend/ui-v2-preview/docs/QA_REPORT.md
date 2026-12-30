@@ -21,7 +21,7 @@
 | **P1** Public Chat ACL (`r3_*`) | `night-select` chat mở theo ACL; `night-waiting&tab=chat` khóa gửi (`muted: true`); `endgame` hiển thị `FACTION_WIN` & thành viên đã loại vẫn thắng theo `winnerIds` | **PASS** |
 | **P1** Manual Phase Timing (`r4_*`) | Mặc định không hiển thị đồng hồ `MM:SS` (`Chờ điều phối`); bật fixture deadline mới hiện giờ mẫu | **PASS** |
 | **P1** Bảo toàn bản nháp chat & gộp toast (`r5_*`) | Bản nháp tiếng Việt giữ nguyên khi bắn toast; chỉ 1 pill `×3` | **PASS** |
-| **P1** Điều hướng bàn phím & dialog focus trap (`r6_*`) | `ArrowRight` chuyển `s1 → s2`; `Shift+Tab` giữ focus trong dialog; `Escape` đóng dialog và trả focus về nút `Vai tôi` | **PASS** |
+| **P1** Điều hướng bàn phím, roving tabindex & dialog focus trap (`r6_*`) | `ArrowRight` chuyển `s1 → s2`; tablist `Chat/Nhật ký/Riêng` có roving `tabindex`, `aria-controls`, `role="tabpanel"`, `ArrowRight`/`End`/`Home`; `Shift+Tab` giữ focus trong dialog; `Escape` đóng dialog và trả focus về nút `Vai tôi` | **PASS** |
 | **P1** Ghế cuối trên mobile (`r7_*`) | Cuộn xuống đáy ở `390×844`, `Ghế 8` nằm phía trên thanh `.action-dock` cố định | **PASS** |
 | **P1** Co giãn số ghế, allowlist sheet, shrink prune & 200% zoom reflow (`r8_*`) | Test `4 / 6 / 8 / 12` ghế; `#sheet=bogus` bị từ chối; thu gọn `8 → 4` xóa `s8` đã chọn; viewport `720×450` (reflow 200% zoom) `0px` overflow; `reduced-motion` = `1e-05s` | **PASS** |
 | `npm run verify:source` | 97 nhân vật, 118 quyết định, 207 spec, 105/107 tệp frontend cũ nguyên vẹn | **PASS** |
@@ -45,8 +45,9 @@
 - **NOT RUN**: Kiểm tra thủ công `Ctrl + Plus` native 200% zoom trên trình duyệt thật (đã thay thế tự động bằng reflow `720×450`).
 - **NOT RUN**: Kiểm thử tích hợp live backend, PostgreSQL, WebSocket, đa phiên tài khoản thật và rollback V1 (thuộc phạm vi `WV-UI-002` / Issue #10).
 
+- **GitHub CI tại `0137b87`**: `Wolvesville quality gates` (`backend`) → **PASS** (14m32s, run [52648556752](https://github.com/Nhvuu918/wolvesville/actions/runs/52648556752/job/162927844612)).
+
 ## Hạn chế nhỏ còn lại (ghi nhận cho `WV-UI-002`)
-- `role="tablist"` chưa có roving `tabindex` / `ArrowLeft`-`ArrowRight` / `aria-controls` đầy đủ.
 - Đang dùng system font tiếng Việt fallback để bảo đảm zero network request; khi tích hợp có thể tái dùng font tự host của app.
 - Chỉ 3 vai trò có tranh minh họa đại diện (*Người Rung Chuông*, *Tiên Tri*, *Sói Đạo Tặc*); lộ trình minh họa 97 vai cần duyệt riêng.
 

@@ -870,30 +870,46 @@ export function renderMatch(state) {
             <div class="feed-tabs feed-tabs-3" role="tablist" aria-label="Kênh thông tin">
               <button
                 type="button"
+                id="feedTab-chat"
                 role="tab"
                 class="feed-tab"
                 aria-selected="${state.activeFeedTab === 'chat'}"
+                aria-controls="feedPanel-desk"
+                tabindex="${state.activeFeedTab === 'chat' ? '0' : '-1'}"
                 data-action="set-feed-tab"
                 data-tab="chat"
               >${icons.chat()} <span>Chat</span></button>
               <button
                 type="button"
+                id="feedTab-events"
                 role="tab"
                 class="feed-tab"
                 aria-selected="${state.activeFeedTab === 'events'}"
+                aria-controls="feedPanel-desk"
+                tabindex="${state.activeFeedTab === 'events' ? '0' : '-1'}"
                 data-action="set-feed-tab"
                 data-tab="events"
               >${icons.scroll()} <span>Nhật ký</span></button>
               <button
                 type="button"
+                id="feedTab-private"
                 role="tab"
                 class="feed-tab"
                 aria-selected="${state.activeFeedTab === 'private'}"
+                aria-controls="feedPanel-desk"
+                tabindex="${state.activeFeedTab === 'private' ? '0' : '-1'}"
                 data-action="set-feed-tab"
                 data-tab="private"
               >${icons.lock()} <span>Riêng</span></button>
             </div>
-            ${renderFeedContent(state, sc, state.activeFeedTab, 'desk')}
+            <div
+              id="feedPanel-desk"
+              role="tabpanel"
+              aria-labelledby="feedTab-${escapeHtml(state.activeFeedTab)}"
+              style="display:contents"
+            >
+              ${renderFeedContent(state, sc, state.activeFeedTab, 'desk')}
+            </div>
           </div>
         </aside>
       </main>

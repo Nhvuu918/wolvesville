@@ -332,6 +332,20 @@ def main():
         page.keyboard.press('ArrowRight')
         check('r6_arrow_nav_s1_to_s2', page.evaluate("document.activeElement?.getAttribute('data-seat-id')") == 's2')
 
+        # Roving tabindex & ArrowRight/End/Home keyboard navigation on feed tablist
+        page.locator('#feedTab-chat').focus()
+        check('r6_tablist_aria_controls', page.locator('#feedTab-chat').get_attribute('aria-controls') == 'feedPanel-desk' and page.locator('#feedPanel-desk[role="tabpanel"]').count() == 1)
+        check('r6_tablist_roving_initial', page.locator('#feedTab-chat').get_attribute('tabindex') == '0' and page.locator('#feedTab-events').get_attribute('tabindex') == '-1')
+        page.keyboard.press('ArrowRight')
+        page.wait_for_timeout(60)
+        check('r6_tablist_arrow_right_to_events', page.evaluate('document.activeElement?.id') == 'feedTab-events' and page.locator('#feedTab-events').get_attribute('aria-selected') == 'true')
+        page.keyboard.press('End')
+        page.wait_for_timeout(60)
+        check('r6_tablist_end_to_private', page.evaluate('document.activeElement?.id') == 'feedTab-private' and page.locator('#feedTab-private').get_attribute('tabindex') == '0')
+        page.keyboard.press('Home')
+        page.wait_for_timeout(60)
+        check('r6_tablist_home_to_chat', page.evaluate('document.activeElement?.id') == 'feedTab-chat')
+
         page.set_viewport_size({'width': 390, 'height': 844})
         page.goto('about:blank')
         page.goto(base + '#view=match&scenario=night-select', wait_until='networkidle')

@@ -103,6 +103,8 @@ function captureFocusSnapshot() {
   }
   const seatId = el.getAttribute('data-seat-id');
   if (seatId) return { kind: 'seat', seatId };
+  const feedTab = el.getAttribute('data-tab');
+  if (feedTab && el.getAttribute('role') === 'tab') return { kind: 'feed-tab', tab: feedTab };
   return null;
 }
 
@@ -117,6 +119,8 @@ function restoreFocusSnapshot(snap) {
   } else if (snap.kind === 'seat' && snap.seatId) {
     const next = document.querySelector(`[data-seat-id="${snap.seatId}"]`);
     if (next && !next.disabled) next.focus();
+  } else if (snap.kind === 'feed-tab' && snap.tab) {
+    document.getElementById(`feedTab-${snap.tab}`)?.focus();
   }
 }
 
@@ -513,9 +517,30 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
-  if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
+  if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
     const active = document.activeElement;
-    if (!active || !active.classList.contains('seat-card')) return;
+    if (!active) return;
+
+    if (active.getAttribute('role') === 'tab') {
+      const tabs = Array.from(document.querySelectorAll('[role="tablist"] [role="tab"]'));
+      if (tabs.length < 2) return;
+      const idx = tabs.indexOf(active);
+      if (idx < 0) return;
+      let nextIdx = idx;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIdx = (idx + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      const nextTab = tabs[nextIdx];
+      state.activeFeedTab = nextTab.getAttribute('data-tab') || 'chat';
+      render();
+      document.getElementById(`feedTab-${state.activeFeedTab}`)?.focus();
+      return;
+    }
+
+    if (!active.classList.contains('seat-card') || event.key === 'Home' || event.key === 'End') return;
     const enabled = Array.from(document.querySelectorAll('.seat-card:not(:disabled)'));
     if (enabled.length < 2) return;
     event.preventDefault();
