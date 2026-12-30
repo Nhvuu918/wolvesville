@@ -51,12 +51,18 @@ test('CORE97 archived unscoped ledger IDs remain stable', () => {
 
 async function openMatch(t, ids=[25,50,74], deckKey=nativeDevelopmentKey, flag='WV_NATIVE_DEV_NORMAL') {
   const dir = mkdtempSync(join(tmpdir(),'core97-inspection-'));
-  const old = process.env[flag];
+  // CI defaults to archived rules. These rooms specifically require the
+  // current native DEV registry. Restore the enclosing suite on failure too.
+  const keys = [flag, 'WV_ARCHIVED_RULE_REGRESSION'];
+  const previous = keys.map(k=>process.env[k]);
+  delete process.env.WV_ARCHIVED_RULE_REGRESSION;
   process.env[flag] = '1';
   let store;
   t.after(async () => {
-    if (old===undefined) delete process.env[flag];
-    else process.env[flag] = old;
+    keys.forEach((k,i)=>{
+      if (previous[i]===undefined) delete process.env[k];
+      else process.env[k] = previous[i];
+    });
     await store?.close();
     rmSync(dir,{recursive:true,force:true});
   });
