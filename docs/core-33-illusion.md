@@ -1,0 +1,11 @@
+# CORE-33-DEV-01 · private engine experiment
+
+**SOURCE** · data/character.json #33 and data/rules/skills.json WV-CH33-S01 grant one illusion that can make the Deceptive Wolf appear as a villager to the Seer. S15-OWNER-SEER-01 distinguishes #25 aura from #74 exact identity. FULL_ROLE_TRACKER #33 legacy answer NV36 suggests aura only. That answer is not marked final.
+
+**DELEGATED DEV** · Trial choice for the unresolved timing question. #33 explicitly commits a zero-target action at night, resolving at the existing aura modifier priority 15 before inspection at 100. On successful resolution spend one use even when nobody scans. Only that night's #25 observation of #33 returns Thiện. The alternative of spending on the first actual scan would let the remaining charge signal a private inspection. No change to identity, faction, #74, vote control, revenge or victory.
+
+**Isolation** · An internal caller explicitly registers registerIllusionDev on a private RuleRegistry. The ordinary archive factory never registers it. Native development must be enabled outside production, with an approved-version unreleased native archive and the existing final revenge deck predicate. Current rosters are [25,33,74,84], [25,28,33,74] and [25,33,74,88]. No public capabilities, client, admission or version changes. The existing use ledger stores skill and decision IDs, shared by the charge check and the aura resolver. #14 covers private stream ordinals separately. Keep the experiment off HTTP and WS. It does not enable the candidate inspection pipeline or certify the role.
+
+**Evidence** · Run `npm run build && node --test tests/core-33-illusion.test.mjs`. A real EngineService with SQLite exercises both orders in all three compositions, absence of a scan, a different target, ordinary registry denial, production denial, phase and retry errors, rollback before debit, private typed results, recovery, replay and hanging followed by revenge skip and village victory. These rosters cannot exercise a simultaneous night skill lock on #33. No PG, browser or competitive claim.
+
+**Rollback** · Stop registering the experimental adapter and revert the branch. Keep isolated archives with their original test build. No migration of player data.
