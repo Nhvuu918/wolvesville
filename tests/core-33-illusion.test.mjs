@@ -7,8 +7,8 @@ import {EngineService} from '../dist/backend/src/engine/service.js';
 import {RuleRegistry} from '../dist/backend/src/engine/rules.js';
 import {SqliteRepository} from '../dist/backend/src/persistence/sqlite.js';
 import {registerS13Mechanics,s13UseCount} from '../dist/backend/src/official/s13-mechanics.js';
-import {registerOfficialInspection,INSPECTION_SKILLS} from '../dist/backend/src/official/inspection-rules.js';
-import {ILLUSION_SKILL,registerIllusionDev} from '../dist/backend/src/official/deceiver-illusion.js';
+import {registerOfficialInspection,INSPECTION_SKILLS,SEER_AURA_RULE,officialSeerAura} from '../dist/backend/src/official/inspection-rules.js';
+import {ILLUSION_SKILL,registerIllusionDev,applyInspectionWithIllusionDev} from '../dist/backend/src/official/deceiver-illusion.js';
 import {REVENGE_SKIP} from '../dist/backend/src/official/post-hanging-revenge.js';
 import {withKernel} from '../dist/backend/src/game/archive.js';
 
@@ -145,4 +145,22 @@ test('DEV #33 fails closed on disabled scope before debit and resumes from the s
   assert.equal(s13UseCount(resumed.getInternalState(id),seat(33),ILLUSION_SKILL),1);
   assert.equal(observations(resumed,25,'SEER_AURA_OBSERVED')[0].verdict,'Thiện');
   assert.ok(resumed.replay(id).verified);
+});
+
+test('DEV #33 only masks a validated private observation, never the source aura',t=>{
+  const {engine}=setup(t);
+  act(engine,33);
+  engine.transition(id,'NIGHT_RESOLVE');
+  engine.resolve(id);
+  const s=engine.getInternalState(id);
+  const a={gameId:id,skillId:INSPECTION_SKILLS[25],playerId:seat(25),targetIds:[seat(33)],
+    phase:'NIGHT_COLLECT',round:s.round,ruleVersion:s.ruleVersion,actionId:'scan',idempotencyKey:'scan',timestamp:1,payload:{}};
+  const e={type:'INFORMATION_RESULT',visibility:'PLAYER_PRIVATE',recipientId:seat(25),
+    targetId:seat(33),key:SEER_AURA_RULE,value:'Ác'};
+  assert.equal(officialSeerAura(s,seat(33)),'Ác');
+  assert.throws(()=>applyInspectionWithIllusionDev(s,{...e,value:'Thiện'},a),{code:'RULE_UNRESOLVED'});
+  assert.throws(()=>applyInspectionWithIllusionDev(s,{...e,recipientId:seat(74)},a),{code:'RULE_UNRESOLVED'});
+  assert.equal(applyInspectionWithIllusionDev(s,e,a).payload.verdict,'Thiện');
+  assert.equal(e.value,'Ác');
+  assert.equal(officialSeerAura(s,seat(33)),'Ác');
 });

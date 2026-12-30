@@ -1,4 +1,3 @@
-import {illusionMasksAura} from './deceiver-illusion.js';
 import {nightmareNormalDomain,numbNormalDomain} from './peace-normal.js';
 import {defenseDevelopmentDomain} from './defense-development.js';
 import {groupedNight} from '../experimental/owner-bb-v2/night-action-group.js';
@@ -37,7 +36,6 @@ export function isAuraSeer(s:GameState,skillId:string):boolean {return skillId==
 export function officialSeerAura(s:GameState,targetId:string):string {
  const t=s.participants.find(p=>p.playerId===swappedTarget(s,targetId));
  if(!t||t.currentCharacterId!==t.initialCharacterId||t.currentFaction!==t.initialFaction&&!cultDeck(s)&&!life02Domain(s))throw new KernelError('RULE_UNRESOLVED','Transformed aura inspection is not yet supported');
- if(illusionMasksAura(s,t))return 'Thiện';
  if(life02Domain(s)&&isCupidVillager(t))return 'Thiện';
  const reflected=reflectedAura(s,t);if(reflected!==undefined)return reflected;
  if(hasS15AuraDistortion(s,targetId))return 'Ác';

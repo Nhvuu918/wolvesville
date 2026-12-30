@@ -1,4 +1,4 @@
-import {ILLUSION_RULE,ILLUSION_SKILL,applyIllusionDev} from '../official/deceiver-illusion.js';
+import {ILLUSION_RULE,ILLUSION_SKILL,applyIllusionDev,applyInspectionWithIllusionDev} from '../official/deceiver-illusion.js';
 import {SEED_SKILL,CUPID_SKILL,PROLONG_SKILL} from '../official/life02.js';
 import {CULT_RECRUIT,CULT_SACRIFICE,applyCult} from '../official/cult-recruitment.js';
 import {SOUL_SHOT} from '../official/soul-shooter.js';
@@ -10,7 +10,6 @@ import type {Effect,GameAction,GameState} from '../../../shared/contracts/index.
 import type {RuleAdapter} from './rules.js';
 import {KernelError} from '../common/errors.js';
 import {applyFixtureEffect} from './effects.js';
-import {applyOfficialInspection} from '../official/inspection-effects.js';
 import {INSPECTION_SKILLS} from '../official/inspection-rules.js';
 import {applyOfficialSupport,SUPPORT_SKILLS} from '../official/support-rules.js';
 import {applyOfficialPeace,PEACE_RULE,PEACE_SKILL} from '../official/peace-rules.js';
@@ -20,7 +19,7 @@ import {applyOfficialJudgment,JUDGMENT_SKILL} from '../official/judgment-rules.j
 import {applyOfficialNightmare,NIGHTMARE_SKILL} from '../official/nightmare-rules.js';
 import {applyS13Mechanic,S13_SKILLS} from '../official/s13-mechanics.js';
 import {ENGINEER_TRAP,applyEngineerTrap} from '../official/engineer-trap.js';
-const handlers={illusionDev:applyIllusionDev,life02:(_s:GameState,_e:Effect,_a:GameAction):never=>{throw new KernelError('RULE_UNRESOLVED','LIFE-02 requires batch resolution');},cult:applyCult,inspection:applyOfficialInspection,support:applyOfficialSupport,peace:applyOfficialPeace,knight:applyVerifiedKnightElimination,voteControl:applyOfficialVoteControl,judgment:applyOfficialJudgment,nightmare:applyOfficialNightmare,s13:applyS13Mechanic,engineer:applyEngineerTrap,revival:applyMediumRevival};
+const handlers={illusionDev:applyIllusionDev,life02:(_s:GameState,_e:Effect,_a:GameAction):never=>{throw new KernelError('RULE_UNRESOLVED','LIFE-02 requires batch resolution');},cult:applyCult,inspection:applyInspectionWithIllusionDev,support:applyOfficialSupport,peace:applyOfficialPeace,knight:applyVerifiedKnightElimination,voteControl:applyOfficialVoteControl,judgment:applyOfficialJudgment,nightmare:applyOfficialNightmare,s13:applyS13Mechanic,engineer:applyEngineerTrap,revival:applyMediumRevival};
 type Category=keyof typeof handlers;
 const routes=new Map<string,{category:Category;ruleId?:string}>();
 function register(category:Category,ids:readonly string[],ruleId?:string){for(const id of ids){if(routes.has(id))throw new Error(`Duplicate effect route ${id}`);routes.set(id,{category,ruleId});}}
