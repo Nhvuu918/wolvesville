@@ -1,0 +1,42 @@
+# WV-OWNER-AUTONOMY-2026-12-30 — Codex gameplay development mandate
+
+**Owner instruction (Vietnamese, 2026-12-30):** "tôi cho phép bạn dựa trên mô tả ấy để phát triển thêm, cho bạn hoàn toàn tự do phát triển, nhưng vẫn giữ luật ấy".
+
+The owner grants autonomy to develop the implementation and derive compatible technical behavior from the existing source. This is not permission to modify previously confirmed gameplay laws, historical role data, ruleset versions, or deployment state. Track work in [#8 WV-CORE-ROLE-001](https://github.com/Nhvuu918/wolvesville/issues/8). Do not repeatedly ask about already settled rules or straightforward implementation details.
+
+## 1. Authoritative source map (inspected on main 4b3fc9a, 2026-12-30)
+| Source | Actual content / authority |
+|---|---|
+| `data/character.json` | 97 records: id, name, team, teamName, aura, desc. Original character source; immutable. Audit against frontend copy; neither art nor a fixture determines rules. |
+| `data/rules/official_merged_118.json` | 118 confirmed baseline decisions (85 VH + 21 v1.2 + 12 Q13). Keep history unchanged. |
+| `data/rules/s15_effective_rule_registry.json` | Effective v1.3.3 registry, references supplements and approved decisions. Respect version binding and supersession. |
+| `data/rules/owner_dc_s27_decisions_20261125.json`, `owner_full50_decisions_20261127.json`, other owner decision files and `docs/full50-handover/OWNER_DECISIONS_MASTER.json` | Later owner decisions incl. 48 Full50 choices and clarifications; check decision-specific active/candidate/partial status before use. Owner approval is not automatic release activation. |
+| `data/rules/skills.json` | 145 inventory/specification entries covering 97 IDs; includes composite labels. Historical labels at inspected snapshot: 70 implementable-with-constraints, 74 blocked-by-rule, 1 conflicting. They are not current runtime coverage and may be superseded by later owner decisions. |
+| `data/rules/tests_207.json` | 207 historical test specs, not 207 executed tests. Trace to actual runnable cases. |
+| `reference/official_rule_sources_v1_3_1/`, `docs/SOURCE_ACTION_RESOLUTION_PIPELINE.md`, `docs/RULE_SOURCE_INVENTORY.md` | Historical source archives and conceptual pipeline. Reconcile with later owner choices. |
+| `docs/full50-handover/{FULL_ROLE_TRACKER.json,GAME_DIRECTOR_DECISIONS.json,BLOCKER_REGISTER.md,NEXT_ACTIONS.md}` | Historical role contracts, delegated scoped choices, blocked edges and work packages. Refresh against actual main; don't re-ask resolved clarifications. |
+| `backend/src/engine/{rules,queue,service,validate,visibility,replay}.ts`, `backend/src/official/`, `backend/src/game/` | Actual runtime adapters and server-authoritative behavior. Runtime is evidence of implementation, not independent legal authority to alter rules. |
+
+Precedence: applicable newest explicit owner decision (respect version/activation) → confirmed system decision → non-superseded legacy decision → original role description when not overridden. Test specs, audits, code and UI may expose discrepancies but cannot on their own override a confirmed law. Preserve source hashes; add derived trace records rather than editing original input.
+
+## 2. Priority and lifecycle constraints
+- `VH08`: same phase/effect level — dependencies → concrete skill priority → valid activation ordering → stable ordering fixed before the match for true ties. Never replace dependencies with role-ID order, network arrival order, or ad hoc random.
+- `backend/src/engine/queue.ts` currently sorts adapter numeric priority then skill/player/action ID as technical tie-break; special PH-02 ordering. `RuleAdapter.priority` is in `rules.ts`; registrations live in `backend/src/official/`. This is not a verified universal 97-role priority DAG. Audit pairwise conflicts and maintain proven current behavior, don't invent a global list.
+- Confirmed examples: PH-01 accepted actions generally remain valid after actor death (except explicit locks/exceptions); VH10/VH41 locks cancel not-yet-resolved affected actions; PH-02 peace cancellation preempts queued day-vote work; SK-04 thief chooses earliest eligible protection layer; Q13-12 preliminary victim is offered rescue before seed; VH03 evaluates simultaneous victory after complete causal closure.
+- `DC-INSPECTION-ORDER-01=A` is an owner-approved **candidate** pipeline: valid redirect → original typed data → disguise/interference → inversion → immunity exemptions; lock/maintenance precede skill use where required. Preserve typed aura/role/team/category output, Q13-06/11 and VH84; not a reordering of the whole night. Its full compound implementation is not yet demonstrated and active is false. Historical P05 alone is not proof of a universal ordering.
+- Use the correct pinned ruleset in each match; candidate v1.3.4 decisions may be implemented in explicitly isolated candidate scope but not silently activated in v1.3.3. Historical archives/replays remain unchanged.
+
+## 3. Levels of autonomy
+1. **CONFIRMED SOURCE** — implement unambiguous explicit rules exactly: conditions, phase, targets, charges, cooldown, resets, status, lifecycle, ACL, victory, exceptions and provenance.
+2. **DERIVED TECHNICAL** — decide and implement source-compatible architecture, data modeling, deterministic scheduling, safe retry/idempotency, error handling/validation, UI data contracts, backend refactoring, tests, performance. No additional owner question needed.
+3. **DELEGATED DEV DESIGN** — when source does not uniquely describe an interaction, choose the smallest consistent behavior in isolated development/test scope, with a decision ID, exact source references, alternatives, rationale, affected roles, rollback and distinguishing test. Existing `GAME_DIRECTOR_DECISIONS.json` is a precedent. Do not call the behavior official or certify it solely because implemented. If choice materially changes game balance, target/charge, timing, information, win/loss or contradicts a confirmed law, keep it outside official Normal until resolved/approved.
+4. **CONFLICTING/UNRESOLVED** — isolate the affected edge or combination, record exact conflicting rules and two contrasting outcomes; continue all unaffected roles. Never invent contradictory or hidden exceptions, disable a safety gate, or mark spec as PASS. Ask the owner only if a real material rule decision cannot be derived, not for coding details.
+
+## 4. Delivery program
+- First, fresh read-only matrix of all 97 IDs based on actual HEAD. For each active/passive skill record original excerpt/source decisions, active/candidate version, phase/priority/dependency, target/type, resource/limits, state transition/effects, hidden/public audience, victory condition, implementation and test refs, exceptions and current status. Inventory gaps after later decisions; separate record count, executable role, partial/full role, tested interaction and certified deck metrics. Historic reports (e.g. v1.8.0-development R=53/F=1) are not current proof.
+- Group mechanics into shared reusable modules: locks/maintenance/traps, typed investigation and disguise, protections/redirect/attacks, state/death/revival/links, alignment/ACL/pack, vote/phase and victory. Pick small role batches and prioritize interactions needed for pending scopes and already partially implemented roles. No monolithic rewrite.
+- Run independent sub-agents if the executing tool supports them. Each work package must claim disjoint write paths from #8 and other open PRs; use separate branch/worktree, document base SHA and integrate via review. Shared engine/service/registry files have one writer at a time. Initial auditors read only. Anti/UI owns #7; coordinate contracts only.
+- Implement each skill with unit/golden fixtures, real server integration, negatives, priority/permutation/interaction tests, state persistence, ACL/side-channel tests, retry/idempotency, replay/restart and victory. Report exact source/commit/evidence. Use SQLite/PG and Chromium acceptance for certified scopes; no claimed pass from spec-only or historical logs.
+
+## 5. Release invariants
+Do not touch `main` directly, production/database, secrets, approved release ID/history, or activation flags. Preserve 16 default and 24 gated scope; #5 admission fix and #2 AL acceptance remain separate; #4 is DEV, roadmap 40 depends on acceptance. Keep v1.3.3 active, v1.3.4 candidate, no FULL ZIP, no unverified FULL or production claim. A complete implementation can be proposed without authorizing a deployment.
