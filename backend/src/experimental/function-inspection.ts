@@ -10,19 +10,32 @@ const functions=new Map([
   [25,'soi'],[74,'soi'],[31,'bảo vệ'],[32,'giết người'],[33,MULTI],[36,MULTI]
 ]);
 
-function testOnly(){
+export function wolfSeerTestOnly(){
   invariant(process.env.NODE_ENV==='test','RULE_UNRESOLVED','Test-only function inspection');
 }
 
-function checkScope(s:GameState){
-  testOnly();
+export const ORDINARY_LAST='CORE03_LAST_WOLF';
+export const ORDINARY_VOLUNTARY='CORE03_RENOUNCED';
+
+// The fixture death hook runs immediately before committing one pending death.
+export function wolfSeerRoster(s:GameState,finalizingId?:string){
+  wolfSeerTestOnly();
   // Reject the whole unsupported combination before any target-specific work.
   const ids=s.participants.map(p=>p.initialCharacterId).sort((a,b)=>a-b);
   invariant(isModernRuleVersion(s.ruleVersion)&&!s.completed&&!s.qaProfile&&!s.nativeReleaseVersion&&
     ids.join(',')==='3,25,31,32,33,36,74'&&!s.links.length&&s.participants.every(p=>
       p.currentCharacterId===p.initialCharacterId&&p.currentFaction===p.initialFaction&&
-      !p.winLinks.length&&!p.effects.length&&['ALIVE','DEAD_FINAL'].includes(p.life)),
+      p.currentFaction===([3,33].includes(p.currentCharacterId)?'soi':'dan')&&
+      !p.winLinks.length&&!p.cultMembership&&(!p.effects.length||p.currentCharacterId===3&&
+        p.effects.length===1&&[ORDINARY_LAST,ORDINARY_VOLUNTARY].includes(p.effects[0]!.kind))&&
+      (p.playerId===finalizingId?p.life==='PENDING_DEATH':['ALIVE','DEAD_FINAL'].includes(p.life))),
     'RULE_UNRESOLVED','Unverified function inspection domain');
+  return s.participants.find(p=>p.currentCharacterId===3)!;
+}
+
+export function checkFunctionScope(s:GameState){
+  const seer=wolfSeerRoster(s);
+  invariant(!seer.effects.length,'RULE_UNRESOLVED','Function inspection no longer available');
   // NV03 removes the skill immediately on becoming the last wolf. Do not
   // adjudicate queued actions across a conversion in this experiment.
   invariant(s.participants.some(p=>p.currentCharacterId===33&&p.currentFaction==='soi'&&p.life==='ALIVE'),
@@ -30,14 +43,14 @@ function checkScope(s:GameState){
 }
 
 export function registerFunctionInspectionTest(registry:RuleRegistry):void {
-  testOnly();
+  wolfSeerTestOnly();
   registry.register({
     skillId:FUNCTION_SCAN,ruleId:'TEST_FIXTURE_CORE_03_FUNCTION',characterId:3,
     ruleVersion:RULESET_VERSION,priority:100,phases:['NIGHT_COLLECT'],maxUsesPerPhase:1,
     target:{min:1,max:1,aliveOnly:true,allowSelf:false},
-    validateSubmission:checkScope,
+    validateSubmission:checkFunctionScope,
     evaluate(s,a){
-      checkScope(s);
+      checkFunctionScope(s);
       invariant(s.phase==='NIGHT_RESOLVE'&&a.phase==='NIGHT_COLLECT'&&a.round===s.round&&
         a.ruleVersion===s.ruleVersion&&a.gameId===s.gameId&&a.skillId===FUNCTION_SCAN,
         'OUT_OF_PHASE','Invalid function scan scope');
