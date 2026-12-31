@@ -51,7 +51,9 @@ Nguyên tắc bắt buộc: **adapter thuần chiếu (projection-only)**. Mọi
 | Vote Pips & Blank Count | `publicVoting()` (`DECLARED_ORDINARY_V1`: `targets`, `blankCount`, `totalDeclared`) | Ẩn hoàn toàn khi `publicVoting === undefined` |
 | Notification Pill & Drawer | Dedup key + `scope` (`ROOM_PUBLIC` vs `viewerId`) | Tối đa 1 pill hiển thị ở vùng an toàn, không đè CTA; không lộ `PLAYER_PRIVATE` qua alert chung |
 | Endgame | `completedWinnerGroups(state, roleName)` (`WinnerGroup[]`) + `state.winnerIds` | Nhóm đúng theo `village/wolves/cult/couple/independent/other`; **không** suy từ ghế đang sống |
-| **Lưu ý PR #14 (Codex)** | `eventId` là giá trị riêng của từng người xem, hỗ trợ `AUTHORIZED_VIEW` | **Không** dùng `eventId` làm khóa dedup toàn phòng; tải lại luồng sự kiện khi đổi phiên bản/view |
+| **PR #14 (`f314800`) — `WV-CORE97-ACL-01`** | `seq` liên tục theo từng viewer, `eventId = gameId:visible:seq`, replay `AUTHORIZED_VIEW` (ẩn số lần rút RNG và revision nội bộ của replay) | **Không** dùng `eventId` làm khóa dedup toàn phòng; giữ `revision` riêng cho kiểm soát ghi đồng thời; hành động riêng của A không được đổi unread count / badge / `aria-label` / thứ tự / eviction / read receipt của B hoặc Quản trò; tải lại luồng khi đổi phiên bản/chính sách |
+| **PR #17 (`100c45a`) — `CORE-FLAG-CLOSURE-01`** | `NIGHT_FINALIZE → GAME_COMPLETED` đóng cổng `CONTINUE` cũ từ vòng trước | Chỉ hiển thị endgame khi có `phase === 'GAME_COMPLETED'` / `COMPLETED` **và** `outcome` / `winnerIds` hợp lệ; **fail-closed** (hiển thị trạng thái chờ đồng bộ trung tính) nếu thiếu `resolutionStatus` hoặc projection mâu thuẫn (`GAME_COMPLETED` kèm `CONTINUE` cũ hoặc thiếu `winnerIds`); **không** suy diễn thắng/thua từ danh sách người còn sống |
+| **Bất biến quyền điều phối (`WV-UI-001R`)** | `moderatorProgress()` (`{ phaseId, allReceived, command }`) | Tách cứng `authority: 'coordinator'` khỏi `player`; kiểm tra quyền ở cả UI lẫn handler; chỉ chấp nhận `command` nằm trong allowlist của `phaseType`, đúng `phaseId` và `allReceived === true`; **tuyệt đối không** fallback sang `advance-night` khi `command` là `null`/thiếu |
 
 ---
 
@@ -86,7 +88,8 @@ Khi được mở khóa trên nhánh mới `feat/ui-v2-integration`:
 3. **Đổi pha khi đang gõ chat hoặc đang chọn ghế**: Xóa selection cũ khi `phaseId` thay đổi; bảo toàn draft chat nếu `publicChat.canSend` vẫn `true` (hiển thị banner cảnh báo nếu bị khóa giữa chừng thay vì xóa mất chữ vừa gõ).
 4. **Reconnect sau khi bị loại / bị cấm ngôn / kết thúc**: Khi WS nối lại, reset tạm toast cũ, đồng bộ lại `publicChatView`, `publicVoting`, `officialOutcome` từ snapshot mới nhất của server.
 5. **Chuyển đổi V2 ↔ V1 mid-match**: Tắt opt-in flag phải lập tức trả lại V1 nguyên vẹn mà không mất session hay dữ liệu phòng.
-6. **Quyền xem replay & sự kiện riêng (PR #14)**: Không hiển thị tổng replay hay vị trí sự kiện riêng ngoài phạm vi server cấp; tránh cache chéo giữa hai tài khoản trên cùng trình duyệt (clear cache khi `auth.logout` hoặc đổi `userId`).
+6. **Quyền xem replay, metadata & sự kiện riêng (PR #14 `f314800`)**: Không hiển thị tổng replay, khoảng trống `seq`, hay vị trí sự kiện riêng ngoài phạm vi server cấp; tính unread count và read receipt hoàn toàn trên tập thông báo được phép của từng `(gameId, viewerId, authority)`; tách giới hạn dung lượng (bucket cap) giữa `ROOM_PUBLIC` và `PLAYER_PRIVATE` để chống side-channel eviction; xóa sạch toàn bộ map nháp/receipt/alert/read-receipt khi `auth.logout` hoặc đổi tài khoản.
+7. **Đóng cờ kết thúc & fail-closed kết quả (PR #17 `100c45a`)**: Không suy diễn người thắng từ số ghế còn sống; nếu `resolutionStatus`, `phase`, `outcome`, hoặc `winnerIds` bị thiếu hoặc mâu thuẫn (vd: `GAME_COMPLETED` còn mang `CONTINUE` cũ từ trước PR #17), giữ màn hình ở trạng thái trung tính "Đang đồng bộ kết quả chính thức" và yêu cầu tải lại snapshot từ server thay vì công bố kết quả sai.
 
 ---
 
@@ -110,9 +113,10 @@ Khi được mở khóa trên nhánh mới `feat/ui-v2-integration`:
 
 | Hạng mục | Chủ sở hữu | Trạng thái | Tác động tới `WV-UI-002` |
 | --- | --- | --- | --- |
-| Master re-review **PR #9** (`WV-UI-001R`) | Codex | **Pending** (chờ hồi token) | **Blocker** — không mở `feat/ui-v2-integration` trước khi duyệt |
+| Master re-review **PR #9** (`WV-UI-001R`) | Codex | **Pending** (chờ tái kiểm duyệt bản sửa P0-1/2/3 & P2) | **Blocker** — không mở `feat/ui-v2-integration` trước khi duyệt |
 | Phê duyệt hướng thẩm mỹ UI V2 | Chủ dự án | **Pending** | **Blocker** — cần xác nhận bố cục & art direction |
 | Merge **PR #9** sau review | Codex / Chủ dự án | **Pending** | **Blocker** — phải rebase từ `main` đã xác minh |
-| **PR #14** (`fix/core-inspection-privacy`) | Codex | Draft mở | Dependency hợp đồng: `eventId` per-viewer + `AUTHORIZED_VIEW` |
-| **PR #17** (`fix/core-victory-closure`) & **#11–#18** | Codex | Draft mở | Độc lập, không chặn preview; theo dõi thay đổi outcome khi tích hợp |
+| **PR #14** (`fix/core-inspection-privacy`, `f314800`) | Codex | **Draft mở** (chưa có trên `main`) | **Dependency bắt buộc cho giai đoạn 2–3**: authorized event ordering (`seq`/`eventId` per-viewer), `AUTHORIZED_VIEW`, metadata isolation |
+| **PR #17** (`fix/core-victory-closure`, `100c45a`) | Codex | **Draft mở** (chưa có trên `main`) | **Dependency bắt buộc cho giai đoạn 3 (endgame)**: đóng cổng `CONTINUE` cũ ở `NIGHT_FINALIZE → GAME_COMPLETED`, kết quả chính thức & fail-closed |
+| Các Draft PR Core khác (**#11–#18**) | Codex | Draft mở (chưa có trên `main`) | Theo dõi hợp đồng trước khi mở tích hợp; không giả định đã merge |
 | Minh họa 94 vai trò còn lại & self-host font | Anti / Chủ dự án | Backlog | Không chặn tích hợp giai đoạn 1 (có thể fallback gọn) |

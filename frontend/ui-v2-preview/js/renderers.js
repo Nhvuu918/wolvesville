@@ -20,10 +20,23 @@ import {
   buildSeats,
 } from './mock-data.js';
 import {
+  getActiveGameId,
+  getActiveAuthority,
+  getActiveChatChannel,
+  isCoordinatorContext,
+  makeDraftScopeKey,
+  getRoleKeyForViewer,
   getSelectedSeatIds,
   isScopeConfirmed,
+  getPublicJournal,
   getViewerPrivateReceipts,
+  getVisibleMessages,
+  getChatDraft,
+  canComposeChat,
+  authorizeModeratorCommand,
+  canDisplayToast,
   getVisibleAlerts,
+  getUnreadAlertCount,
 } from './state.js';
 
 export function escapeHtml(str) {
@@ -277,8 +290,9 @@ function renderRoleCard(state) {
   const sc = SCENARIOS[state.scenarioId];
   const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
 
-  if (sc.isModerator || viewer.isCoordinator) {
-    const allReceived = state.moderatorAllReceived;
+  if (sc.isModerator || isCoordinatorContext(state)) {
+    const auth = authorizeModeratorCommand(state, sc, { ignoreConfirmed: true });
+    const allReceived = auth.allReceived;
     return `
       <aside class="role-card" aria-label="Quyền điều phối hội đồng">
         <div class="role-art-frame">
@@ -304,8 +318,8 @@ function renderRoleCard(state) {
     `;
   }
 
-  const roleKey = viewer.roleKey || state.roleKey || 'bell';
-  const role = MOCK_ROLES[state.roleKey] || MOCK_ROLES[roleKey] || MOCK_ROLES.bell;
+  const roleKey = getRoleKeyForViewer(state) || 'bell';
+  const role = MOCK_ROLES[roleKey] || MOCK_ROLES.bell;
   const roleName = state.longLabels ? role.longName : role.name;
   const lifeText = sc.isEliminated ? 'Đã công bố loại' : role.lifeStatus;
   const lifeClass = sc.isEliminated ? 'pill-danger' : role.factionTone === 'wolf' ? 'pill-danger' : 'pill-success';
@@ -339,7 +353,7 @@ function renderSeat(seat, state, sc) {
   const isConfirmed = isScopeConfirmed(state);
   const selectedIds = getSelectedSeatIds(state);
   const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
-  const blockedByMod = sc.isModerator || viewer.isCoordinator;
+  const blockedByMod = sc.isModerator || isCoordinatorContext(state) || viewer.isCoordinator;
   const isSelectable = sc.canAct && !blockedByMod && !isConfirmed && sc.selectableIds.includes(seat.id);
   const isSelected = !blockedByMod && selectedIds.includes(seat.id);
   const votes = getVoteCountForPlayer(sc, seat.playerId);
@@ -419,9 +433,18 @@ function renderActionDock(state, sc, seats) {
   }
 
   if (sc.isModerator) {
-    const mp = sc.moderatorProgress;
-    const allReceived = state.moderatorAllReceived;
-    const commandLabel = mp?.command || 'advance-night';
+    const auth = authorizeModeratorCommand(state, sc);
+    const toggleAuth = authorizeModeratorCommand(state, sc, { ignoreConfirmed: true, ignoreReady: true });
+    const allReceived = auth.allReceived;
+    const hasValidCommand = auth.command !== null;
+    const commandLabel = hasValidCommand ? auth.command : 'Không có lệnh hợp lệ';
+    const disabledReason = isConfirmed
+      ? 'Đã gửi lệnh cho pha hiện tại.'
+      : !toggleAuth.allowed
+        ? `Bị khóa an toàn (${auth.reason}). Không thể gửi lệnh điều phối từ ngữ cảnh hiện tại.`
+        : !allReceived
+          ? 'Vẫn còn yêu cầu chưa hoàn tất theo trạng thái tổng hợp boolean. Không hiển thị ai chưa gửi hay số ghế chờ.'
+          : '';
     return `
       <div class="action-dock" role="region" aria-label="Điều phối hội đồng">
         <div class="dock-info">
@@ -432,16 +455,18 @@ function renderActionDock(state, sc, seats) {
             </span>
           </div>
           <p class="dock-sub">
-            ${allReceived
-              ? `Hợp đồng <code>moderatorProgress</code> cho phép lệnh <code>${escapeHtml(commandLabel)}</code>. Không hiển thị số lượng hay danh tính hành động riêng.`
-              : `Vẫn còn yêu cầu chưa hoàn tất theo trạng thái tổng hợp boolean. Không hiển thị ai chưa gửi hay số ghế chờ.`}
+            ${disabledReason
+              ? escapeHtml(disabledReason)
+              : `Hợp đồng <code>moderatorProgress</code> cho phép lệnh <code>${escapeHtml(commandLabel)}</code>. Không hiển thị số lượng hay danh tính hành động riêng.`}
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
             <span class="pill">Lệnh cấp phép: <strong>${escapeHtml(commandLabel)}</strong></span>
             ${sc.coordinatorOwnSlot?.own ? `<span class="pill pill-moon">Vai cá nhân: tách riêng quyền điều phối</span>` : ''}
-            <button type="button" class="chip chip-tool" data-action="toggle-moderator-ready" aria-pressed="${allReceived}">
-              Đổi trạng thái: ${allReceived ? 'Đủ' : 'Chưa đủ'}
-            </button>
+            ${toggleAuth.allowed ? `
+              <button type="button" class="chip chip-tool" data-action="toggle-moderator-ready" aria-pressed="${allReceived}">
+                Đổi trạng thái: ${allReceived ? 'Đủ' : 'Chưa đủ'}
+              </button>
+            ` : ''}
           </div>
         </div>
         <div class="dock-controls">
@@ -449,7 +474,7 @@ function renderActionDock(state, sc, seats) {
             type="button"
             class="btn btn-brass"
             data-action="confirm-action"
-            ${isConfirmed || !allReceived ? 'disabled' : ''}
+            ${!auth.allowed ? 'disabled' : ''}
           >
             ${isConfirmed ? `${icons.check()} Đã gửi lệnh` : `${icons.sparkle()} Chuyển pha`}
           </button>
@@ -458,21 +483,26 @@ function renderActionDock(state, sc, seats) {
     `;
   }
 
-  const chosenSeats = seats.filter((s) => selectedIds.includes(s.id));
-  const enoughTargets = sc.canAct && selectedIds.length >= sc.minTargets && selectedIds.length <= sc.maxTargets;
-  const dockTitle = isConfirmed
-    ? 'Đã ghi nhận phiếu riêng'
-    : sc.isWaiting
-      ? 'Đang chờ khép pha'
-      : sc.canAct
-        ? `Chọn mục tiêu (${selectedIds.length} / ${sc.maxTargets})`
-        : sc.phaseTitle;
+  const viewerIsCoord = isCoordinatorContext(state);
+  const chosenSeats = viewerIsCoord ? [] : seats.filter((s) => selectedIds.includes(s.id));
+  const enoughTargets = !viewerIsCoord && sc.canAct && selectedIds.length >= sc.minTargets && selectedIds.length <= sc.maxTargets;
+  const dockTitle = viewerIsCoord
+    ? 'Chế độ Quản trò (chỉ quan sát công khai)'
+    : isConfirmed
+      ? 'Đã ghi nhận phiếu riêng'
+      : sc.isWaiting
+        ? 'Đang chờ khép pha'
+        : sc.canAct
+          ? `Chọn mục tiêu (${selectedIds.length} / ${sc.maxTargets})`
+          : sc.phaseTitle;
 
-  const dockSub = isConfirmed
-    ? sc.confirmedLabel
-    : sc.canAct
-      ? 'Lựa chọn chỉ hiển thị với bạn · Không bao giờ ghi vào nhật ký công khai'
-      : sc.publicNote;
+  const dockSub = viewerIsCoord
+    ? 'Ngữ cảnh điều phối bị tách khỏi ghế chơi và biên nhận riêng.'
+    : isConfirmed
+      ? sc.confirmedLabel
+      : sc.canAct
+        ? 'Lựa chọn chỉ hiển thị với bạn · Không bao giờ ghi vào nhật ký công khai'
+        : sc.publicNote;
 
   return `
     <div class="action-dock" role="region" aria-label="Hành động chính">
@@ -495,10 +525,10 @@ function renderActionDock(state, sc, seats) {
         ` : ''}
       </div>
       <div class="dock-controls">
-        ${sc.canAct && !isConfirmed && selectedIds.length > 0 ? `
+        ${!viewerIsCoord && sc.canAct && !isConfirmed && selectedIds.length > 0 ? `
           <button type="button" class="btn btn-subtle" data-action="clear-selection">Bỏ chọn</button>
         ` : ''}
-        ${sc.canAct ? `
+        ${!viewerIsCoord && sc.canAct ? `
           <button
             type="button"
             class="btn btn-brass"
@@ -521,12 +551,15 @@ function renderFeedContent(state, sc, tab, contextPrefix = 'desk') {
   const viewer = MOCK_VIEWERS[state.viewerKey] || MOCK_VIEWERS.viewerA;
 
   if (tab === 'events') {
+    const journal = getPublicJournal(state);
     return `
       <div class="feed-body wv-scroll" aria-label="Nhật ký công khai hội đồng" data-testid="public-journal-feed">
         <div class="feed-scope-note">${icons.eye()}<span>Chỉ sự kiện công khai (<code>ROOM_PUBLIC</code>). Không chứa mục tiêu kỹ năng hay phiếu riêng.</span></div>
-        ${state.publicJournal
-          .map(
-            (ev) => `
+        ${journal.length === 0
+          ? '<p class="public-disclaimer" style="padding:18px 8px">Chưa có sự kiện công khai trong trận này.</p>'
+          : journal
+              .map(
+                (ev) => `
             <article class="event-item ${escapeHtml(ev.tone)}">
               <div style="min-width:0;flex:1">
                 <div class="msg-meta" style="margin-bottom:2px">
@@ -538,18 +571,19 @@ function renderFeedContent(state, sc, tab, contextPrefix = 'desk') {
               </div>
             </article>
           `,
-          )
-          .join('')}
+              )
+              .join('')}
       </div>
     `;
   }
 
   if (tab === 'private') {
     const receipts = getViewerPrivateReceipts(state);
+    const blocked = isCoordinatorContext(state) || sc.isModerator || viewer.isCoordinator;
     return `
       <div class="feed-body wv-scroll" aria-label="Biên nhận riêng của bạn" data-testid="private-receipt-feed">
         <div class="feed-scope-note private">${icons.lock()}<span>Phạm vi: <strong>${escapeHtml(viewer.shortName)}</strong> (<code>PLAYER_PRIVATE</code>). Tự tách/ẩn khi đổi người xem.</span></div>
-        ${viewer.isCoordinator ? `
+        ${blocked ? `
           <div class="chat-closed">${icons.shield()} <span>Chế độ Quản trò không xem biên nhận hành động riêng của bất kỳ người chơi nào.</span></div>
         ` : receipts.length === 0 ? `
           <p class="public-disclaimer" style="padding:18px 8px">Chưa có biên nhận riêng nào trong phiên của ${escapeHtml(viewer.name)}.</p>
@@ -573,14 +607,23 @@ function renderFeedContent(state, sc, tab, contextPrefix = 'desk') {
   }
 
   const chat = sc.publicChat || { enabled: false, canSend: false, muted: false, note: '' };
+  const channel = getActiveChatChannel(state);
+  const activeGameId = getActiveGameId(state);
+  const activeAuthority = getActiveAuthority(state);
+  const draftKey = makeDraftScopeKey(state, channel);
+  const draftValue = getChatDraft(state, channel);
+  const composeAllowed = canComposeChat(state, sc);
+  const messages = getVisibleMessages(state, channel);
   const inputId = `chatInput-${contextPrefix}`;
 
   return `
     <div class="feed-body wv-scroll" aria-label="Tin nhắn hội đồng">
       ${chat.note ? `<div class="feed-scope-note">${icons.chat()}<span>${escapeHtml(chat.note)}</span></div>` : ''}
-      ${state.messages
-        .map(
-          (m) => `
+      ${messages.length === 0
+        ? '<p class="public-disclaimer" style="padding:18px 8px">Chưa có tin nhắn trong kênh này.</p>'
+        : messages
+            .map(
+              (m) => `
           <article class="msg-item ${m.isSystem ? 'system' : ''}">
             <div class="msg-meta">
               <span class="msg-author">${m.seatNo ? `Ghế ${m.seatNo} · ` : ''}${escapeHtml(m.author)}</span>
@@ -589,26 +632,39 @@ function renderFeedContent(state, sc, tab, contextPrefix = 'desk') {
             <p>${escapeHtml(m.text)}</p>
           </article>
         `,
-        )
-        .join('')}
+            )
+            .join('')}
     </div>
     <div class="feed-footer">
       ${!chat.enabled ? `
         <div class="chat-closed">${icons.lock()} <span>Kênh công khai chưa được server kích hoạt.</span></div>
       ` : chat.muted ? `
         <div class="chat-closed">${icons.warning()} <span>Đang bị cấm ngôn công khai (<code>muted: true</code>). Chỉ đọc.</span></div>
-      ` : !chat.canSend ? `
-        <div class="chat-closed">${icons.lock()} <span>Kênh công khai đang ở chế độ chỉ đọc (<code>canSend: false</code>).</span></div>
+      ` : !chat.canSend || !composeAllowed ? `
+        <div class="chat-closed">${icons.lock()} <span>${isCoordinatorContext(state) || sc.isModerator ? 'Ngữ cảnh Quản trò chỉ đọc kênh công khai (không gửi thay người chơi).' : 'Kênh công khai đang ở chế độ chỉ đọc (<code>canSend: false</code>).'}</span></div>
       ` : `
-        <form class="chat-compose" data-form="chat">
+        <form
+          class="chat-compose"
+          data-form="chat"
+          data-draft-key="${escapeHtml(draftKey)}"
+          data-game-id="${escapeHtml(activeGameId)}"
+          data-viewer-id="${escapeHtml(state.viewerId)}"
+          data-authority="${escapeHtml(activeAuthority)}"
+          data-channel="${escapeHtml(channel)}"
+        >
           <label for="${escapeHtml(inputId)}" class="sr-only">Nhập tin nhắn giả lập</label>
           <input
             id="${escapeHtml(inputId)}"
             name="message"
             class="wv-input"
             data-chat-input="true"
+            data-draft-key="${escapeHtml(draftKey)}"
+            data-game-id="${escapeHtml(activeGameId)}"
+            data-viewer-id="${escapeHtml(state.viewerId)}"
+            data-authority="${escapeHtml(activeAuthority)}"
+            data-channel="${escapeHtml(channel)}"
             placeholder="Gửi tin nhắn thử (giả lập)..."
-            value="${escapeHtml(state.chatDraft)}"
+            value="${escapeHtml(draftValue)}"
             maxlength="180"
           >
           <button type="submit" class="btn btn-brass" aria-label="Gửi tin nhắn">${icons.send()}</button>
@@ -759,6 +815,7 @@ export function renderMatch(state) {
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - timing.progress);
 
+  const unreadAlerts = getUnreadAlertCount(state);
   return `
     <div class="view-match">
       <header class="wv-topbar">
@@ -782,11 +839,11 @@ export function renderMatch(state) {
             class="btn-icon"
             data-action="open-sheet"
             data-sheet="alerts"
-            aria-label="Mở hộp thông báo (${state.unreadAlerts} mới)"
+            aria-label="Mở hộp thông báo (${unreadAlerts} mới)"
             title="Thông báo đã gom nhóm"
           >
             ${icons.bell()}
-            ${state.unreadAlerts > 0 ? `<span class="icon-badge">${Math.min(state.unreadAlerts, 99)}</span>` : ''}
+            ${unreadAlerts > 0 ? `<span class="icon-badge">${Math.min(unreadAlerts, 99)}</span>` : ''}
           </button>
           <button
             type="button"
@@ -946,7 +1003,7 @@ export function renderSheet(state) {
   let isDrawer = false;
 
   if (state.activeSheet === 'role') {
-    title = sc.isModerator ? 'Quyền điều phối' : 'Vai trò của riêng bạn';
+    title = (sc.isModerator || isCoordinatorContext(state)) ? 'Quyền điều phối' : 'Vai trò của riêng bạn';
     body = renderRoleCard(state);
   } else if (state.activeSheet === 'chat') {
     title = 'Trò chuyện công khai';
@@ -1031,7 +1088,7 @@ export function renderSheet(state) {
 }
 
 export function renderToast(state) {
-  if (!state.activeToast) return '';
+  if (!canDisplayToast(state, state.activeToast)) return '';
   const t = state.activeToast;
   return `
     <div class="toast-pill ${escapeHtml(t.tone)}" role="status" aria-live="polite">

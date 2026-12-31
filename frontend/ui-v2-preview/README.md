@@ -4,15 +4,15 @@ Bản prototype độc lập thuộc nhiệm vụ **WV-UI-001 / WV-UI-001R** (Is
 
 > **Phạm vi cô lập tuyệt đối**: Toàn bộ tệp chỉ nằm trong `frontend/ui-v2-preview/`. Không sửa backend, game engine, hợp đồng API/WS, luật chơi, bộ 97 vai trò hay giao diện production hiện tại. Các thẻ phòng/deck trong sảnh đều là **fixture minh họa** — không hàm ý mở khóa hay thay đổi admission thật.
 
-## Đã hoàn tất các sửa đổi theo Master Review (`6553497908` / `WV-UI-001R`)
-1. **Cách ly tuyệt đối `PLAYER_PRIVATE` và `ROOM_PUBLIC`**:
-   - Tách riêng `state.publicJournal` (`ROOM_PUBLIC` chỉ gồm pha, tử vong, hồi sinh, kết quả biểu quyết) khỏi `state.privateReceiptsByViewerGame` (phạm vi `viewerId:gameId`).
-   - Mục tiêu kỹ năng khi xác nhận **chỉ** ghi vào tab **Riêng (`PLAYER_PRIVATE`)** của đúng viewer, không bao giờ ghi vào **Nhật ký công khai** hay toast/alert chung.
-   - Đổi người xem (`Minh Anh (A)` / `Lan Anh (B)` / `Quản trò`) hoặc đổi kịch bản sẽ tự động cách ly, dọn toast tạm thời và ẩn hoàn toàn biên nhận/cảnh báo riêng của viewer trước.
-2. **Quyền Quản trò chỉ hiển thị boolean `allReceived` + `command`**:
+## Đã hoàn tất các sửa đổi theo Master Review (`6553497908` & `6561785025` / `WV-UI-001R`)
+1. **Cách ly tuyệt đối `PLAYER_PRIVATE`, bản nháp, và `ROOM_PUBLIC`**:
+   - Tách riêng `publicJournalByGame`, `privateReceiptsByContext` (`gameId:viewerId:authority`), `messagesByGameChannel` (`gameId:channel`), và `chatDraftsByContext` (`gameId:viewerId:authority:channel`) — không còn `state.chatDraft` toàn cục.
+   - Tách bucket `publicAlertsByGame` / `privateAlertsByContext` (cap độc lập) cùng `alertReadReceiptsByContext` riêng từng ngữ cảnh — không còn `state.unreadAlerts` toàn cục; hành động riêng của A không làm đổi badge, `aria-label`, drawer hay DOM của B hoặc Quản trò.
+   - Đổi người xem tự thoát khỏi tab `private`, dọn toast tạm thời và chặn hoàn toàn stale draft/tampered submit tại handler.
+2. **Tách cứng quyền Quản trò & boolean `allReceived` + `command`**:
+   - Tách `authority: 'player' | 'coordinator'`; đổi viewer khỏi `moderator` tự thoát kịch bản; chặn URL/hash override `#scenario=moderator&viewer=viewerA` lẫn `#viewer=viewerA`.
+   - `authorizeModeratorCommand()` kiểm tra đủ 9 điều kiện trên cả UI lẫn handler (allowlist lệnh theo `phaseType`, khớp `phaseId`, `allReceived === true`); tuyệt đối **không** fallback sang `'advance-night'` khi `command` là `null`/thiếu.
    - Đã loại bỏ hoàn toàn các con số giả lập (`7/7`, `totalEligible`, `submitted`, `pending`).
-   - Hiển thị đúng hợp đồng `moderatorProgress()` (`phaseId`, `allReceived`, `command`: `advance-night` / `voting-open` / `voting-close`) từ `backend/src/game/experience.ts` và `backend/src/game/night-readiness.ts`.
-   - Quyền hành động cá nhân của Quản trò (nếu có ghế hợp lệ) được giữ tách biệt rõ ràng (`coordinatorOwnSlot.own`).
 3. **Bám sát hợp đồng projection cho Chat, Thời gian, Biểu quyết & Kết thúc**:
    - **Public Chat ACL** (`backend/src/official/public-chat-access.ts`): điều khiển hoàn toàn bởi `{ enabled, canSend, muted }` — hỗ trợ chat công khai mở cả pha Đêm (`night-select`), bị cấm ngôn (`muted: true`), và chỉ đọc sau khi kết thúc (`canSend: false`).
    - **Manual Phase Timing** (`backend/src/game/experience.ts`): mặc định `MANUAL_PHASE_NO_DEADLINE` (`deadlineAt: null`, `remainingTime: null`) với vòng tròn tĩnh & nhãn trạng thái `Chờ điều phối`; chỉ hiện đồng hồ khi bật fixture deadline tùy chọn.

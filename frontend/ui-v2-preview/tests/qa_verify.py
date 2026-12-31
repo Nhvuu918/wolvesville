@@ -22,9 +22,7 @@ Exits with code 0 only when all assertions PASS.
 
 import http.server
 import json
-import os
 import re
-import socketserver
 import sys
 import threading
 from pathlib import Path
@@ -33,6 +31,11 @@ from playwright.sync_api import sync_playwright
 PREVIEW_DIR = Path(__file__).resolve().parent.parent
 SHOT_DIR = PREVIEW_DIR / 'screenshots'
 RESULTS_FILE = Path(__file__).resolve().parent / 'last-results.json'
+
+
+class ThreadingQuietServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -44,7 +47,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def start_server():
-    httpd = socketserver.TCPServer(('127.0.0.1', 0), QuietHandler)
+    httpd = ThreadingQuietServer(('127.0.0.1', 0), QuietHandler)
     port = httpd.server_address[1]
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
@@ -87,6 +90,7 @@ def main():
     page_errors = []
     external_requests = []
     failed_requests = []
+    http_error_responses = []
     shots = []
 
     captures = [
@@ -134,6 +138,7 @@ def main():
             else None,
         )
         page.on('requestfailed', lambda r: failed_requests.append(f'{r.url}: {r.failure}'))
+        page.on('response', lambda r: http_error_responses.append(f'{r.status} {r.url}') if r.status >= 400 else None)
 
         overflow_failures = []
         broken_images = []
@@ -345,6 +350,8 @@ def main():
         page.keyboard.press('Home')
         page.wait_for_timeout(60)
         check('r6_tablist_home_to_chat', page.evaluate('document.activeElement?.id') == 'feedTab-chat')
+        one_active_tab = page.evaluate("[...document.querySelectorAll('[role=\"tablist\"] [role=\"tab\"]')].filter(t => t.getAttribute('tabindex') === '0').length === 1")
+        check('r6_tablist_single_tabindex_zero', one_active_tab)
 
         page.set_viewport_size({'width': 390, 'height': 844})
         page.goto('about:blank')
@@ -413,16 +420,198 @@ def main():
         # Reduced motion
         ctx_rm = browser.new_context(reduced_motion='reduce')
         p_rm = ctx_rm.new_page()
+        p_rm.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+        p_rm.on('pageerror', lambda e: page_errors.append(str(e)))
+        p_rm.on('requestfailed', lambda r: failed_requests.append(f'{r.url}: {r.failure}'))
+        p_rm.on('response', lambda r: http_error_responses.append(f'{r.status} {r.url}') if r.status >= 400 else None)
         p_rm.goto(base + '#view=match&scenario=night-select', wait_until='networkidle')
         rm_dur = p_rm.evaluate("getComputedStyle(document.querySelector('.wv-mote')).animationDuration")
         check('r8_reduced_motion', rm_dur in ('1e-05s', '0.00001s'), rm_dur)
         ctx_rm.close()
+
+        # ------------------------------------------------------------------
+        # REGRESSION 9 (P0-1): Private draft isolation (viewer/channel/game/mod)
+        # ------------------------------------------------------------------
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        page.goto('about:blank')
+        page.goto(base + '#view=match&scenario=night-select&viewer=viewerA', wait_until='networkidle')
+        chat_a = page.locator('[data-chat-input="true"]')
+        draft_key_a = chat_a.get_attribute('data-draft-key')
+        chat_a.fill('PRIVATE_A_NOT_SENT')
+        chat_a.focus()
+
+        # Same context toast update & dismiss preserves draft and focus
+        page.evaluate("document.querySelector('[data-action=\"fire-dup-toast\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+        page.wait_for_timeout(60)
+        check('r9_draft_kept_on_toast', page.locator('[data-chat-input="true"]').input_value() == 'PRIVATE_A_NOT_SENT')
+        check('r9_focus_kept_on_toast', page.evaluate("document.activeElement?.getAttribute('data-chat-input') === 'true'"))
+        page.evaluate("document.querySelector('[data-action=\"dismiss-toast\"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+        page.wait_for_timeout(60)
+        check('r9_draft_kept_on_toast_dismiss', page.locator('[data-chat-input="true"]').input_value() == 'PRIVATE_A_NOT_SENT')
+
+        # Switch A -> B: B must NOT see or submit A's draft
+        page.locator('[data-action="cycle-viewer"]').click()
+        page.wait_for_timeout(60)
+        check('r9_viewerB_draft_empty', page.locator('[data-chat-input="true"]').input_value() == '')
+        # Tampered submit with A's draftKey while B is active MUST be rejected
+        page.evaluate('''(oldKey) => {
+          const form = document.querySelector('form[data-form="chat"]');
+          form.setAttribute('data-draft-key', oldKey);
+          form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }''', draft_key_a)
+        page.wait_for_timeout(60)
+        check('r9_tampered_submit_blocked', 'PRIVATE_A_NOT_SENT' not in page.locator('#mainContent').inner_text())
+
+        # Switch B -> Coordinator: read-only, no input, no A draft
+        page.locator('[data-action="cycle-viewer"]').click()
+        page.wait_for_timeout(60)
+        check('r9_coordinator_no_chat_input', page.locator('[data-chat-input="true"]').count() == 0)
+        check('r9_coordinator_no_draft_leak', 'PRIVATE_A_NOT_SENT' not in page.locator('#wvApp').inner_text())
+
+        # Switch back Coordinator -> A: A's own draft stays intact
+        page.locator('[data-action="cycle-viewer"]').click()
+        page.wait_for_timeout(60)
+        check('r9_viewerA_draft_restored_isolated', page.locator('[data-chat-input="true"]').input_value() == 'PRIVATE_A_NOT_SENT')
+
+        # Cross-channel isolation (public -> team)
+        page.goto(base + '#view=match&scenario=night-select&viewer=viewerA&channel=team', wait_until='networkidle')
+        page.wait_for_timeout(60)
+        check('r9_channel_team_draft_isolated', page.locator('[data-chat-input="true"]').input_value() == '')
+
+        # Cross-game isolation (demo-game-01 -> demo-game-02 fail-closed)
+        page.goto(base + '#view=match&scenario=night-select&viewer=viewerA&channel=public&game=demo-game-02', wait_until='networkidle')
+        page.wait_for_timeout(60)
+        check('r9_game2_chat_blocked_and_no_leak', page.locator('[data-chat-input="true"]').count() == 0 and 'PRIVATE_A_NOT_SENT' not in page.locator('#wvApp').inner_text())
+
+        # ------------------------------------------------------------------
+        # REGRESSION 10 (P0-2): Notification metadata privacy (A act vs no-act)
+        # ------------------------------------------------------------------
+        def capture_observer_views(confirm_a):
+            obs = {}
+            p_ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+            pg = p_ctx.new_page()
+            pg.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+            pg.on('pageerror', lambda e: page_errors.append(str(e)))
+            pg.on('response', lambda r: http_error_responses.append(f'{r.status} {r.url}') if r.status >= 400 else None)
+            pg.goto(base + '#view=match&scenario=night-select&viewer=viewerA', wait_until='networkidle')
+            pg.locator('[data-seat-id="s2"]').click()
+            if confirm_a:
+                pg.locator('[data-action="confirm-action"]').click()
+                pg.wait_for_timeout(60)
+            # Capture Viewer B BEFORE B reads alerts (so read receipts stay isolated)
+            pg.locator('[data-action="cycle-viewer"]').click()
+            pg.wait_for_timeout(60)
+            b_btn = pg.locator('[data-action="open-sheet"][data-sheet="alerts"]')
+            obs['b_aria'] = b_btn.get_attribute('aria-label')
+            obs['b_badge'] = b_btn.inner_text().strip()
+            obs['b_toast'] = pg.locator('#wvToastSlot').inner_text().strip()
+            obs['b_main'] = pg.locator('#mainContent').inner_text()
+            # Capture Moderator BEFORE opening drawer
+            pg.locator('[data-action="set-scenario"][data-scenario="moderator"]').click()
+            pg.wait_for_timeout(60)
+            m_btn = pg.locator('[data-action="open-sheet"][data-sheet="alerts"]')
+            obs['m_aria'] = m_btn.get_attribute('aria-label')
+            obs['m_badge'] = m_btn.inner_text().strip()
+            obs['m_toast'] = pg.locator('#wvToastSlot').inner_text().strip()
+            obs['m_main'] = pg.locator('#mainContent').inner_text()
+            m_btn.click()
+            pg.wait_for_timeout(60)
+            obs['m_drawer'] = pg.locator('[data-sheet-panel]').inner_text()
+            # Note: after coordinator reads, verify unread becomes 0 for coordinator
+            pg.keyboard.press('Escape')
+            obs['m_aria_after_read'] = pg.locator('[data-action="open-sheet"][data-sheet="alerts"]').get_attribute('aria-label')
+            # Verify B reading does NOT clear A
+            pg.goto(base + '#view=match&scenario=night-select&viewer=viewerB', wait_until='networkidle')
+            pg.locator('[data-action="open-sheet"][data-sheet="alerts"]').click()
+            pg.wait_for_timeout(60)
+            obs['b_drawer'] = pg.locator('[data-sheet-panel]').inner_text()
+            pg.keyboard.press('Escape')
+            obs['b_aria_after_read'] = pg.locator('[data-action="open-sheet"][data-sheet="alerts"]').get_attribute('aria-label')
+            pg.goto(base + '#view=match&scenario=night-select&viewer=viewerA', wait_until='networkidle')
+            obs['a_aria_after_b_read'] = pg.locator('[data-action="open-sheet"][data-sheet="alerts"]').get_attribute('aria-label')
+            p_ctx.close()
+            return obs
+
+        obs_no = capture_observer_views(False)
+        obs_yes = capture_observer_views(True)
+        check('r10_b_aria_identical', obs_no['b_aria'] == obs_yes['b_aria'] and '2 mới' in obs_yes['b_aria'], f"{obs_no['b_aria']} vs {obs_yes['b_aria']}")
+        check('r10_b_badge_identical', obs_no['b_badge'] == obs_yes['b_badge'], f"{obs_no['b_badge']} vs {obs_yes['b_badge']}")
+        check('r10_b_drawer_identical', obs_no['b_drawer'] == obs_yes['b_drawer'], 'drawer mismatch')
+        check('r10_b_main_identical', obs_no['b_main'] == obs_yes['b_main'], 'main DOM mismatch for B')
+        check('r10_mod_aria_identical', obs_no['m_aria'] == obs_yes['m_aria'] and '2 mới' in obs_yes['m_aria'], f"{obs_no['m_aria']} vs {obs_yes['m_aria']}")
+        check('r10_mod_badge_identical', obs_no['m_badge'] == obs_yes['m_badge'], f"{obs_no['m_badge']} vs {obs_yes['m_badge']}")
+        check('r10_mod_drawer_identical', obs_no['m_drawer'] == obs_yes['m_drawer'], 'drawer mismatch for moderator')
+        check('r10_mod_main_identical', obs_no['m_main'] == obs_yes['m_main'], 'main DOM mismatch for moderator')
+        check('r10_b_read_does_not_clear_a', '0 mới' in obs_yes['b_aria_after_read'] and '3 mới' in obs_yes['a_aria_after_b_read'], f"B={obs_yes['b_aria_after_read']}, A={obs_yes['a_aria_after_b_read']}")
+        check('r10_mod_read_clears_mod_only', '0 mới' in obs_yes['m_aria_after_read'] and '3 mới' in obs_yes['a_aria_after_b_read'], f"M={obs_yes['m_aria_after_read']}, A={obs_yes['a_aria_after_b_read']}")
+
+        # ------------------------------------------------------------------
+        # REGRESSION 11 (P0-3): Moderator authorization & hash override defense
+        # ------------------------------------------------------------------
+        page.goto('about:blank')
+        page.goto(base + '#view=match&scenario=moderator&modReady=1', wait_until='networkidle')
+        # Bidirectional: clicking cycle-viewer from moderator exits moderator scenario cleanly
+        page.locator('[data-action="cycle-viewer"]').click()
+        page.wait_for_timeout(60)
+        check('r11_cycle_from_mod_exits_to_player', 'Minh Anh (A)' in page.locator('[data-action="cycle-viewer"]').inner_text() and 'advance-night' not in page.locator('#mainContent').inner_text())
+        check('r11_no_mod_dispatch_after_exit', 'Lệnh điều phối đã gửi' not in page.locator('#mainContent').inner_text())
+
+        # Hash override attempt #scenario=moderator&viewer=viewerA&tab=private
+        page.goto(base + '#view=match&scenario=moderator&viewer=viewerA&tab=private&modReady=1', wait_until='networkidle')
+        page.wait_for_timeout(60)
+        check(
+            'r11_hash_viewer_override_blocked',
+            'Quản trò' in page.locator('[data-action="cycle-viewer"]').inner_text()
+            and page.locator('#feedTab-private').get_attribute('aria-selected') == 'false'
+            and page.locator('#feedTab-events').get_attribute('aria-selected') == 'true'
+            and 'Biên nhận riêng' not in page.locator('#mainContent').inner_text(),
+        )
+        # Explicitly click private tab while coordinator -> must stay fail-closed with zero player receipts
+        page.locator('#feedTab-private').click()
+        page.wait_for_timeout(60)
+        check(
+            'r11_hash_override_private_tab_blocked',
+            'không xem biên nhận hành động riêng' in page.locator('[data-testid="private-receipt-feed"]').inner_text()
+            and 'Biên nhận riêng' not in page.locator('[data-testid="private-receipt-feed"]').inner_text(),
+        )
+
+        # Hash change WITHOUT scenario param while already on moderator
+        page.goto(base + '#viewer=viewerA', wait_until='networkidle')
+        page.wait_for_timeout(60)
+        check('r11_hash_only_viewer_override_blocked', 'Quản trò' in page.locator('[data-action="cycle-viewer"]').inner_text())
+
+        # Direct in-browser ES module handler verification (null command, wrong phase, tampered viewer)
+        mod_handler_checks = page.evaluate('''async () => {
+          const store = await import('./js/state.js');
+          const { SCENARIOS, MOCK_VIEWERS } = await import('./js/mock-data.js');
+          const s = store.createInitialState();
+          store.setScenario(s, 'moderator');
+          const nullCmdSc = { ...SCENARIOS.moderator, moderatorProgress: { phaseId: SCENARIOS.moderator.phaseTiming.phaseId, allReceived: true, command: null } };
+          const wrongPhaseSc = { ...SCENARIOS.moderator, moderatorProgress: { phaseId: 'stale-phase', allReceived: true, command: 'advance-night' } };
+          const notReadySc = { ...SCENARIOS.moderator, moderatorProgress: { phaseId: SCENARIOS.moderator.phaseTiming.phaseId, allReceived: false, command: 'advance-night' } };
+          const tampered = structuredClone(s);
+          tampered.viewerKey = 'viewerA';
+          tampered.viewerId = MOCK_VIEWERS.viewerA.id;
+          return {
+            nullCmdAllowed: store.authorizeModeratorCommand(s, nullCmdSc).allowed,
+            nullCmdValue: store.authorizeModeratorCommand(s, nullCmdSc).command,
+            wrongPhaseAllowed: store.authorizeModeratorCommand(s, wrongPhaseSc).allowed,
+            notReadyAllowed: store.authorizeModeratorCommand(s, notReadySc).allowed,
+            tamperedAllowed: store.authorizeModeratorCommand(tampered, SCENARIOS.moderator).allowed,
+            tamperedReceiptsLen: store.getViewerPrivateReceipts(tampered).length,
+          };
+        }''')
+        check('r11_browser_handler_null_cmd_fail_closed', mod_handler_checks['nullCmdAllowed'] is False and mod_handler_checks['nullCmdValue'] is None, str(mod_handler_checks))
+        check('r11_browser_handler_wrong_phase_fail_closed', mod_handler_checks['wrongPhaseAllowed'] is False, str(mod_handler_checks))
+        check('r11_browser_handler_not_ready_fail_closed', mod_handler_checks['notReadyAllowed'] is False, str(mod_handler_checks))
+        check('r11_browser_handler_tampered_fail_closed', mod_handler_checks['tamperedAllowed'] is False and mod_handler_checks['tamperedReceiptsLen'] == 0, str(mod_handler_checks))
 
         # Global hygiene assertions
         check('no_console_errors', len(console_errors) == 0, str(console_errors))
         check('no_page_errors', len(page_errors) == 0, str(page_errors))
         check('no_external_requests', len(external_requests) == 0, str(external_requests))
         check('no_failed_requests', len(failed_requests) == 0, str(failed_requests))
+        check('no_http_error_responses', len(http_error_responses) == 0, str(http_error_responses))
         check('no_overflow_failures', len(overflow_failures) == 0, str(overflow_failures))
         check('no_broken_images', len(broken_images) == 0, str(broken_images))
         check('no_small_targets_390', len(small_targets_390) == 0, str(small_targets_390))
@@ -432,6 +621,7 @@ def main():
         browser.close()
 
     httpd.shutdown()
+    httpd.server_close()
 
     summary = {
         'status': 'PASS' if not failures else 'FAIL',
@@ -442,6 +632,7 @@ def main():
         'page_errors': page_errors,
         'external_requests': external_requests,
         'failed_requests': failed_requests,
+        'http_error_responses': http_error_responses,
         'overflow_failures': overflow_failures,
         'broken_images': broken_images,
         'small_targets_390': small_targets_390,

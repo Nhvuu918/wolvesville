@@ -2,15 +2,15 @@
 
 - **Branch**: `feat/ui-v2-preview`
 - **Base SHA**: `4b3fc9a30882a9ce262f37ff8d2350afdf342ddb`
-- **Previous Review Target**: `f38e8aebeb6f4c07bb9f6ca21a2987fbada93613` (Master Review ID `6553497908`)
-- **Runner tái lập**: `frontend/ui-v2-preview/tests/qa_verify.py` (kết quả JSON lưu ở `tests/last-results.json`, hướng dẫn chạy ở `tests/README.md`)
+- **Previous Review Targets**: `f38e8aebeb6f4c07bb9f6ca21a2987fbada93613` (`6553497908`) → `9da86fd803b76bff4ed4bac6eda6813b1b58c5f6` (Master Re-review `6561785025` — **CHANGES REQUIRED**)
+- **Runner tái lập**: `frontend/ui-v2-preview/tests/security_regressions.mjs` (Node handler/store tests) + `frontend/ui-v2-preview/tests/qa_verify.py` (Chromium `ThreadingHTTPServer`, `last-results.json`, hướng dẫn ở `tests/README.md`)
 - **Môi trường**: Chromium (Playwright Python 3.13, `device_scale_factor=1`), HTTP tĩnh cục bộ `127.0.0.1`, CSP `connect-src 'none'`.
 
 ## Kết quả tự động đo được (`qa_verify.py` — Exit code `0`)
 
 | Hạng mục | Kiểm chứng thực tế | Trạng thái |
 | --- | --- | --- |
-| Console / Page / Network errors | `0` console error, `0` page error, `0` external request, `0` failed request | **PASS** |
+| Console / Page / Network / HTTP 4xx+ | `0` console error, `0` page error, `0` external request, `0` failed request, `0` HTTP `>=400` (đã thêm SVG `data:` favicon cục bộ) | **PASS** |
 | Tài nguyên hình ảnh | `0` broken image (7/7 tranh nguyên bản) | **PASS** |
 | Overflow (`390` / `768` / `1440` + 24 ảnh) | `0` lỗi overflow | **PASS** |
 | Touch target mobile (`390px`) | `0` control hiển thị cao `< 44px` | **PASS** |
@@ -25,6 +25,10 @@
 | **P1** Ghế cuối trên mobile (`r7_*`) | Cuộn xuống đáy ở `390×844`, `Ghế 8` nằm phía trên thanh `.action-dock` cố định | **PASS** |
 | **P1** Co giãn số ghế, allowlist sheet, shrink prune & 200% zoom reflow (`r8_*`) | Test `4 / 6 / 8 / 12` ghế; `#sheet=bogus` bị từ chối; thu gọn `8 → 4` xóa `s8` đã chọn; viewport `720×450` (reflow 200% zoom) `0px` overflow; `reduced-motion` = `1e-05s` | **PASS** |
 | `npm run verify:source` | 97 nhân vật, 118 quyết định, 207 spec, 105/107 tệp frontend cũ nguyên vẹn | **PASS** |
+| **P0-1** Cô lập bản nháp (`security_regressions.mjs` + `r9_*`) | Tái hiện trên `9da86fd` (`B` & `Quản trò` thấy `PRIVATE_A_NOT_SENT`). Sau sửa: xóa hoàn toàn `state.chatDraft` toàn cục; cô lập `chatDraftsByContext` theo `(gameId, viewerId, authority, channel)` và `messagesByGameChannel` theo `(gameId, channel)`; chặn stale write/tampered submit theo `data-draft-key` + ACL; giữ focus & draft khi toast cập nhật/tự đóng; chặn game mismatch (`demo-game-02`) | **PASS** |
+| **P0-2** Quyền riêng tư metadata thông báo (`security_regressions.mjs` + `r10_*`) | Tái hiện trên `9da86fd` (`aria-label` Quản trò nhảy từ `"2 mới"` sang `"3 mới"` do hành động riêng của A). Sau sửa: xóa hoàn toàn `state.unreadAlerts` toàn cục; tách bucket `publicAlertsByGame` / `privateAlertsByContext` (chống side-channel eviction cap 20) + `alertReadReceiptsByContext` riêng từng ngữ cảnh; chuyển `viewer-swap`/`motion-pref` sang ephemeral local toast; reset `activeFeedTab` khỏi `private` khi đổi viewer. So sánh hai lần tải mới: `aria-label`, badge, drawer và `#mainContent` của cả B và Quản trò **giống hệt nhau**. Đọc trên B/Quản trò không xóa chưa đọc của A | **PASS** |
+| **P0-3** Phân quyền Quản trò (`security_regressions.mjs` + `r11_*`) | Tái hiện trên `9da86fd` (đổi viewer từ `moderator` sang `viewerA` vẫn giữ nút bật, thấy receipt của A và gửi `"Lệnh điều phối đã gửi"`). Sau sửa: tách `authority: 'player' | 'coordinator'`; đổi viewer khỏi `moderator` tự thoát kịch bản; chặn `#scenario=moderator&viewer=viewerA` lẫn `#viewer=viewerA`; kiểm tra đủ 9 điều kiện tại `authorizeModeratorCommand()` (bao gồm allowlist lệnh theo `phaseType`, khớp `phaseId`, `allReceived === true`, không fallback `'advance-night'` khi `command` là `null`/thiếu) trên cả UI lẫn handler | **PASS** |
+| **P2** Tái lập QA (`ThreadingHTTPServer` + `data:` favicon) | Thay `socketserver.TCPServer` bằng `http.server.ThreadingHTTPServer` hỗ trợ kết nối đồng thời; thêm favicon SVG `data:` cục bộ tuân CSP `img-src 'self' data:`; giữ nguyên mọi assertion console/network/HTTP/reduced-motion (`1e-05s`) | **PASS** |
 
 ## Kiểm tra trực quan & phát hiện thủ công đã sửa
 - **`.feed-scope-note` bị ngắt cột hẹp trên desktop** (khi các thẻ `<strong>`/`<code>` là con trực tiếp của `display: flex`): đã bọc văn bản trong `<span>` và thêm `flex-shrink: 0` cho icon — xác minh sắc nét trên `match-private-receipt-1440.png` và `match-moderator-1440.png`.
@@ -45,7 +49,8 @@
 - **NOT RUN**: Kiểm tra thủ công `Ctrl + Plus` native 200% zoom trên trình duyệt thật (đã thay thế tự động bằng reflow `720×450`).
 - **NOT RUN**: Kiểm thử tích hợp live backend, PostgreSQL, WebSocket, đa phiên tài khoản thật và rollback V1 (thuộc phạm vi `WV-UI-002` / Issue #10).
 
-- **GitHub CI tại `3c15687`**: `Wolvesville quality gates` (`backend`) → **PASS** (12m05s, run [52701364131](https://github.com/Nhvuu918/wolvesville/actions/runs/52701364131/job/163101310473)). *(CI trước đó tại `0137b87` cũng **PASS**, run [52648556752](https://github.com/Nhvuu918/wolvesville/actions/runs/52648556752/job/162927844612).)*
+- **Ảnh chụp (`screenshots/`)**: Không thay đổi CSS/bố cục/asset trong đợt remediation bảo mật `WV-UI-001R` nên giữ nguyên 24 ảnh chụp hiện có (chỉ cập nhật khi có thay đổi thị giác).
+- **GitHub CI tại `9da86fd`**: `Wolvesville quality gates` → **PASS** (run [52712177463](https://github.com/Nhvuu918/wolvesville/actions/runs/52712177463)). *(CI trên HEAD mới sẽ được kiểm tra sau khi push.)*
 - **Bản sửa lỗi khách quan cuối vòng polish**:
   - `match-endgame-390.png`: nút quay lại góc trái bị flex nén nhỏ do dùng `.btn-subtle` thiếu `flex-shrink: 0` → đã đổi sang `.btn-icon` (`flex-shrink: 0`, `>= 44×44px`), rút gọn nhãn phải trên mobile (`Sân khấu`) và thêm kiểm tra `width >= 32px` trong `tests/qa_verify.py` (**PASS**).
 - **WCAG Contrast**: `12/12` cặp màu token chính đạt **AA (`>= 4.5:1`)** và `9/12` đạt **AAA (`>= 7.0:1`)** (chi tiết trong `docs/VISUAL_REVIEW_AND_ART_BRIEF.md`).
