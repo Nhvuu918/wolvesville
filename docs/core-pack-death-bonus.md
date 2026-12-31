@@ -18,3 +18,16 @@ WV_ARCHIVED_RULE_REGRESSION=1 node --test tests/core-pack-death-bonus.test.mjs t
 ```
 
 Hoàn tác bằng cách revert commit của nhánh. Không thay dữ liệu hoặc phiên bản, không cần migration.
+
+## CORE-DEATH-BITE-02 · #78 trên cùng lịch sử
+
+Trong lab, `astronomerDeathBiteSnapshot` lấy sổ sự kiện đã replay, trạng thái và hàng đợi đã nhận trong một giao dịch đọc. Chỉ dùng bộ Sói ở trên cùng các vai Dân #25, #74, #78, bắt buộc có #78 sống, không dùng hồ sơ QA hoặc bản phát hành Normal. Thứ tự đại diện được tái tạo từ bản lưu ban đầu theo BB-REP-NEW-01-B. Trước khi phân giải, truyền lại lựa chọn đã khóa từ journal. Bộ xử lý chạy lại các lựa chọn theo quyền từ lịch sử và đối chiếu toàn bộ kết quả khóa, gồm phiên bản trạng thái và trần mục tiêu.
+
+Nhánh này kiểm tra nguồn quyền độc lập. Muốn chạy xuyên suốt với Trăng non và Mưa sao băng, ghép thêm PR #20 (413dfec) trong worktree thử nghiệm rồi chạy
+
+```sh
+npm run build
+WV_TEST_CORE_78_HISTORY=1 WV_ARCHIVED_RULE_REGRESSION=1 node --test tests/core-pack-death-bonus.test.mjs
+```
+
+Các ca ghép dùng lệnh thật của registry #78, ghi kết quả vào journal thử nghiệm riêng và kiểm tra sau khi khởi động lại. Tử vong trước đó vẫn do fixture ghi vào EventLedger. Hai kho không thực hiện giao dịch ghi phân tán. Không ghi kết quả thử nghiệm trở lại trận nguồn. Theo VH43 hai quyền có thể dùng cùng đêm. Việc Trăng non chặn cả hai đòn là giả thiết NV81 trong lab, chưa được kích hoạt. Không đưa snapshot chứa dữ liệu riêng vào API hoặc WS.

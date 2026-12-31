@@ -5,7 +5,7 @@ import {mirrorMixedIds,mirrorMixedEnabled,mirrorMixedDomain} from '../../officia
 import {trapRevivalIds} from '../../official/revival-capability.js';
 import type {GameState} from '../../../../shared/contracts/index.js';
 import {APPROVED_RULESET_VERSION} from '../../../../shared/contracts/index.js';
-import {boundRepresentativeOrder,ALL_PLAYER_POLICY,selectRepresentative} from './representative-order.js';
+import {allPlayerRepresentativeTape,boundRepresentativeOrder,ALL_PLAYER_POLICY,selectRepresentative} from './representative-order.js';
 import {isFinalPackDeck,packReady,isMixedExileDeck,mixedExileIds,exileBiteEntitled} from '../../official/final-pack.js';
 import {liveWitchIds,liveWitchDomain} from './live-witch-domain.js';
 import {candidateActionBlocked} from '../owner-bb/locks.js';
@@ -25,8 +25,19 @@ export const liveDeck=(profile:unknown,ids:number[])=>profile===LIVE_TRAP&&(['5,
 export function packContext(s:GameState):PackContext{
  if(s.qaProfile!==LIVE_PACK||s.ruleVersion!==APPROVED_RULESET_VERSION||!s.qaRepresentativeOrder)throw Error('LIVE_PACK_DOMAIN');
  if((liveConversionIds(s.participants.map(p=>p.initialCharacterId))&&!liveConversionDomain(s))||(mixedExileIds(s.participants.map(p=>p.initialCharacterId))&&!isMixedExileDeck(s)))throw Error('UNVERIFIED_CONVERSION_DOMAIN');
+ return packFromOrder(s,boundRepresentativeOrder(s));
+}
+
+/** Separate lab entry. Never synthesize live QA flags on an archived game. */
+export function astronomerPackBase(s:GameState,initial:GameState):PackContext{
+ if(process.env.NODE_ENV!=='test'||process.env.WV_OWNER_BB_LAB!=='1'||s.qaProfile||s.nativeReleaseVersion||
+    s.ruleVersion!==APPROVED_RULESET_VERSION||s.gameId!==initial.gameId||s.phase!=='NIGHT_COLLECT'||
+    !s.participants.some(p=>p.currentCharacterId===78&&p.life==='ALIVE'))throw Error('ASTRONOMER_LAB_ONLY');
+ return packFromOrder(s,allPlayerRepresentativeTape(initial).order);
+}
+
+function packFromOrder(s:GameState,order:string[]):PackContext{
  const wolfIds=s.participants.filter(p=>p.life==='ALIVE'&&p.currentFaction==='soi'&&(!liveConversionDomain(s)||packReady(s,p.playerId))&&(!isMixedExileDeck(s)||p.currentCharacterId===48||mirrorMixedDomain(s)&&p.currentCharacterId===35||exileBiteEntitled(s,p))&&!candidateActionBlocked(s,p.playerId,p.currentCharacterId===48?'official.48.pack-bite':p.currentCharacterId===93?'official.93.pack-bite':'candidate.pack-bite')).map(p=>p.playerId);
- const order=boundRepresentativeOrder(s);
  return {state:s,blindTargetIntake:isMixedExileDeck(s),entitlement:{wolfIds,targetIds:s.participants.filter(p=>p.life==='ALIVE'&&p.currentFaction==='dan').map(p=>p.playerId),maxTargets:(isMixedExileDeck(s)&&s.participants.some(p=>exileBiteEntitled(s,p))||s.participants.filter(p=>p.life==='ALIVE'&&p.currentFaction==='soi').length===1&&s.participants.some(p=>wolfIds.includes(p.playerId)&&(p.currentCharacterId===48||liveConversionDomain(s)&&packReady(s,p.playerId))))?2:1,representativeOrder:order,representativeId:selectRepresentative(order,wolfIds)}};
 }
 export function currentPack(s:GameState):PackState{const old=s.qaPack as PackState|undefined;return old?.round===s.round?old:openPack(packContext(s));}

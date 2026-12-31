@@ -9,7 +9,7 @@ import {RuleRegistry} from '../dist/backend/src/engine/rules.js';
 import {transition} from '../dist/backend/src/engine/state.js';
 import {EventLedger} from '../dist/backend/src/engine/events.js';
 import {SqliteRepository} from '../dist/backend/src/persistence/sqlite.js';
-import {deathBiteContext} from '../dist/backend/src/experimental/owner-bb-v2/death-bite.js';
+import {deathBiteContext,astronomerDeathBiteSnapshot} from '../dist/backend/src/experimental/owner-bb-v2/death-bite.js';
 import {LIVE_PACK,liveDeck,packContext} from '../dist/backend/src/experimental/owner-bb-v2/live-profile.js';
 import {BB_FINAL_POLICY} from '../dist/backend/src/experimental/owner-bb-v2/night-action-group.js';
 import {ALL_PLAYER_POLICY,allPlayerRepresentativeTape} from '../dist/backend/src/experimental/owner-bb-v2/representative-order.js';
@@ -17,10 +17,10 @@ import {openPack,submitPack,lockPack,ownPack} from '../dist/backend/src/experime
 import {commitCandidatePack} from '../dist/backend/src/experimental/owner-bb-v2/runtime.js';
 
 const id='bonus',seat=n=>'p'+n;
-function fixture(t,wolves=[21,86,76]){
+function fixture(t,wolves=[21,86,76],moon=false,registry=()=>new RuleRegistry()){
   const dir=mkdtempSync(join(tmpdir(),'wv-death-bite-'));
   let repo,engine;
-  const keys=['NODE_ENV','WV_ARCHIVED_RULE_REGRESSION'],saved=keys.map(k=>process.env[k]);
+  const keys=['NODE_ENV','WV_ARCHIVED_RULE_REGRESSION','WV_OWNER_BB_LAB'],saved=keys.map(k=>process.env[k]);
   t.after(()=>{
     repo?.close();
     rmSync(dir,{recursive:true,force:true});
@@ -28,22 +28,25 @@ function fixture(t,wolves=[21,86,76]){
   });
   process.env.NODE_ENV='test';
   delete process.env.WV_ARCHIVED_RULE_REGRESSION;
+  if(moon)process.env.WV_OWNER_BB_LAB='1';
   function reopen(){
     repo?.close();
     repo=new SqliteRepository(join(dir,'test.db'));
-    engine=new EngineService(repo,new RuleRegistry());
+    engine=new EngineService(repo,registry());
   }
   reopen();
-  const roles=[...wolves,5,9,25,31,74,77];
+  const roles=moon?[...wolves,25,74,78]:[...wolves,5,9,25,31,74,77];
   assert.equal(liveDeck(LIVE_PACK,roles),false);
   // Test-only archive with genuine role data and representative tape. No
   // change to the live factory or admission list.
   const initial=engine.createGame('room',roles.map(characterId=>({characterId,playerId:seat(characterId)})),
-    {gameId:'source',seed:'fixed-bonus'});
-  Object.assign(initial,{gameId:id,qaProfile:LIVE_PACK,qaBbPolicyVersion:BB_FINAL_POLICY,
-    qaRepresentativePolicy:ALL_PLAYER_POLICY});
-  const {order,tape}=allPlayerRepresentativeTape(initial);
-  repo.transaction(()=>repo.create({...initial,qaRepresentativeOrder:order,qaRepresentativeTape:tape}));
+    {gameId:moon?id:'source',seed:'fixed-bonus'});
+  if(!moon){
+    Object.assign(initial,{gameId:id,qaProfile:LIVE_PACK,qaBbPolicyVersion:BB_FINAL_POLICY,
+      qaRepresentativePolicy:ALL_PLAYER_POLICY});
+    const {order,tape}=allPlayerRepresentativeTape(initial);
+    repo.transaction(()=>repo.create({...initial,qaRepresentativeOrder:order,qaRepresentativeTape:tape}));
+  }
   const phase=p=>engine.transition(id,p);
   phase('ROLE_ASSIGNED');
   phase('NIGHT_COLLECT');
@@ -82,7 +85,8 @@ function fixture(t,wolves=[21,86,76]){
     if(hang)death(hang,{atomic});
     if(!atomic)phase('NIGHT_COLLECT');
   }
-  return {phase,commit,death,cycle,reopen,context:()=>deathBiteContext(repo,id),
+  return {phase,commit,death,cycle,reopen,dir,submit:a=>engine.submit(a),
+    snapshot:sealed=>astronomerDeathBiteSnapshot(repo,id,sealed),context:()=>deathBiteContext(repo,id),
     events:()=>repo.events(id),read:()=>repo.get(id)};
 }
 
@@ -235,3 +239,60 @@ test('CORE97 closed death count cannot replace replay verification',t=>{
   f.commit(s=>{s.qaRepresentativeOrder.reverse()});
   assert.throws(f.context,/Invalid state revision sequence/);
 });
+
+for(const [label,wolves,history,limit] of [
+  ['blood day',[21,48,76],{discuss:[48],hang:76,atomic:true},2],
+  ['split night and day',[21,48,76],{night:[48],hang:76},1],
+  ['cub night',[86,76],{night:[86]},2],
+  ['both sources capped',[21,86,76],{discuss:[76],hang:86},2]
+])test('CORE97 #78 death archive '+label,t=>{
+  const f=fixture(t,wolves,true);
+  f.cycle(history);
+  assert.throws(f.context,/UNVERIFIED_DEATH_BITE/);
+  const snap=f.snapshot(),c=snap.context;
+  assert.equal(c.entitlement.maxTargets,limit);
+  assert.deepEqual(c.entitlement.representativeOrder,allPlayerRepresentativeTape(f.read().initial).order);
+  assert.deepEqual(snap.history,f.events());
+  assert.deepEqual(snap.queued,[]);
+  f.reopen();
+  assert.deepEqual(f.snapshot(),snap);
+  const cmd={key:'both-targets',expectedRevision:0,targets:[25,74].map(seat)};
+  const pick=()=>submitPack(openPack(c),c,c.entitlement.representativeId,cmd).state;
+  if(limit===1)return assert.throws(pick,/INVALID_TARGET/);
+  const sealed=lockPack(pick(),c,1);
+  assert.deepEqual(f.snapshot(sealed),snap);
+  for(const change of [p=>p.gameRevision--,p=>p.final.maxTargets=1,
+    p=>p.result.candidateAttacks.pop(),p=>p.entries[0].actorId=seat(78)]){
+    const copy=structuredClone(sealed);
+    change(copy);
+    assert.throws(()=>f.snapshot(copy),/UNVERIFIED_DEATH_BITE|FORBIDDEN/);
+  }
+  f.cycle();
+  assert.equal(f.snapshot().context.entitlement.maxTargets,1);
+  assert.throws(()=>f.snapshot(sealed),/INVALID_TARGET|UNVERIFIED_DEATH_BITE/);
+});
+test('CORE97 #78 requires explicit lab and living astronomer',t=>{
+  const f=fixture(t,[86,76],true);
+  delete process.env.WV_OWNER_BB_LAB;
+  assert.throws(()=>f.snapshot(),/TEST_ONLY_DEATH_BITE/);
+  process.env.WV_OWNER_BB_LAB='1';
+  process.env.NODE_ENV='production';
+  assert.throws(()=>f.snapshot(),/TEST_ONLY_DEATH_BITE/);
+  process.env.NODE_ENV='test';
+  f.cycle({night:[78],hang:86});
+  assert.throws(()=>f.snapshot(),/UNVERIFIED_DEATH_BITE/);
+});
+test('CORE97 #78 cannot use a cub death with no closure',t=>{
+  const f=fixture(t,[86,76],true);
+  f.phase('NIGHT_RESOLVE');
+  f.death(86,{close:false});
+  for(const p of ['NIGHT_FINALIZE','DAY_DISCUSS','DAY_RESOLVE','NIGHT_COLLECT'])f.phase(p);
+  assert.throws(()=>f.snapshot(),/UNVERIFIED_DEATH_BITE/);
+});
+
+// Integration deliberately requires both draft branches, including the real
+// #78 registry. Opting in without that dependency must fail loudly.
+if(process.env.WV_TEST_CORE_78_HISTORY==='1'){
+  const {registerAstronomerHistory}=await import('../scripts/core-78-integrated-lab.mjs');
+  registerAstronomerHistory(fixture);
+}
