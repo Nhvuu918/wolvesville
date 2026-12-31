@@ -6,10 +6,11 @@ import {transition,validateState} from '../../engine/state.js';
 import {hasClosedDeathLedger} from '../../official/stable-death-proof.js';
 import type {GameRepository} from '../../persistence/sqlite.js';
 import {candidateMatchBinding} from '../owner-bb/binding.js';
-import {LIVE_PACK,packContext} from './live-profile.js';
+import {canonical} from '../../common/canonical.js';
+import {LIVE_PACK,packContext,astronomerPackBase} from './live-profile.js';
 import {BB_FINAL_POLICY} from './night-action-group.js';
 import {ALL_PLAYER_POLICY} from './representative-order.js';
-import type {PackContext} from './pack.js';
+import {openPack,submitPack,lockPack,type PackContext,type PackState} from './pack.js';
 
 function requireProof(condition:unknown):asserts condition {
   if(!condition)throw Error('UNVERIFIED_DEATH_BITE');
@@ -24,22 +25,48 @@ function verifyClock(before:GameState,after:GameState){
 }
 
 export function deathBiteContext(repo:GameRepository,gameId:string):PackContext {
-  if(process.env.NODE_ENV!=='test')throw Error('TEST_ONLY_DEATH_BITE');
+  return verifiedSnapshot(repo,gameId,false).context;
+}
+
+/** Trusted lab only. Capture one consistent revision for the pack, #78 queue
+ * and death provenance. Recheck a sealed journal against that exact revision
+ * before deriving a commit command. No actor, quota or event input from UI. */
+export function astronomerDeathBiteSnapshot(repo:GameRepository,gameId:string,sealed?:PackState){
+  return verifiedSnapshot(repo,gameId,true,sealed);
+}
+
+function verifySeal(context:PackContext,sealed:PackState){
+  let pack=openPack(context);
+  for(const {actorId,key,targets} of sealed.entries){
+    pack=submitPack(pack,context,actorId,{key,targets,expectedRevision:pack.revision}).state;
+  }
+  requireProof(sealed.locked&&canonical(sealed)===canonical(lockPack(pack,context,pack.revision)));
+}
+
+function verifiedSnapshot(repo:GameRepository,gameId:string,moon:boolean,sealed?:PackState){
+  if(process.env.NODE_ENV!=='test'||(moon&&process.env.WV_OWNER_BB_LAB!=='1'))throw Error('TEST_ONLY_DEATH_BITE');
   return repo.transaction(()=>{
     const {state}=replay(repo,gameId);
-    requireProof(isApprovedRuleVersion(state.ruleVersion)&&state.qaProfile===LIVE_PACK&&
-      state.qaBbPolicyVersion===BB_FINAL_POLICY&&state.qaRepresentativePolicy===ALL_PLAYER_POLICY&&
+    const {initial}=repo.get(gameId),events=repo.events(gameId);
+    requireProof(isApprovedRuleVersion(state.ruleVersion)&&
       state.phase==='NIGHT_COLLECT'&&!state.completed&&!state.nativeReleaseVersion&&
       (!state.resolutionGate||state.resolutionGate.status==='CONTINUE'));
-    const context=packContext(state);
-    const {initial}=repo.get(gameId),events=repo.events(gameId);
+    if(moon){
+      requireProof(state.participants.some(p=>p.currentCharacterId===78&&p.life==='ALIVE')&&
+        !Object.keys(state).some(k=>k.startsWith('qa')));
+    }else{
+      requireProof(state.qaProfile===LIVE_PACK&&state.qaBbPolicyVersion===BB_FINAL_POLICY&&
+        state.qaRepresentativePolicy===ALL_PLAYER_POLICY);
+    }
+    const context=moon?astronomerPackBase(state,initial):packContext(state);
+    const villagers=moon?[25,74,78]:[5,9,25,31,74,77];
     validateState(initial);
     // Limit to stable pack membership and the existing BB defense subset.
     // In particular VH23 (#46) and other third-party powers are out of scope.
     requireProof(initial.phase==='ROLE_LOCKED'&&initial.round===1&&context.entitlement.wolfIds.length>0&&
       initial.participants.every(p=>p.life==='ALIVE'&&(
         (p.initialFaction==='soi'&&[21,48,76,86].includes(p.initialCharacterId))||
-        (p.initialFaction==='dan'&&[5,9,25,31,74,77].includes(p.initialCharacterId)))));
+        (p.initialFaction==='dan'&&villagers.includes(p.initialCharacterId)))));
     requireProof(hasClosedDeathLedger(state,events));
     const binding=candidateMatchBinding(initial);
     const blood=initial.participants.find(p=>p.initialCharacterId===21);
@@ -85,6 +112,7 @@ export function deathBiteContext(repo:GameRepository,gameId:string):PackContext 
     requireProof(before.revision===state.revision);
     // Preserve #48's existing allowance, membership, representative and ACL.
     if(cubDied||(blood&&dayDeaths>=2))context.entitlement.maxTargets=2;
-    return context;
+    if(sealed)verifySeal(context,sealed);
+    return {context,history:events,queued:moon?repo.queued(gameId):[]};
   });
 }
