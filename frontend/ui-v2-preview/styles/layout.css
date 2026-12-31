@@ -1,0 +1,688 @@
+/* ==========================================================================
+   Wolvesville UI V2 Preview — Layout Architecture
+   Responsive breakpoints: 390px mobile, 768px tablet, 1440px desktop
+   ========================================================================== */
+
+.wv-app {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Shared painted backdrop layer */
+.wv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wv-z-bg);
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--wv-bg-ink-deep);
+}
+
+.wv-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.02);
+  transition: opacity var(--wv-dur-slow) var(--wv-ease), filter var(--wv-dur-slow) var(--wv-ease);
+}
+
+.wv-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--wv-phase-vignette, radial-gradient(circle at 50% 40%, rgba(15, 24, 42, 0.22), rgba(7, 11, 21, 0.88)));
+}
+
+/* Atmospheric drifting embers/fireflies (disabled in reduced motion) */
+.wv-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wv-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 206, 134, 0.92), rgba(213, 174, 104, 0));
+  animation: wv-drift var(--mote-dur, 9s) ease-in-out infinite;
+  animation-delay: var(--mote-delay, 0s);
+}
+
+/* ==========================================================================
+   1. LANDING VIEW (Full-bleed atmospheric village + 1 primary CTA)
+   ========================================================================== */
+.view-landing {
+  position: relative;
+  z-index: var(--wv-z-content);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--wv-space-4) clamp(16px, 4vw, 48px) clamp(28px, 6vh, 64px);
+  background: linear-gradient(180deg, rgba(7, 11, 21, 0.56) 0%, rgba(7, 11, 21, 0.08) 38%, rgba(7, 11, 21, 0.66) 76%, rgba(7, 11, 21, 0.92) 100%);
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wv-space-3);
+  min-height: 48px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wv-text);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-size: 0.92rem;
+  min-height: var(--wv-tap-min);
+}
+
+.brand-crest {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wv-brass-bright);
+  background: rgba(11, 17, 32, 0.65);
+  border: 1px solid var(--wv-border-brass);
+  box-shadow: 0 0 18px rgba(213, 174, 104, 0.18);
+  flex-shrink: 0;
+}
+
+.landing-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wv-space-2);
+}
+
+.landing-hero-copy {
+  max-width: 680px;
+  margin: auto auto 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wv-space-4);
+  animation: wv-fade-up var(--wv-dur-slow) var(--wv-ease) both;
+}
+
+.landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--wv-radius-pill);
+  font-size: var(--wv-text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wv-brass-bright);
+  background: rgba(11, 17, 32, 0.66);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(8px);
+}
+
+.landing-title {
+  font-size: var(--wv-text-hero);
+  font-weight: 700;
+  color: #F6F8FC;
+  text-shadow: 0 8px 34px rgba(5, 8, 16, 0.90), 0 2px 6px rgba(5, 8, 16, 0.72);
+}
+
+.landing-subtitle {
+  max-width: 50ch;
+  color: var(--wv-text-soft);
+  font-size: clamp(0.95rem, 1.5vw, 1.12rem);
+  text-shadow: 0 2px 14px rgba(5, 8, 16, 0.92);
+}
+
+.landing-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--wv-space-3);
+  margin-top: var(--wv-space-2);
+}
+
+.landing-footnote {
+  margin-top: var(--wv-space-4);
+  font-size: var(--wv-text-xs);
+  color: var(--wv-text-muted);
+  text-shadow: 0 1px 8px rgba(5, 8, 16, 0.9);
+}
+
+/* ==========================================================================
+   2. LOBBY VIEW (Compact header + prominent create/join + scannable rooms)
+   ========================================================================== */
+.view-lobby {
+  position: relative;
+  z-index: var(--wv-z-content);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.lobby-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--wv-space-6) clamp(16px, 3vw, 28px) var(--wv-space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wv-space-6);
+}
+
+.lobby-hero-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  gap: var(--wv-space-4);
+  align-items: stretch;
+}
+
+.lobby-welcome {
+  padding: var(--wv-space-6);
+  border-radius: var(--wv-radius-lg);
+  background: var(--wv-surface-glass);
+  border: 1px solid var(--wv-border);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--wv-shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--wv-space-4);
+}
+
+.lobby-welcome h1 {
+  font-size: var(--wv-text-2xl);
+  color: #F6F8FC;
+}
+
+.lobby-welcome p {
+  color: var(--wv-text-muted);
+  max-width: 56ch;
+}
+
+.lobby-actions-card {
+  padding: var(--wv-space-6);
+  border-radius: var(--wv-radius-lg);
+  background: var(--wv-surface-glass-strong);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--wv-shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--wv-space-3);
+}
+
+.join-code-row {
+  display: flex;
+  gap: var(--wv-space-2);
+}
+
+.lobby-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--wv-space-2);
+}
+
+.lobby-section-head h2 {
+  font-size: var(--wv-text-lg);
+  font-weight: 700;
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wv-space-4);
+}
+
+/* ==========================================================================
+   3. SHARED TOP BAR (Lobby & Match)
+   ========================================================================== */
+.wv-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--wv-z-topbar);
+  height: var(--wv-topbar-h);
+  padding: 0 clamp(12px, 2.2vw, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wv-space-2);
+  background: rgba(9, 14, 27, 0.86);
+  border-bottom: 1px solid var(--wv-border);
+  backdrop-filter: blur(16px);
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--wv-space-2);
+  min-width: 0;
+}
+
+.topbar-left {
+  flex: 1 1 auto;
+}
+
+.topbar-right {
+  flex: 0 0 auto;
+}
+
+.topbar-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topbar-room-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--wv-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34ch;
+}
+
+/* ==========================================================================
+   4. MATCH VIEW — Scene-First Council Stage
+   ========================================================================== */
+.view-match {
+  position: relative;
+  z-index: var(--wv-z-content);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Collapsible preview state bar */
+.preview-strip {
+  position: relative;
+  z-index: 20;
+  background: rgba(11, 17, 32, 0.78);
+  border-bottom: 1px solid var(--wv-border);
+  backdrop-filter: blur(12px);
+}
+
+.preview-strip-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 6px clamp(12px, 2vw, 24px);
+  display: flex;
+  align-items: center;
+  gap: var(--wv-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.preview-strip-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.preview-strip-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wv-brass);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+/* Desktop 3-Zone Match Grid */
+.match-layout {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: var(--wv-space-4) clamp(12px, 2vw, 24px) 74px;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 316px;
+  gap: var(--wv-space-4);
+  align-items: start;
+}
+
+.match-col-role,
+.match-col-feed {
+  position: sticky;
+  top: calc(var(--wv-topbar-h) + 16px);
+  min-width: 0;
+}
+
+.match-col-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wv-space-4);
+  min-width: 0;
+}
+
+/* Central Council Arena */
+.council-arena {
+  position: relative;
+  min-height: 548px;
+  padding: var(--wv-space-4);
+  border-radius: var(--wv-radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+.council-astrolabe {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(560px, 86%);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+.council-center {
+  position: relative;
+  z-index: 2;
+  width: 244px;
+  min-height: 244px;
+  padding: 20px 22px;
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  background: radial-gradient(circle at 50% 34%, rgba(28, 43, 68, 0.90), rgba(11, 17, 32, 0.92));
+  border: 1px solid var(--wv-border-brass);
+  box-shadow: 0 0 0 8px rgba(11, 17, 32, 0.38), var(--wv-shadow-lg), 0 0 42px var(--wv-phase-tint);
+  backdrop-filter: blur(14px);
+}
+
+.seat-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.seat-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) translate(var(--seat-x, 0px), var(--seat-y, 0px));
+  pointer-events: auto;
+  width: 138px;
+}
+
+/* Primary Action Dock beneath the Council Ring */
+.action-dock {
+  position: relative;
+  z-index: var(--wv-z-dock);
+  padding: var(--wv-space-4) var(--wv-space-6);
+  border-radius: var(--wv-radius-lg);
+  background: var(--wv-surface-glass-strong);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--wv-shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wv-space-4);
+}
+
+/* Scalable responsive grid fallback for large rosters (e.g. 12 seats) */
+.council-arena.is-grid-mode {
+  min-height: auto;
+  padding: 0;
+  display: block;
+}
+
+.council-arena.is-grid-mode .council-astrolabe,
+.council-arena.is-grid-mode .council-center {
+  display: none;
+}
+
+.council-arena.is-grid-mode .seat-ring {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.council-arena.is-grid-mode .seat-slot {
+  position: static;
+  transform: none !important;
+  width: auto;
+  min-width: 0;
+}
+
+.mobile-phase-strip.always-visible {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--wv-radius-md);
+  background: var(--wv-surface-glass-strong);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(12px);
+}
+
+/* Mobile compact bar & phase header (hidden on desktop) */
+.mobile-phase-strip {
+  display: none;
+}
+
+.mobile-bottom-bar {
+  display: none;
+}
+
+/* ==========================================================================
+   5. ENDGAME VIEW (Full-bleed dawn celebration)
+   ========================================================================== */
+.view-endgame {
+  position: relative;
+  z-index: var(--wv-z-content);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.endgame-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--wv-space-8) clamp(16px, 4vw, 32px);
+  gap: var(--wv-space-4);
+  background: radial-gradient(circle at 50% 44%, rgba(11, 17, 32, 0.36), rgba(7, 11, 21, 0.80) 76%);
+}
+
+.endgame-card {
+  width: 100%;
+  max-width: 680px;
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: var(--wv-radius-lg);
+  background: rgba(11, 17, 32, 0.72);
+  border: 1px solid var(--wv-border-brass);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--wv-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wv-space-4);
+  animation: wv-fade-up var(--wv-dur-slow) var(--wv-ease) both;
+}
+
+/* ==========================================================================
+   RESPONSIVE — Tablet (<= 1120px) & Mobile (<= 760px)
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .lobby-hero-band {
+    grid-template-columns: 1fr;
+  }
+
+  .match-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 104px;
+  }
+
+  .match-col-role,
+  .match-col-feed {
+    display: none;
+  }
+
+  .council-arena {
+    min-height: 460px;
+  }
+
+  .council-astrolabe {
+    width: min(460px, 82%);
+  }
+
+  .council-center {
+    width: 232px;
+    min-height: 232px;
+    padding: 18px 20px;
+  }
+
+  .seat-slot {
+    width: 124px;
+  }
+
+  /* Compact bottom sheet trigger strip on tablet/mobile */
+  .mobile-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--wv-z-topbar);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(9, 14, 27, 0.96);
+    border-top: 1px solid var(--wv-border);
+    backdrop-filter: blur(18px);
+  }
+
+  .council-arena.is-grid-mode .seat-ring {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar-room-name {
+    max-width: 14ch;
+    font-size: 0.88rem;
+  }
+
+  .hide-sm {
+    display: none !important;
+  }
+
+  .preview-strip-inner {
+    padding: 6px 12px;
+  }
+
+  .match-layout {
+    padding: 10px 12px 248px;
+    gap: 10px;
+  }
+
+  .council-arena.is-grid-mode .seat-ring {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mobile-phase-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: var(--wv-radius-md);
+    background: var(--wv-surface-glass-strong);
+    border: 1px solid var(--wv-border-brass);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Transform orbital ring into clean 2-column grid on small phones */
+  .council-arena {
+    min-height: auto;
+    padding: 0;
+    display: block;
+  }
+
+  .council-astrolabe,
+  .council-center {
+    display: none;
+  }
+
+  .seat-ring {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .seat-slot {
+    position: static;
+    transform: none !important;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Pin primary action dock safely above bottom sheet navigation */
+  .action-dock {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 9px 12px;
+    border-radius: var(--wv-radius-md);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    background: rgba(11, 17, 32, 0.95);
+  }
+
+  .join-code-row {
+    flex-direction: column;
+  }
+
+  .landing-cta-group {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .landing-cta-group .btn {
+    width: 100%;
+  }
+}

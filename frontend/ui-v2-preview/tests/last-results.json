@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "shots_count": 0,
+  "shots": [],
+  "failures": [],
+  "console_errors": [],
+  "page_errors": [],
+  "external_requests": [],
+  "failed_requests": [],
+  "http_error_responses": [],
+  "overflow_failures": [],
+  "broken_images": [],
+  "small_targets_390": [],
+  "toast_overlaps": [],
+  "seat_center_overlaps": [],
+  "manual_not_run": [
+    "VoiceOver/NVDA real screen-reader audit",
+    "Browser native Ctrl+Plus 200% zoom visual check",
+    "Live backend/PG/WS multiplayer integration (WV-UI-002)"
+  ]
+}
