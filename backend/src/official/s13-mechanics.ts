@@ -1,3 +1,5 @@
+import {afterShot,shotInjuryTest,shotInspectionTestIds} from './shot-injury.js';
+import {SOI_GAI_DOC_INJURY} from './reactive-rules.js';
 import {jailNormalDomain,jailComposition} from './jail-chat.js';
 import {life02Domain,life02RescueDomain,queueLife02Attack} from './life02.js';
 import {cultDeck} from './cult-recruitment.js';
@@ -55,6 +57,7 @@ export const S13_DECKS=[DOG_THIEF_DECK,[8,25,26],
 const deckKey=(ids:readonly number[])=>[...ids].sort((a,b)=>a-b).join(',');
 const DECK_KEYS=new Set(S13_DECKS.map(deckKey));
 export function isS13DeckIds(ids:readonly number[]):boolean{
+ if(shotInspectionTestIds(ids))return true;
  return ids.length===new Set(ids).size&&(DECK_KEYS.has(deckKey(ids))||revivalDeckIds(ids)||soulDeckIds(ids));
 }
 export function isS13Deck(s:GameState):boolean{
@@ -215,6 +218,7 @@ function violinResult(s:GameState,a:GameAction):string{
  return live.currentFaction===fact.payload.faction?'Tiếc Thương':'Không Tiếc Thương';
 }
 function isS14DirectDeck(s:GameState,id:number):boolean{
+ if(id===32&&shotInjuryTest(s))return s.phase==='NIGHT_COLLECT'||s.phase==='NIGHT_RESOLVE';
  const key=deckKey(s.participants.map(p=>p.initialCharacterId));
  return (soulDeck(s)&&[23,36].includes(id))||(id===36&&isApprovedRuleVersion(s.ruleVersion)&&key==='8,25,36')||(id===15&&isDeepPairDeck(s))||(id===29&&isS15WitchDeck(s))||(id===32&&key==='25,32,80')||key===deckKey([25,id])||([32,36,43,78].includes(id)&&key===deckKey([23,25,id]));
 }
@@ -222,6 +226,7 @@ function isS14DirectDeck(s:GameState,id:number):boolean{
 // knight/mage/seer composition. #23 is deliberately not newly admitted as a
 // lethal target: its mandatory secret revival is not yet implemented.
 function directTargetAllowed(s:GameState,role:number,actorId:string,target:Participant):boolean{
+ if(role===32&&shotInjuryTest(s))return target.playerId!==actorId;
  if(soulDeck(s)&&role===36)return target.playerId!==actorId;
  if(soulDeck(s)&&role===23)return target.playerId!==actorId&&(ownerDc(s)||['soi','phe3'].includes(target.currentFaction)); // DC-SOUL-02=A in opt-in QA; legacy policy unchanged
  if(role===15&&isDeepPairDeck(s))return cupidEligible(s,actorId).includes(target.playerId);
@@ -464,7 +469,9 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
  }
  if(S14_ATTACKS.includes(a.skillId)){
   const spec=s14AttackAllowed(s,a),target=participant(s,e.targetId);
-  if(e.type!=='DEATH_TRANSITION'||e.key!==a.skillId||!soulAttackTarget(s,target)||s.links.length&&!bellLinkDomain(s)||target.effects.some(x=>!(bellLinkDomain(s)&&bellLocalEffect(target,x.kind))&&![S13_STATUS.used,S13_STATUS.soulShield,S13_STATUS.smith,S13_STATUS.mageShield].includes(x.kind as typeof S13_STATUS.used)&&!(soulDeck(s)&&x.kind===SOUL_MARK)&&!(liveWitchDomain(s)&&['S15_ENGINEER_TRAP','S15_ENGINEER_TRAP_USED'].includes(x.kind))))
+  if(e.type!=='DEATH_TRANSITION'||e.key!==a.skillId||!soulAttackTarget(s,target)||s.links.length&&!bellLinkDomain(s)||target.effects.some(x=>
+     !(x.kind===SOI_GAI_DOC_INJURY&&shotInjuryTest(s))&&
+     !(bellLinkDomain(s)&&bellLocalEffect(target,x.kind))&&![S13_STATUS.used,S13_STATUS.soulShield,S13_STATUS.smith,S13_STATUS.mageShield].includes(x.kind as typeof S13_STATUS.used)&&!(soulDeck(s)&&x.kind===SOUL_MARK)&&!(liveWitchDomain(s)&&['S15_ENGINEER_TRAP','S15_ENGINEER_TRAP_USED'].includes(x.kind))))
    throw new KernelError('RULE_UNRESOLVED','S14 direct attack has unverified interaction');
   const shields=target.effects.filter(x=>[S13_STATUS.soulShield,S13_STATUS.smith,S13_STATUS.mageShield].some(k=>k===x.kind)&&x.expiresAtRound===s.round&&(s.phase==='NIGHT_RESOLVE'||a.skillId===S13_SKILLS.witchPoison&&s.phase==='WITCH_WINDOW'));
   const defense=selectSingleDefense(shields,()=>true,'Shield stacking order not certified');
@@ -474,6 +481,7 @@ export function applyS13Mechanic(s:GameState,e:Effect,a:GameAction){
   if(a.skillId===S13_SKILLS.witchPoison&&isDeepRescueDeck(s)){queuePreliminaryDeath(s,target,'S14_CHAR_29_DIRECT_ATTACK');return {type:'S15_DEEP_PRELIMINARY_QUEUED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};}
   if(soulDeck(s)&&target.currentCharacterId===23){const stage=soulDeath(s,target,a.actionId);return {type:stage==='FIRST'?'PLAYER_ELIMINATED':'SOUL_FINAL_DEATH',targetId:target.playerId,payload:{playerId:target.playerId}};}
   target.life='DEAD_FINAL';target.publicReportedDead=true;
+  if(a.skillId===S13_SKILLS.gun)afterShot(s,a,target);
   return {type:'PLAYER_ELIMINATED' as const,targetId:target.playerId,payload:{playerId:target.playerId}};
  }
  if(a.skillId===S13_SKILLS.youngMark||a.skillId===S13_SKILLS.hunterMark){
